@@ -1,3 +1,4 @@
+import { confirmDialog, pickRowAction } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { format } from 'date-fns';
 import { fakeServiceAccount } from '../../support/channels';
@@ -260,7 +261,7 @@ test('PUSH-221 template text is inert', async ({ page }) => {
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main b', { hasText: 'bold' })).toHaveCount(0);
 
-  await row.getByRole('button', { name: 'Edit' }).click();
+  await pickRowAction(row, 'Edit');
   const editor = page.getByRole('dialog');
   await expect(editor.getByRole('heading', { name: 'Edit template' })).toBeVisible();
   await expect(field(editor, 'Name *').getByRole('textbox')).toHaveValue(HTML_TITLE);
@@ -270,9 +271,11 @@ test('PUSH-221 template text is inert', async ({ page }) => {
   await editor.getByRole('button', { name: 'Cancel' }).click();
   await expect(editor).toHaveCount(0);
 
-  await row.getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => dialogs.length).toBe(1);
-  expect(dialogs[0]).toEqual({ type: 'confirm', message: `Delete the template "${HTML_TITLE}"? This cannot be undone.` });
+  await pickRowAction(row, 'Delete');
+  const confirm = confirmDialog(page, `Delete the template "${HTML_TITLE}"?`);
+  await expect(confirm).toContainText('This cannot be undone.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
   expect(await templateRow(template.id)).toBeDefined();
 
   await page.goto(`/projects/${p.project.id}/push-notifications/new`);
@@ -284,7 +287,7 @@ test('PUSH-221 template text is inert', async ({ page }) => {
 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main b', { hasText: 'bold' })).toHaveCount(0);
-  expect(dialogs.filter((d) => d.type !== 'confirm')).toEqual([]);
+  expect(dialogs).toEqual([]);
 });
 
 test('PUSH-225 template API: tenant scoping', async () => {
@@ -322,7 +325,7 @@ test('PUSH-226 templates: member and view-as', async ({ page, browser, baseURL }
   const member = await teammate(p.project.id, 'member', p.owner);
 
   // The member creates, edits and deletes through the Templates tab.
-  const memberDialogs = recordDialogs(page, (type) => type === 'confirm');
+  const memberDialogs = recordDialogs(page);
   await signIn(page, member);
   await openPush(page, p.project.id, 'Templates');
   await page.getByRole('button', { name: 'New template' }).click();
@@ -333,16 +336,17 @@ test('PUSH-226 templates: member and view-as', async ({ page, browser, baseURL }
   await expect(toastTitled(page, 'Template created')).toBeVisible();
   const row = page.getByRole('row').filter({ hasText: 'Member template' });
   await expect(row).toBeVisible();
-  await row.getByRole('button', { name: 'Edit' }).click();
+  await pickRowAction(row, 'Edit');
   editor = page.getByRole('dialog');
   await field(editor, 'Title *').getByRole('textbox').fill('Edited by a member');
   await editor.getByRole('button', { name: 'Save changes' }).click();
   await expect(toastTitled(page, 'Template updated')).toBeVisible();
   await expect(row.getByRole('cell').nth(2)).toHaveText('Edited by a member');
   expect((await templateRows(p.project.id)).map((t) => [t.name, t.title])).toEqual([['Member template', 'Edited by a member']]);
-  await row.getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(row, 'Delete');
+  await confirmDialog(page, 'Delete the template "Member template"?').getByRole('button', { name: 'Delete template' }).click();
   await expect(row).toHaveCount(0);
-  expect(memberDialogs.map((d) => d.type)).toEqual(['confirm']);
+  expect(memberDialogs).toEqual([]);
   expect(await templateRows(p.project.id)).toHaveLength(0);
   expect(await activityRows(p.project.id, 'content.deleted')).toHaveLength(1);
 
@@ -351,7 +355,7 @@ test('PUSH-226 templates: member and view-as', async ({ page, browser, baseURL }
   const before = await templateRow(kept.id);
   const staff = await signedInStaff(browser, baseURL);
   const viewAsPage = await (await browser.newContext({ baseURL, ignoreHTTPSErrors: true })).newPage();
-  recordDialogs(viewAsPage, (type) => type === 'confirm');
+  recordDialogs(viewAsPage);
   await openViewAs(viewAsPage, await viewAsLink(staff, p.owner));
   await openPush(viewAsPage, p.project.id, 'Templates');
   const ownerRow = viewAsPage.getByRole('row').filter({ hasText: 'Owner template' });
@@ -365,14 +369,17 @@ test('PUSH-226 templates: member and view-as', async ({ page, browser, baseURL }
   await expect(toastBehindDialog(viewAsPage, 'Could not create template')).toContainText(READ_ONLY);
   await editor.getByRole('button', { name: 'Cancel' }).click();
 
-  await ownerRow.getByRole('button', { name: 'Edit' }).click();
+  await pickRowAction(ownerRow, 'Edit');
   editor = viewAsPage.getByRole('dialog');
   await field(editor, 'Title *').getByRole('textbox').fill('Changed in view-as');
   await expectReadOnlyToast(viewAsPage, () => editor.getByRole('button', { name: 'Save changes' }).click());
   await expect(toastBehindDialog(viewAsPage, 'Could not update template')).toContainText(READ_ONLY);
   await editor.getByRole('button', { name: 'Cancel' }).click();
 
-  await expectReadOnlyToast(viewAsPage, () => ownerRow.getByRole('button', { name: 'Delete' }).click());
+  await expectReadOnlyToast(viewAsPage, async () => {
+    await pickRowAction(ownerRow, 'Delete');
+    await confirmDialog(viewAsPage, 'Delete the template "Owner template"?').getByRole('button', { name: 'Delete template' }).click();
+  });
   await expect(toastTitled(viewAsPage, 'Could not delete template')).toContainText(READ_ONLY);
   await expect(ownerRow).toBeVisible();
 
@@ -463,7 +470,7 @@ test('PUSH-234 record a push event', async ({ page }) => {
   await openPush(page, p.project.id);
   const row = page.getByRole('row').filter({ hasText: title });
   await expect(row.getByRole('cell').nth(4)).toHaveText('1');
-  await row.click();
+  await row.getByRole('link', { name: title, exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
   await expect(figureTile(page, 'Engagement', 'Delivered')).toHaveText('1');
   await expect(figureTile(page, 'Engagement', 'Clicks')).toHaveText('0');
@@ -691,13 +698,13 @@ test('PUSH-244 view-as is read-only across push', async ({ page, browser, baseUR
   const credentialsBefore = await credentialRows(p.project.id);
   const activityBefore = await sql(`SELECT count(*)::int AS n FROM project_activity WHERE project_id = $1 AND action <> 'staff.viewed_as'`, [p.project.id]);
   const staff = await signedInStaff(browser, baseURL);
-  recordDialogs(page, (type) => type === 'confirm');
+  recordDialogs(page);
 
   await openViewAs(page, await viewAsLink(staff, p.owner));
   // The list and a sent campaign's report render.
   await openPush(page, p.project.id);
   await expect(page.getByRole('row').filter({ hasText: 'Sent in view-as' })).toBeVisible();
-  await page.getByRole('row').filter({ hasText: 'Scheduled in view-as' }).click();
+  await page.getByRole('row').filter({ hasText: 'Scheduled in view-as' }).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: 'Scheduled in view-as', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Cancel campaign' }).click();
   await expectReadOnlyToast(page, () => page.getByRole('dialog').getByRole('button', { name: 'Cancel campaign' }).click());
@@ -717,7 +724,10 @@ test('PUSH-244 view-as is read-only across push', async ({ page, browser, baseUR
   await expectReadOnlyToast(page, () => editor.getByRole('button', { name: 'Create template' }).click());
   await expect(toastBehindDialog(page, 'Could not create template')).toContainText(READ_ONLY);
   await editor.getByRole('button', { name: 'Cancel' }).click();
-  await expectReadOnlyToast(page, () => templateRowLocator.getByRole('button', { name: 'Delete' }).click());
+  await expectReadOnlyToast(page, async () => {
+    await pickRowAction(templateRowLocator, 'Delete');
+    await confirmDialog(page, 'Delete the template "View-as template"?').getByRole('button', { name: 'Delete template' }).click();
+  });
   await expect(toastTitled(page, 'Could not delete template')).toContainText(READ_ONLY);
 
   // Settings: status, guardrails, Mi Push, FCM replacement and test send.

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
@@ -178,7 +179,7 @@ test('SMSWA-012 clicking a row opens the shared campaign detail', async ({ page 
 
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Campaigns');
-  await campaignRow(page, c.title).click();
+  await campaignRow(page, c.title).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${c.id}$`));
   const heading = page.getByRole('heading', { level: 1, name: c.title, exact: true });
   await expect(heading).toBeVisible();
@@ -204,7 +205,7 @@ test('SMSWA-014 campaign title with HTML is shown as text', async ({ page }) => 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__xss)).toBeUndefined();
 
-  await campaignRow(page, name).click();
+  await campaignRow(page, name).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/push-notifications/${campaign.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -634,13 +635,10 @@ test('SMSWA-060 dismissing the confirm keeps the suppression', async ({ page }) 
   const deletes = recordRequests(page, 'DELETE', /\/api\/sms\/suppressions\//);
   const row = page.getByRole('row').filter({ hasText: '+14155550199' });
   await expect(row).toHaveCount(1);
-  let asked = '';
-  page.once('dialog', async (dialog) => {
-    asked = dialog.message();
-    await dialog.dismiss();
-  });
   await row.getByRole('button', { name: 'Resubscribe' }).click();
-  await expect.poll(() => asked).toBe('Text +14155550199 again? Only do this if they asked to be resubscribed.');
+  const confirm = confirmDialog(page, 'Text +14155550199 again? Only do this if they asked to be resubscribed.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(row).toHaveCount(1);
   await page.reload();
   await page.getByRole('tab', { name: 'Suppressions', exact: true }).click();
@@ -664,8 +662,8 @@ test('SMSWA-066 member can add and lift suppressions', async ({ page }) => {
   await expect(row.getByRole('cell').nth(1)).toHaveText('Added by hand');
   expect((await suppressionRows(p.project.id)).map((r) => [r.address, r.reason, r.source])).toEqual([['+14155550188', 'manual', 'dashboard']]);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Text +14155550188 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
   expect(await suppressionRows(p.project.id)).toHaveLength(0);
   expect((await smsSuppressionList(member, p.project.id)).total).toBe(0);

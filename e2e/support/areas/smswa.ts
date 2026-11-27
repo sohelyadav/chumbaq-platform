@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from 'crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { shownDate } from '../format';
 import { adminApi, enrolAndSignInStaff } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import {
@@ -356,9 +357,9 @@ export function reachLine(page: Page): Locator {
   return page.locator('p').filter({ has: page.locator('svg.lucide-users') });
 }
 
-/** Date as the suppression list shows it (date-fns `MMM d, yyyy`), in this machine's zone. */
+/** Date as the suppression list shows it ("27 Nov 2026"), in this machine's zone. */
 export function sinceLabel(at: string | Date): string {
-  return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(new Date(at));
 }
 
 // ---- View-as

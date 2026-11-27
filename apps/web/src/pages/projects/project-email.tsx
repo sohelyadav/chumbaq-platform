@@ -1,22 +1,19 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import {
-  AlertTriangle, Ban, CalendarClock, CheckCircle2, Clock, Loader2, Mail, Plus,
-  Trash2, XCircle,
-} from 'lucide-react';
-import { format } from 'date-fns';
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { AlertTriangle, Mail, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/use-toast';
-import { usePushLogs } from '@/hooks/use-push-notifications';
+import { usePushLogs, type NotificationStatus } from '@/hooks/use-push-notifications';
 import {
   useAddSuppression,
   useEmailSettings,
@@ -24,16 +21,23 @@ import {
   useSuppressions,
 } from '@/hooks/use-email';
 import { EmailSettingsPanel } from './email-settings-panel';
+import { Page, PageHeader } from '@/components/page';
+import { TableCard } from '@/components/table-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { Pagination } from '@/components/pagination';
+import { useConfirm } from '@/components/confirm';
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { humanise } from '@/lib/labels';
 
-const statusConfig = {
-  scheduled: { icon: CalendarClock, label: 'Scheduled', variant: 'outline' as const, className: 'text-blue-600' },
-  queued: { icon: Clock, label: 'Queued', variant: 'secondary' as const, className: 'text-muted-foreground' },
-  sending: { icon: Loader2, label: 'Sending', variant: 'secondary' as const, className: 'text-blue-600 animate-spin' },
-  sent: { icon: CheckCircle2, label: 'Sent', variant: 'default' as const, className: 'text-green-600' },
-  failed: { icon: XCircle, label: 'Failed', variant: 'destructive' as const, className: 'text-red-600' },
-  partial: { icon: AlertTriangle, label: 'Partial', variant: 'outline' as const, className: 'text-yellow-600' },
-  expanded: { icon: CalendarClock, label: 'Split', variant: 'outline' as const, className: 'text-blue-600' },
-  cancelled: { icon: Ban, label: 'Cancelled', variant: 'secondary' as const, className: 'text-muted-foreground' },
+/** Which statuses each filter tab admits. */
+const FILTERS: Record<string, NotificationStatus[] | null> = {
+  all: null,
+  scheduled: ['scheduled', 'queued'],
+  sent: ['sent', 'partial'],
+  failed: ['failed', 'cancelled'],
 };
 
 const REASON_LABEL: Record<string, string> = {
@@ -43,105 +47,128 @@ const REASON_LABEL: Record<string, string> = {
   manual: 'Added by hand',
 };
 
+const SUPPRESSIONS_PAGE_SIZE = 50;
+const count = (n: number | undefined) => (n ? formatNumber(n) : '—');
+
 function CampaignList({ projectId, ready }: { projectId: string; ready: boolean }) {
-  const navigate = useNavigate();
-  const { data, isLoading } = usePushLogs(projectId, 'email');
+  const { data, isLoading, error, refetch } = usePushLogs(projectId, 'email');
+  const [filter, setFilter] = useState('all');
   const logs = data?.data ?? [];
-
-  if (isLoading) {
-    return (
-      <div className="space-y-3">
-        {[...Array(3)].map((_, i) => (
-          <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-        ))}
-      </div>
-    );
-  }
-
-  if (logs.length === 0) {
-    return (
-      <div className="py-12 text-center">
-        <Mail className="mx-auto h-8 w-8 text-muted-foreground" />
-        <p className="mt-3 text-sm text-muted-foreground">No email campaigns yet.</p>
-        {ready && (
-          <Button asChild variant="outline" className="mt-4">
-            <Link to={`/projects/${projectId}/email/new`}>
-              <Plus className="mr-2 h-4 w-4" /> Create your first email
-            </Link>
-          </Button>
-        )}
-      </div>
-    );
-  }
+  const visible = useMemo(() => {
+    const allowed = FILTERS[filter];
+    return allowed ? logs.filter((l) => allowed.includes(l.status)) : logs;
+  }, [logs, filter]);
 
   return (
-    <Table>
-      <TableHeader>
-        <TableRow>
-          <TableHead>Subject</TableHead>
-          <TableHead>Status</TableHead>
-          <TableHead>Sent</TableHead>
-          <TableHead>Delivered</TableHead>
-          <TableHead>Opened</TableHead>
-          <TableHead>CTR</TableHead>
-          <TableHead>Bounced</TableHead>
-          <TableHead>When</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {logs.map((log) => {
-          const config = statusConfig[log.status];
-          const StatusIcon = config.icon;
-          const engagement = log.engagement;
-          return (
-            <TableRow
-              key={log.id}
-              className="cursor-pointer"
-              onClick={() => navigate(`/projects/${projectId}/push-notifications/${log.id}`)}
-            >
-              <TableCell className="max-w-xs truncate text-sm font-medium">{log.title}</TableCell>
-              <TableCell>
-                <Badge variant={config.variant}>
-                  <StatusIcon className={`mr-1 h-3 w-3 ${config.className}`} />
-                  {config.label}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {log.status === 'queued' || log.status === 'sending'
-                  ? `${log.processedTokens}/${log.totalTokens}`
-                  : `${log.successCount}/${log.totalTokens}`}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground">{engagement?.delivered || '—'}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">{engagement?.impressions || '—'}</TableCell>
-              <TableCell className="text-sm">
-                {engagement?.clickThroughRate == null ? (
-                  <span className="text-muted-foreground" title="No delivery events received yet">—</span>
-                ) : (
-                  <span className="font-medium">{engagement.clickThroughRate}%</span>
-                )}
-              </TableCell>
-              <TableCell className="text-sm text-muted-foreground">{engagement?.bounced || '—'}</TableCell>
-              <TableCell className="text-sm text-muted-foreground">
-                {log.status === 'scheduled' && log.scheduledAt ? (
-                  <span className="text-blue-600">{format(new Date(log.scheduledAt), 'MMM d, HH:mm')}</span>
-                ) : (
-                  format(new Date(log.sentAt), 'MMM d, HH:mm')
-                )}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </Table>
+    <>
+      <Tabs value={filter} onValueChange={setFilter}>
+        <TabsList>
+          <TabsTrigger value="all">All</TabsTrigger>
+          <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
+          <TabsTrigger value="sent">Sent</TabsTrigger>
+          <TabsTrigger value="failed">Failed</TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      <TableCard
+        title="Campaigns"
+        description="Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events."
+      >
+        {isLoading ? (
+          <TableLoading columns={8} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
+          </div>
+        ) : visible.length === 0 ? (
+          <EmptyState
+            icon={Mail}
+            title={logs.length === 0 ? 'No email campaigns yet.' : 'No campaigns match this filter.'}
+            action={
+              logs.length === 0 && ready ? (
+                <Button asChild variant="outline">
+                  <Link to={`/projects/${projectId}/email/new`}>
+                    <Plus /> Create your first email
+                  </Link>
+                </Button>
+              ) : undefined
+            }
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Subject</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Sent</TableHead>
+                <TableHead className="text-right">Delivered</TableHead>
+                <TableHead className="text-right">Opened</TableHead>
+                <TableHead className="text-right">CTR</TableHead>
+                <TableHead className="text-right">Bounced</TableHead>
+                <TableHead>When</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visible.map((log) => {
+                const engagement = log.engagement;
+                return (
+                  <TableRow key={log.id}>
+                    <TableCell className="max-w-xs">
+                      <Link
+                        to={`/projects/${projectId}/push-notifications/${log.id}`}
+                        className="block truncate font-medium hover:underline"
+                      >
+                        {log.title}
+                      </Link>
+                    </TableCell>
+                    <TableCell>
+                      <StatusBadge kind="campaign" status={log.status} />
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {log.status === 'queued' || log.status === 'sending'
+                        ? `${formatNumber(log.processedTokens)}/${formatNumber(log.totalTokens)}`
+                        : `${formatNumber(log.successCount)}/${formatNumber(log.totalTokens)}`}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">{count(engagement?.delivered)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">{count(engagement?.impressions)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {engagement?.clickThroughRate == null ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="text-muted-foreground">—</span>
+                          </TooltipTrigger>
+                          <TooltipContent>No delivery events received yet</TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <span className="font-medium">{engagement.clickThroughRate}%</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">{count(engagement?.bounced)}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {log.status === 'scheduled' && log.scheduledAt ? (
+                        <span className="text-info">{formatDateTime(log.scheduledAt)}</span>
+                      ) : (
+                        formatDateTime(log.sentAt)
+                      )}
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
+    </>
   );
 }
 
 function SuppressionList({ projectId }: { projectId: string }) {
   const [page, setPage] = useState(1);
   const [address, setAddress] = useState('');
-  const { data, isLoading } = useSuppressions(projectId, page);
+  const { data, isLoading, error, refetch } = useSuppressions(projectId, page);
   const add = useAddSuppression(projectId);
   const remove = useRemoveSuppression(projectId);
+  const confirm = useConfirm();
   const rows = data?.data ?? [];
   const total = data?.total ?? 0;
 
@@ -154,31 +181,48 @@ function SuppressionList({ projectId }: { projectId: string }) {
     }
   };
 
-  const lift = (value: string) => {
-    if (!window.confirm(`Email ${value} again? Only do this if they asked to be resubscribed.`)) return;
-    remove.mutate(value);
+  const lift = async (value: string) => {
+    const ok = await confirm({
+      title: `Email ${value} again? Only do this if they asked to be resubscribed.`,
+      confirmLabel: 'Resubscribe',
+    });
+    if (ok) remove.mutate(value);
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Suppressed addresses</CardTitle>
-        <CardDescription>
-          Never emailed, whatever the campaign. Unsubscribes, hard bounces and
-          spam complaints are added automatically.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex gap-2">
-          <Input type="email" placeholder="someone@example.com" value={address} onChange={(e) => setAddress(e.target.value)} />
-          <Button variant="outline" onClick={addOne} disabled={!address.includes('@') || add.isPending}>
-            Suppress
-          </Button>
-        </div>
+    <div className="space-y-6">
+      <Card>
+        <CardHeader>
+          <CardTitle>Suppressed addresses</CardTitle>
+          <CardDescription>
+            Never emailed, whatever the campaign. Unsubscribes, hard bounces and spam complaints are added automatically.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-2">
+            <Input type="email" placeholder="someone@example.com" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Button variant="outline" onClick={addOne} disabled={!address.includes('@') || add.isPending}>
+              Suppress
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <TableCard
+        footer={
+          total > SUPPRESSIONS_PAGE_SIZE ? (
+            <Pagination page={page} pageSize={SUPPRESSIONS_PAGE_SIZE} total={total} onPageChange={setPage} />
+          ) : undefined
+        }
+      >
         {isLoading ? (
-          <div className="h-12 animate-pulse rounded bg-muted" />
+          <TableLoading columns={4} rows={3} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what="suppressions" />
+          </div>
         ) : rows.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">Nobody is suppressed.</p>
+          <EmptyState icon={Mail} title="Nobody is suppressed." />
         ) : (
           <Table>
             <TableHeader>
@@ -186,91 +230,91 @@ function SuppressionList({ projectId }: { projectId: string }) {
                 <TableHead>Address</TableHead>
                 <TableHead>Reason</TableHead>
                 <TableHead>Since</TableHead>
-                <TableHead />
+                <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.id}>
-                  <TableCell className="text-sm">{row.address}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground" title={row.detail ?? undefined}>
-                    {REASON_LABEL[row.reason] ?? row.reason}
-                  </TableCell>
-                  <TableCell className="text-sm text-muted-foreground">
-                    {format(new Date(row.createdAt), 'MMM d, yyyy')}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button size="sm" variant="ghost" onClick={() => lift(row.address)} title="Resubscribe">
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {rows.map((row) => {
+                const reason = REASON_LABEL[row.reason] ?? humanise(row.reason);
+                return (
+                  <TableRow key={row.id}>
+                    <TableCell>{row.address}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {row.detail ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span>{reason}</span>
+                          </TooltipTrigger>
+                          <TooltipContent>{row.detail}</TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        reason
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{formatDate(row.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button size="icon" variant="ghost" onClick={() => lift(row.address)} aria-label="Resubscribe">
+                            <Trash2 />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Resubscribe</TooltipContent>
+                      </Tooltip>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
-        {total > 50 && (
-          <div className="flex items-center justify-end gap-2 text-sm">
-            <Button size="sm" variant="outline" disabled={page === 1} onClick={() => setPage(page - 1)}>Previous</Button>
-            <span className="text-muted-foreground">Page {page} of {Math.ceil(total / 50)}</span>
-            <Button size="sm" variant="outline" disabled={page * 50 >= total} onClick={() => setPage(page + 1)}>Next</Button>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </TableCard>
+    </div>
   );
 }
 
 export default function ProjectEmailPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { data: status, isLoading } = useEmailSettings(projectId);
+  const { data: status, isLoading, isError } = useEmailSettings(projectId);
   const ready = !!status?.readyToSend;
+  const [tab, setTab] = useState(ready || isLoading ? 'campaigns' : 'settings');
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Email</h1>
-          <p className="mt-1 text-muted-foreground">
-            Campaigns sent through your own Amazon SES, Resend or Brevo account, with the
-            same audiences, schedules and experiments as push.
-          </p>
-        </div>
-        <Button asChild disabled={!ready}>
-          <Link to={`/projects/${projectId}/email/new`}>
-            <Plus className="mr-2 h-4 w-4" /> New email
-          </Link>
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Email"
+        description="Campaigns sent through your own Amazon SES, Resend or Brevo account, with the same audiences, schedules and experiments as push."
+        actions={
+          <Button asChild disabled={!ready}>
+            <Link to={`/projects/${projectId}/email/new`}>
+              <Plus /> New email
+            </Link>
+          </Button>
+        }
+      />
 
-      <Tabs defaultValue={ready || isLoading ? 'campaigns' : 'settings'}>
-        <TabsList>
+      <Tabs value={tab} onValueChange={setTab}>
+        <TabsList variant="line">
           <TabsTrigger value="campaigns">Campaigns</TabsTrigger>
           <TabsTrigger value="suppressions">Suppressions</TabsTrigger>
           <TabsTrigger value="settings">Settings</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="campaigns" className="space-y-4 pt-4">
-          {!isLoading && !ready && (
-            <Card className="border-destructive/40">
-              <CardContent className="flex items-center gap-2 text-sm">
-                <XCircle className="h-4 w-4 text-destructive" />
+        <TabsContent value="campaigns" className="space-y-6 pt-4">
+          {!isLoading && !isError && !ready && (
+            <Alert variant="warning">
+              <AlertTriangle />
+              <AlertDescription>
                 Email is not set up yet. Add a sender and connect a provider under Settings.
-              </CardContent>
-            </Card>
+              </AlertDescription>
+              <div className="col-start-2 mt-2">
+                <Button variant="outline" size="sm" onClick={() => setTab('settings')}>
+                  Open Settings
+                </Button>
+              </div>
+            </Alert>
           )}
-          <Card>
-            <CardHeader>
-              <CardTitle>Campaigns</CardTitle>
-              <CardDescription>
-                Sent is what your provider accepted. Delivered, opened and bounced
-                come from its delivery events.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CampaignList projectId={projectId!} ready={ready} />
-            </CardContent>
-          </Card>
+          <CampaignList projectId={projectId!} ready={ready} />
         </TabsContent>
 
         <TabsContent value="suppressions" className="pt-4">
@@ -281,6 +325,6 @@ export default function ProjectEmailPage() {
           <EmailSettingsPanel projectId={projectId!} />
         </TabsContent>
       </Tabs>
-    </div>
+    </Page>
   );
 }

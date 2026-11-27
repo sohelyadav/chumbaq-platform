@@ -1,4 +1,6 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
+import { shownDateTime } from '../../support/format';
 import { connectFakeWhatsAppProvider, smsWebhookPath } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
 import { publicApiUrl } from '../../support/signing';
@@ -270,15 +272,10 @@ test('SMSWA-059 lift a suppression after confirming', async ({ page }) => {
   await openSms(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: '+919876543210' });
   await expect(row).toBeVisible();
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
-  await row.getByTitle('Resubscribe').click();
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Text +919876543210 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
   await expect(row).toHaveCount(0);
-  expect(message).toBe('Text +919876543210 again? Only do this if they asked to be resubscribed.');
 
   expect(await suppressionRows(p.project.id)).toHaveLength(0);
   const removed = await activityRows(p.project.id, 'suppression.removed');
@@ -423,8 +420,7 @@ test('SMSWA-086 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms$`));
   const row = page.getByRole('row').filter({ hasText: 'Weekend offer' });
   await expect(row).toContainText('Scheduled');
-  const month = expected.toLocaleString('en-US', { month: 'short' });
-  await expect(row.locator('span.text-blue-600')).toHaveText(`${month} 15, 10:30`);
+  await expect(row.locator('span.text-info')).toHaveText(shownDateTime(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored.status).toBe('scheduled');
@@ -570,10 +566,10 @@ test('SMSWA-106 view-as: SMS pages read-only with secrets hidden', async ({ page
 
   // 4. Lifting one is refused; the row stays.
   const row = page.getByRole('row').filter({ hasText: '+14155550188' });
-  page.once('dialog', (dialog) => dialog.accept());
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
   const [lift] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/sms/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirmDialog(page, 'Text +14155550188 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
   expect(lift.status()).toBe(403);
   await expect(row).toBeVisible();

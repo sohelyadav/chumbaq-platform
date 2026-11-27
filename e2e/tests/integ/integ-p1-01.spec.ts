@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { lookup } from 'dns/promises';
 import { randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
@@ -30,6 +31,8 @@ import {
   waitForClickRows,
   webhookCard,
   webhookRows,
+  keyRow,
+  confirmRotateSecret,
 } from '../../support/areas/integ';
 
 /**
@@ -47,7 +50,7 @@ const NAME_FIELD = 'e.g., Production API Key';
 const HOOK_FIELD = 'https://example.com/webhook';
 
 function keyCard(page: Page, name: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(name, { exact: true }) });
+  return keyRow(page, name);
 }
 
 function identityCard(page: Page) {
@@ -101,11 +104,11 @@ test('INTEG-001 API keys page for an owner with no keys', async ({ page }) => {
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
   await expect(page.getByRole('button', { name: 'Create Key' })).toBeVisible();
-  await expect(page.getByText('No API keys yet. Create one to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No API keys yet.', { exact: true })).toBeVisible();
   const identity = identityCard(page);
   await expect(identity).toBeVisible();
   // The identity card comes after the key list.
-  const empty = await page.getByText('No API keys yet. Create one to get started.').boundingBox();
+  const empty = await page.getByText('No API keys yet.').boundingBox();
   const card = await identity.boundingBox();
   expect(card!.y).toBeGreaterThan(empty!.y);
 
@@ -136,7 +139,7 @@ test('INTEG-007 create needs a name; Cancel sends nothing', async ({ page }) => 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByText('No API keys yet. Create one to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No API keys yet.', { exact: true })).toBeVisible();
   expect(await apiKeyRows(p.project.id)).toHaveLength(0);
 
   // Positive control: a real create is seen by the same recorder, and is the only POST it saw,
@@ -181,7 +184,7 @@ test('INTEG-018 an admin manages ordinary keys but sees no privacy option', asyn
   const admin = await teammate(p, 'admin', 'Ada Admin');
   await signIn(page, admin);
   await openApiKeys(page, p.project.id);
-  await expect(page.getByText('No API keys yet. Create one to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No API keys yet.', { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Create Key' }).click();
   const dialog = page.getByRole('dialog');
@@ -397,9 +400,9 @@ test('INTEG-038 an admin can read and rotate the identity secret', async ({ page
   const { secret: ownerView } = (await as(p.owner, 'GET', `/api/projects/${p.project.id}/identity-secret`)).body.data as { secret: string };
   expect(before).toBe(ownerView);
 
-  page.once('dialog', (d) => d.accept());
   const rotated = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/identity-secret/rotate`));
   await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await confirmRotateSecret(page);
   const response = await rotated;
   expect(response.status()).toBe(200);
   const { data } = (await response.json()) as { data: { secret: string; version: number } };
@@ -424,12 +427,12 @@ test('INTEG-041 Webhooks page for an owner with none', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/webhooks$`));
   await expect(page.getByRole('heading', { name: 'Webhooks', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add Webhook' })).toBeVisible();
-  await expect(page.getByText('No webhooks configured. Add one to receive event notifications.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No webhooks configured.', { exact: true })).toBeVisible();
   await expect(breadcrumb(page).getByText('Webhooks', { exact: true })).toBeVisible();
 
   // And by deep link.
   await openWebhooks(page, p.project.id);
-  await expect(page.getByText('No webhooks configured. Add one to receive event notifications.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No webhooks configured.', { exact: true })).toBeVisible();
 });
 
 test('INTEG-045 add a webhook with a host name', async () => {
@@ -534,12 +537,12 @@ test('INTEG-060 delete a webhook', async ({ page }) => {
   await openWebhooks(page, p.project.id);
   const card = webhookCard(page, webhook.url);
   const deleted = page.waitForResponse((r) => r.url().endsWith(`/webhooks/${webhook.id}`) && r.request().method() === 'DELETE');
-  await card.getByRole('button').last().click();
+  await pickRowAction(card, 'Delete');
   const response = await deleted;
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ data: { message: 'Webhook deleted successfully' } });
   await expect(card).toHaveCount(0);
-  await expect(page.getByText('No webhooks configured. Add one to receive event notifications.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No webhooks configured.', { exact: true })).toBeVisible();
   expect(confirms).toBe(0);
   expect(await webhookRows(p.project.id)).toHaveLength(0);
 
@@ -563,7 +566,7 @@ test('INTEG-060 delete a webhook', async ({ page }) => {
   const keptCard = webhookCard(page, kept.url);
   await expect(keptCard).toBeVisible();
   const failed = page.waitForResponse((r) => r.url().endsWith(`/webhooks/${kept.id}`) && r.request().method() === 'DELETE');
-  await keptCard.getByRole('button').last().click();
+  await pickRowAction(keptCard, 'Delete');
   expect((await failed).status()).toBe(500);
   await page.waitForTimeout(1000);
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
@@ -582,7 +585,7 @@ test('INTEG-062 an admin manages webhooks', async ({ page }) => {
   const card = webhookCard(page, url);
   await expect(card.getByText(url, { exact: true })).toBeVisible();
 
-  await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await pickRowAction(card, 'Rotate secret');
   const confirm = page.getByRole('dialog', { name: 'Rotate signing secret?' });
   await expect(confirm).toContainText(`Deliveries to ${url} will fail verification`);
   await confirm.getByRole('button', { name: 'Rotate', exact: true }).click();
@@ -595,7 +598,7 @@ test('INTEG-062 an admin manages webhooks', async ({ page }) => {
   await expect(card.getByRole('switch')).not.toBeChecked();
   await expect.poll(async () => (await webhookRows(p.project.id))[0]?.is_active).toBe(false);
 
-  await card.getByRole('button').last().click();
+  await pickRowAction(card, 'Delete');
   await expect(card).toHaveCount(0);
   expect(await webhookRows(p.project.id)).toHaveLength(0);
 

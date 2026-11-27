@@ -175,60 +175,10 @@
     "raw-h1": 1,
     "no-error-state": 1
   },
-  "pages/projects/project-api-keys.tsx": {
-    "palette": 3,
-    "browser-confirm": 1,
-    "hand-skeleton": 1,
-    "raw-date": 1,
-    "raw-control": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/project-email.tsx": {
-    "palette": 7,
-    "browser-confirm": 1,
-    "hand-skeleton": 2,
-    "raw-date": 3,
-    "title-tooltip": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/project-push-notifications.tsx": {
-    "palette": 7,
-    "hand-skeleton": 1,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/projects/project-settings.tsx": {
     "hand-skeleton": 2,
     "raw-date": 2,
     "raw-h1": 2,
-    "no-error-state": 1
-  },
-  "pages/projects/project-sms.tsx": {
-    "palette": 7,
-    "browser-confirm": 1,
-    "hand-skeleton": 2,
-    "raw-date": 3,
-    "title-tooltip": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/project-webhooks.tsx": {
-    "palette": 1,
-    "hand-skeleton": 1,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/project-whatsapp.tsx": {
-    "palette": 7,
-    "browser-confirm": 1,
-    "hand-skeleton": 2,
-    "raw-date": 3,
-    "title-tooltip": 1,
-    "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/push-campaign-composer.tsx": {
@@ -245,11 +195,6 @@
     "palette": 2,
     "hand-skeleton": 4,
     "raw-date": 6
-  },
-  "pages/projects/push-templates-panel.tsx": {
-    "browser-confirm": 1,
-    "hand-skeleton": 1,
-    "no-error-state": 1
   },
   "pages/projects/segment-editor.tsx": {
     "raw-date": 1,

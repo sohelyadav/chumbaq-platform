@@ -1,4 +1,4 @@
-import { confirmDialog, pickRowAction } from '../../support/row-menu';
+import { confirmDialog, pickRowAction, rowActions } from '../../support/row-menu';
 import { randomInt, randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
 import { api, createApiKey, newClientIp } from '../../support/api';
@@ -54,6 +54,8 @@ import {
   viewAsToken,
   webhookCard,
   webhookRows,
+  keyRow,
+  confirmRotateSecret,
 } from '../../support/areas/integ';
 
 /**
@@ -68,7 +70,7 @@ test.describe.configure({ mode: 'parallel' });
 const DOTS = '•'.repeat(32);
 
 function keyCard(page: Page, name: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(name, { exact: true }) });
+  return keyRow(page, name);
 }
 
 function identityCard(page: Page) {
@@ -117,7 +119,7 @@ test('INTEG-004 create an ordinary API key', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await expect(page.getByText('No API keys yet. Create one to get started.')).toBeVisible();
+  await expect(page.getByText('No API keys yet.')).toBeVisible();
 
   await page.getByRole('button', { name: 'Create Key' }).click();
   const dialog = page.getByRole('dialog');
@@ -538,15 +540,10 @@ test('INTEG-035 rotate the identity secret', async ({ page }) => {
   await expect(field).toHaveValue(/^[0-9a-f]{64}$/);
   const s1 = await field.inputValue();
 
-  let confirmText = '';
-  page.once('dialog', async (d) => {
-    confirmText = d.message();
-    await d.accept();
-  });
   const rotated = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/identity-secret/rotate`));
   await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await confirmRotateSecret(page);
   const response = await rotated;
-  expect(confirmText).toBe('Rotate the secret? Every userHash made with the current one stops working at once.');
   expect(response.status()).toBe(200);
   const { data } = (await response.json()) as { data: { secret: string; version: number } };
   expect(data.version).toBe(2);
@@ -581,9 +578,9 @@ test('INTEG-037 rotating the identity secret needs a recent sign-in', async ({ p
   await makeSignInStale(page, p.owner, 'API Keys');
   const card = identityCard(page);
 
-  page.once('dialog', (d) => d.accept());
   const refusal = page.waitForResponse((r) => r.url().endsWith('/identity-secret/rotate') && r.status() === 403);
   await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await confirmRotateSecret(page);
   expect((await (await refusal).json()).message).toBe(REAUTH_REQUIRED);
   await expect(reauthDialog(page)).toBeVisible();
   await confirmWithPassword(page, p.owner.password);
@@ -591,8 +588,8 @@ test('INTEG-037 rotating the identity secret needs a recent sign-in', async ({ p
   expect(await identityKeyVersion(p.project.id)).toBe(2);
 
   await makeSignInStale(page, p.owner, 'API Keys');
-  page.once('dialog', (d) => d.accept());
   await identityCard(page).getByRole('button', { name: 'Rotate secret' }).click();
+  await confirmRotateSecret(page);
   await expect(reauthDialog(page)).toBeVisible();
   await reauthDialog(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(toast(page, 'Could not rotate the secret')).toBeVisible();
@@ -614,8 +611,10 @@ test('INTEG-039 view-as never sees the identity secret', async ({ page, browser,
   await expect(field).toHaveValue(DOTS);
   await expect(card.locator('button:has(svg.lucide-copy)')).toBeDisabled();
 
-  page.once('dialog', (d) => d.accept());
-  await refusedAsReadOnly(page, '/identity-secret/rotate', 'POST', () => card.getByRole('button', { name: 'Rotate secret' }).click());
+  await refusedAsReadOnly(page, '/identity-secret/rotate', 'POST', async () => {
+    await card.getByRole('button', { name: 'Rotate secret' }).click();
+    await confirmRotateSecret(page);
+  });
   await expect(toast(page, 'Could not rotate the secret')).toBeVisible();
   expect(await identityKeyVersion(p.project.id)).toBe(1);
 
@@ -675,10 +674,9 @@ test('INTEG-043 add a webhook', async ({ page }) => {
   await expect(card.getByText(url, { exact: true })).toBeVisible();
   await expect(card.locator('[data-slot="badge"]')).toHaveText(['click', 'conversion']);
   await expect(card.getByText(`Signing secret ending ${data.secretHint} · since ${shortDate(new Date())}`)).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Rotate secret' })).toBeVisible();
+  await expect(rowActions(card)).toBeVisible();
   await expect(card.getByRole('switch')).toBeChecked();
-  await expect(card.getByRole('button')).toHaveCount(2);
-  await expect(card.getByRole('button').last().locator('svg.lucide-trash2')).toBeVisible();
+  await expect(card.getByRole('button')).toHaveCount(1);
 
   const [row] = await webhookRows(p.project.id);
   expect(row.secret.startsWith('v1.')).toBe(true);
@@ -832,7 +830,7 @@ test("INTEG-057 rotate a webhook's signing secret", async ({ page }) => {
   await signIn(page, p.owner);
   await openWebhooks(page, p.project.id);
   const card = webhookCard(page, webhook.url);
-  await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await pickRowAction(card, 'Rotate secret');
   const confirm = page.getByRole('dialog', { name: 'Rotate signing secret?' });
   await expect(confirm).toContainText(
     `The current secret stops working immediately. Deliveries to ${webhook.url} will fail verification until the receiver is updated with the new one.`,
@@ -884,8 +882,7 @@ test('INTEG-063 a member sees webhooks without their URLs and cannot change them
   await openWebhooks(page, p.project.id);
 
   await expect(page.getByRole('button', { name: 'Add Webhook' })).toHaveCount(0);
-  const cards = page.locator('[data-slot="card"]');
-  await expect(cards).toHaveCount(2);
+  await expect(page.locator('tbody tr')).toHaveCount(2);
   const activeCard = webhookCard(page, `ending ${active.secretHint}`);
   const inactiveCard = webhookCard(page, `ending ${inactive.secretHint}`);
   for (const [card, event, state] of [
@@ -939,7 +936,7 @@ test('INTEG-064 view-as sees webhooks without URLs and cannot change them', asyn
   await expect(card.getByText(HIDDEN, { exact: true })).toBeVisible();
   expect(await page.content()).not.toContain('hooks.slack.com');
 
-  await card.getByRole('button', { name: 'Rotate secret' }).click();
+  await pickRowAction(card, 'Rotate secret');
   const confirm = page.getByRole('dialog', { name: 'Rotate signing secret?' });
   await expect(confirm).toContainText(`Deliveries to ${HIDDEN} will fail verification`);
   expect(await confirm.textContent()).not.toContain('hooks.slack.com');
@@ -950,7 +947,7 @@ test('INTEG-064 view-as sees webhooks without URLs and cannot change them', asyn
   await refusedAsReadOnly(page, `/webhooks/${active.id}`, 'PATCH', () => card.getByRole('switch').click());
   await expect(toast(page, 'Could not turn the webhook off')).toContainText(READ_ONLY);
 
-  await refusedAsReadOnly(page, `/webhooks/${active.id}`, 'DELETE', () => card.getByRole('button').last().click());
+  await refusedAsReadOnly(page, `/webhooks/${active.id}`, 'DELETE', () => pickRowAction(card, 'Delete'));
 
   await page.getByRole('button', { name: 'Add Webhook' }).click();
   const add = page.getByRole('dialog', { name: 'Add Webhook' });

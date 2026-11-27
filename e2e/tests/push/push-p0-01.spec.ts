@@ -84,7 +84,7 @@ test('PUSH-020 campaign copy is shown as text, never as HTML', async ({ page }) 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main b', { hasText: 'bold' })).toHaveCount(0);
 
-  await row.click();
+  await row.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/push-notifications/${sent.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);

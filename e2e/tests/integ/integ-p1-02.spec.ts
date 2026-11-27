@@ -47,6 +47,7 @@ import {
   webhookCard,
   webhookRows,
   type SdkProject,
+  keyRow,
 } from '../../support/areas/integ';
 
 /**
@@ -945,7 +946,7 @@ test('INTEG-135 deleting a project removes its integrations', async () => {
 // ---------------------------------------------------------------- API keys (additions)
 
 function keyCard(page: Page, name: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(name, { exact: true }) });
+  return keyRow(page, name);
 }
 
 async function openApiKeys(page: Page, projectId: string): Promise<void> {
@@ -1071,7 +1072,7 @@ test('INTEG-144 closing the secret dialog any way loses the secret', async ({ pa
   expect(await page.content()).not.toContain(createdSecret);
 
   // 2. A click outside "New signing secret".
-  await webhookCard(page, other.url).getByRole('button', { name: 'Rotate secret' }).click();
+  await pickRowAction(webhookCard(page, other.url), 'Rotate secret');
   const rotated = page.waitForResponse((r) => isApi(r, 'POST', `/webhooks/${other.id}/rotate-secret`));
   await page.getByRole('dialog', { name: 'Rotate signing secret?' }).getByRole('button', { name: 'Rotate', exact: true }).click();
   const rotatedSecret = ((await (await rotated).json()) as { data: { secret: string } }).data.secret;

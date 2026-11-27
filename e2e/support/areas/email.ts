@@ -2,6 +2,7 @@ import { createHmac, randomBytes } from 'crypto';
 import { Queue } from 'bullmq';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { shownDate, shownDateTime } from '../format';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import {
   DEFAULT_EMAIL_SENDER,
@@ -350,16 +351,14 @@ export function optInSwitch(page: Page): Locator {
   return page.getByText('Only email people who opted in', { exact: true }).locator('../..').getByRole('switch');
 }
 
-/** Date as the suppression list shows it (date-fns `MMM d, yyyy`), in this machine's zone. */
+/** Date as the suppression list shows it ("27 Nov 2026"), in this machine's zone. */
 export function sinceLabel(at: string | Date): string {
-  return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(new Date(at));
 }
 
-/** Date as the campaign list shows a scheduled time (date-fns `MMM d, HH:mm`). */
+/** Date as the campaign list shows a time ("27 Nov 2026, 09:16"). */
 export function whenLabel(at: Date): string {
-  const month = at.toLocaleString('en-US', { month: 'short' });
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${month} ${at.getDate()}, ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return shownDateTime(at);
 }
 
 // ---- Second chunk: double opt-in, provider webhooks, view-as

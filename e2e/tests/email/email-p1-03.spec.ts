@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { apiUrl, newClientIp, uniqueEmail } from '../../support/api';
 import { fakeSvixSecret, seedEmailCredentials } from '../../support/channels';
@@ -499,10 +500,10 @@ test('EMAIL-187 member can compose, send, suppress and lift', async ({ page }) =
   await page.getByRole('button', { name: 'Suppress', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: address });
   await expect(row).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
   const [lifted] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/email/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirmDialog(page, `Email ${address} again? Only do this if they asked to be resubscribed.`).getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
   expect(lifted.status()).toBe(200);
   await expect(row).toHaveCount(0);
@@ -923,13 +924,13 @@ test('EMAIL-206 child campaigns appear in the list next to their parent, newest 
     ['Today', 'Sent'],
     ['Waves', 'Sent'],
     ['Waves', 'Sent'],
-    ['Waves', 'Split'],
+    ['Waves', 'By timezone'],
     ['Weekly', 'Sent'],
     ['Weekly', 'Sent'],
     ['Weekly', 'Scheduled'],
     ['Subject B', 'Sent'],
     ['Subject A', 'Sent'],
-    ['Test', 'Split'],
+    ['Test', 'By timezone'],
     ['Later', 'Scheduled'],
   ];
   await expect(rows).toHaveCount(expected.length);
@@ -937,10 +938,10 @@ test('EMAIL-206 child campaigns appear in the list next to their parent, newest 
     const cells = await cellTexts(rows.nth(i));
     expect([cells[0], cells[1]], `row ${i}`).toEqual([subject, status]);
   }
-  await expect(rows.nth(6).locator('span.text-blue-600')).toHaveText(whenLabel(nextMonday));
-  await expect(rows.nth(10).locator('span.text-blue-600')).toHaveText(whenLabel(nextMonth));
+  await expect(rows.nth(6).locator('span.text-info')).toHaveText(whenLabel(nextMonday));
+  await expect(rows.nth(10).locator('span.text-info')).toHaveText(whenLabel(nextMonth));
 
-  await rows.nth(1).click();
+  await rows.nth(1).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${newestWave}$`));
 });
 
@@ -1036,7 +1037,7 @@ test("EMAIL-222 schedule for later together with each recipient's timezone", asy
   expect(String(row.local_send_time)).toMatch(/^18:45/);
   const listed = campaignRow(page, 'Both');
   await expect(listed.getByRole('cell').nth(1)).toHaveText('Scheduled');
-  await expect(listed.locator('span.text-blue-600')).toHaveText(whenLabel(picked));
+  await expect(listed.locator('span.text-info')).toHaveText(whenLabel(picked));
 });
 
 test('EMAIL-223 A/B test with a schedule or with local time', async ({ page }) => {

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { apiUrl, uniqueEmail } from '../../support/api';
 import { fakeSvixSecret } from '../../support/channels';
@@ -748,11 +749,11 @@ test('EMAIL-192 view-as writes are refused', async ({ page, browser, baseURL }) 
   // The page's own toast here is always this one, with no description.
   await expect(toasts.filter({ hasText: 'That is not a valid address' })).toHaveCount(1);
   await expect(toasts).toHaveCount(2);
-  page.once('dialog', (dialog) => dialog.accept());
   // Lifting adds nothing of its own.
-  await expectRefused('DELETE', '/api/email/suppressions/', () =>
-    page.getByRole('row').filter({ hasText: 'lift@example.test' }).getByTitle('Resubscribe').click(),
-  );
+  await expectRefused('DELETE', '/api/email/suppressions/', async () => {
+    await page.getByRole('row').filter({ hasText: 'lift@example.test' }).getByRole('button', { name: 'Resubscribe' }).click();
+    await confirmDialog(page, 'Email lift@example.test again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
+  });
   await expect(page.getByRole('row').filter({ hasText: 'lift@example.test' })).toBeVisible();
 
   // The composer previews its audience as it opens; how often is the page's business.
@@ -840,7 +841,7 @@ test('EMAIL-204 a campaign whose whole audience dropped out ends "Nothing was de
   const listed = page.getByRole('row').filter({ hasText: subject });
   await expect(listed.getByRole('cell').nth(1)).toHaveText('Failed');
   await expect(listed.getByRole('cell').nth(2)).toHaveText('0/2');
-  await listed.click();
+  await listed.getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${campaign.id}$`));
   await expect(page.getByText(NOTHING_DELIVERED, { exact: true })).toBeVisible();
 });

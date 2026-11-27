@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { apiUrl, uniqueEmail } from '../../support/api';
 import { emailWebhookPath, seedEmailCredentials } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -80,7 +81,7 @@ test('EMAIL-023 add an address by hand', async ({ page }) => {
   await expect(row.getByRole('cell').nth(0)).toHaveText('e1@example.test');
   await expect(row.getByRole('cell').nth(1)).toHaveText('Added by hand');
   await expect(row.getByRole('cell').nth(2)).toHaveText(sinceLabel(listed[0].createdAt));
-  await expect(row.getByTitle('Resubscribe')).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Resubscribe' })).toBeVisible();
 
   expect(await suppressionRows(p.project.id)).toEqual([
     expect.objectContaining({ channel: 'email', address: 'e1@example.test', reason: 'manual', source: 'dashboard' }),
@@ -121,16 +122,12 @@ test('EMAIL-027 lift a suppression (Resubscribe) after confirming', async ({ pag
   await openEmail(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: 'e1@example.test' });
   await expect(row).toBeVisible();
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  const confirm = confirmDialog(page, 'Email e1@example.test again? Only do this if they asked to be resubscribed.');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/email/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirm.getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
-  expect(message).toBe('Email e1@example.test again? Only do this if they asked to be resubscribed.');
   expect(response.url()).toContain(`/api/email/suppressions/${p.project.id}/e1%40example.test`);
   expect(((await response.json()) as { data: unknown }).data).toEqual({ removed: true });
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
@@ -471,7 +468,7 @@ test('EMAIL-101 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email$`));
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Launch', exact: true }) });
   await expect(row).toContainText('Scheduled');
-  await expect(row.locator('span.text-blue-600')).toHaveText(whenLabel(expected));
+  await expect(row.locator('span.text-info')).toHaveText(whenLabel(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored).toMatchObject({

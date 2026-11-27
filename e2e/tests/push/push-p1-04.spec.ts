@@ -450,7 +450,7 @@ test('PUSH-252 event for a device outside the campaign’s audience is counted',
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
   await expect(listRow(page, title).getByRole('cell').nth(4)).toHaveText('1');
-  await listRow(page, title).click();
+  await listRow(page, title).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(figureTile(page, 'Engagement', 'Delivered')).toHaveText('1');
   await expect(figureTile(page, 'Engagement', 'Clicks')).toHaveText('1');
@@ -699,7 +699,7 @@ test('PUSH-265 a queued campaign with no job is failed after 15 minutes', async 
   page.on('request', (r) => {
     if (r.url().includes(`/api/push-notifications/campaign/${p.project.id}/${id}`)) reads.push(r.url());
   });
-  await listRow(page, title).click();
+  await listRow(page, title).getByRole('link').click();
   const errorCard = page.locator('[data-slot="card"].border-destructive\\/40');
   await expect(errorCard).toHaveText(ABANDONED);
   const seen = reads.length;

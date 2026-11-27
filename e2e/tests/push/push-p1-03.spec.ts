@@ -1,3 +1,4 @@
+import { confirmDialog, pickRowAction, withRowMenu } from '../../support/row-menu';
 import type { Locator, Page } from '@playwright/test';
 import { deleteFcmCredentialRow } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -973,8 +974,10 @@ test('PUSH-209 create a template', async ({ page }) => {
 
   const row = templateRowOnPage(page, 'Weekly promo');
   for (const [i, text] of ['Weekly promo', 'Fridays', 'This week', '0'].entries()) await expect(row.getByRole('cell').nth(i)).toHaveText(text);
-  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Delete' })).toBeVisible();
+  await withRowMenu(row, async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible();
+  });
 
   // Blank optional fields are stored as null.
   await page.getByRole('button', { name: 'New template' }).click();
@@ -1051,7 +1054,7 @@ test('PUSH-215 edit a template', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Templates');
-  await templateRowOnPage(page, 'Weekly promo').getByRole('button', { name: 'Edit' }).click();
+  await pickRowAction(templateRowOnPage(page, 'Weekly promo'), 'Edit');
   const editor = page.getByRole('dialog');
   await expect(editor.getByRole('heading', { name: 'Edit template' })).toBeVisible();
   await expect(dialogField(editor, 'Name *')).toHaveValue('Weekly promo');
@@ -1085,20 +1088,18 @@ test('PUSH-218 delete a template', async ({ page }) => {
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Templates');
   const row = templateRowOnPage(page, 'Weekly promo');
-  const messages: string[] = [];
-  page.once('dialog', (dialog) => {
-    messages.push(`${dialog.type()}: ${dialog.message()}`);
-    void dialog.dismiss();
-  });
-  await row.getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => messages).toEqual(['confirm: Delete the template "Weekly promo"? This cannot be undone.']);
+  await pickRowAction(row, 'Delete');
+  const confirm = confirmDialog(page, 'Delete the template "Weekly promo"?');
+  await expect(confirm).toContainText('This cannot be undone.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(row).toHaveCount(1);
   expect(await templateRow(template.id)).toBeDefined();
 
-  page.once('dialog', (dialog) => void dialog.accept());
+  await pickRowAction(row, 'Delete');
   const [answer] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`${TEMPLATES(p.project.id)}/${template.id}`) && r.request().method() === 'DELETE'),
-    row.getByRole('button', { name: 'Delete' }).click(),
+    confirmDialog(page, 'Delete the template "Weekly promo"?').getByRole('button', { name: 'Delete template' }).click(),
   ]);
   expect(answer.status()).toBe(200);
   await expect(row).toHaveCount(0);

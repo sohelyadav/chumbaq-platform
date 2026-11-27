@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  FileText, Plus, Pencil, Trash2, AlertTriangle, ChevronDown, Braces, Smartphone, Languages,
+  FileText, Plus, Pencil, Trash2, AlertTriangle, ChevronDown, Braces, Smartphone, Languages, MoreVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  Card, CardContent, CardHeader, CardTitle, CardDescription,
-} from '@/components/ui/card';
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
@@ -34,6 +34,12 @@ import {
 } from '@/hooks/use-push-templates';
 import type { PushDeliveryOptions, PushTranslations } from '@/hooks/use-push-notifications';
 import { toast } from '@/components/ui/use-toast';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { useConfirm } from '@/components/confirm';
+import { formatNumber } from '@/lib/format';
 
 interface PushTemplatesPanelProps {
   projectId: string;
@@ -238,7 +244,8 @@ function getNewTranslationError(tag: string, existing: TranslationForm[]): strin
  * this panel only manages the saved content itself.
  */
 export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
-  const { data: templates, isLoading } = usePushTemplates(projectId);
+  const { data: templates, isLoading, error, refetch } = usePushTemplates(projectId);
+  const confirm = useConfirm();
   const createTemplate = useCreatePushTemplate(projectId);
   const updateTemplate = useUpdatePushTemplate(projectId);
   const deleteTemplate = useDeletePushTemplate(projectId);
@@ -373,8 +380,14 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
     }
   };
 
-  const handleDelete = (template: PushTemplate) => {
-    if (!confirm(`Delete the template "${template.name}"? This cannot be undone.`)) return;
+  const handleDelete = async (template: PushTemplate) => {
+    const ok = await confirm({
+      title: `Delete the template "${template.name}"?`,
+      description: 'This cannot be undone.',
+      confirmLabel: 'Delete template',
+      destructive: true,
+    });
+    if (!ok) return;
     deleteTemplate.mutate(template.id, {
       onError: (err: any) => {
         toast({
@@ -390,89 +403,86 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" /> New template
+          <Plus /> New template
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Templates</CardTitle>
-          <CardDescription>
-            Reusable notification content — title, body, image, deep link.
-            A template never holds an audience or a schedule; those are
-            chosen fresh each time you send.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-              ))}
-            </div>
-          ) : !templates || templates.length === 0 ? (
-            <div className="py-12 text-center">
-              <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-3 text-sm font-medium">No templates yet</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                A template saves a notification's content so it can be reused
-                across campaigns. It holds content only — no audience and no
-                schedule — since those are decisions about a particular send,
-                not something worth freezing into a saved template.
-              </p>
-              <Button variant="outline" className="mt-4" onClick={openCreate}>
-                <Plus className="mr-2 h-4 w-4" /> Create your first template
+      <TableCard
+        title="Templates"
+        description="Reusable notification content — title, body, image, deep link. A template never holds an audience or a schedule; those are chosen fresh each time you send."
+      >
+        {isLoading ? (
+          <TableLoading columns={5} rows={3} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what="templates" />
+          </div>
+        ) : !templates || templates.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No templates yet"
+            description="A template saves a notification's content so it can be reused across campaigns. It holds content only — no audience and no schedule — since those are decisions about a particular send, not something worth freezing into a saved template."
+            action={
+              <Button variant="outline" onClick={openCreate}>
+                <Plus /> Create your first template
               </Button>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Uses</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {templates.map((template) => (
-                  <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.name}</TableCell>
-                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                      {template.description || '—'}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-sm">
-                      {template.title}
-                      {template.silent && (
-                        <span className="ml-2 text-xs text-muted-foreground">(silent)</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {template.useCount}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="sm" onClick={() => openEdit(template)}>
-                          <Pencil className="mr-1 h-4 w-4" /> Edit
+            }
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead className="text-right">Uses</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {templates.map((template) => (
+                <TableRow key={template.id}>
+                  <TableCell className="font-medium">{template.name}</TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground">
+                    {template.description || '—'}
+                  </TableCell>
+                  <TableCell className="max-w-xs truncate">
+                    {template.title}
+                    {template.silent && (
+                      <span className="ml-2 text-xs text-muted-foreground">(silent)</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {formatNumber(template.useCount)}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="ghost" size="icon" aria-label={`Actions for ${template.name}`}>
+                          <MoreVertical />
                         </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDelete(template)}
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openEdit(template)}>
+                          <Pencil className="size-4" /> Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
                           disabled={deleteTemplate.isPending}
+                          onClick={() => handleDelete(template)}
                         >
-                          <Trash2 className="mr-1 h-4 w-4" /> Delete
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                          <Trash2 className="size-4" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">

@@ -16,6 +16,7 @@ import {
   fcmSendsFor,
   field,
   formatUtc,
+  shownUtc,
   holdRequests,
   localClock,
   messageOf,
@@ -67,7 +68,7 @@ function filterTab(page: Page, name: string) {
 
 /** Titles of the campaign rows shown, top to bottom. */
 async function rowTitles(page: Page): Promise<string[]> {
-  return campaignsCard(page).locator('tbody tr td:first-child p.font-medium').allInnerTexts();
+  return campaignsCard(page).locator('tbody tr td:first-child a.font-medium').allInnerTexts();
 }
 
 function uploadTextarea(page: Page, title: 'Upload credentials' | 'Replace credentials' = 'Upload credentials') {
@@ -193,7 +194,7 @@ test('PUSH-007 table columns and row content', async ({ page }) => {
     '9/10',
     '4',
     '25%',
-    formatUtc(sentAt),
+    shownUtc(sentAt),
   ]);
   await expect(row.getByText('Track it in the app', { exact: true })).toBeVisible();
 });
@@ -257,7 +258,7 @@ test('PUSH-013 status filter tabs', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('PUSH-015 row click opens the campaign report', async ({ page }) => {
+test('PUSH-015 the title link opens the campaign report', async ({ page }) => {
   const p = await pushProject('push-015', { fcm: true });
   const title = `Report row ${randomBytes(3).toString('hex')}`;
   const id = await seedLogRow(p.project.id, { title, body: 'Body line' });
@@ -266,8 +267,7 @@ test('PUSH-015 row click opens the campaign report', async ({ page }) => {
   await openPush(page, p.project.id);
   await filterTab(page, 'Sent').click();
   await expect(filterTab(page, 'Sent')).toHaveAttribute('aria-selected', 'true');
-  // Click the row away from the title text.
-  await page.getByRole('row', { name: new RegExp(title) }).getByRole('cell').nth(3).click();
+  await page.getByRole('row', { name: new RegExp(title) }).getByRole('link', { name: title }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${id}$`));
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 

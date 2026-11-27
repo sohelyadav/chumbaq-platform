@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { createHmac, randomBytes } from 'crypto';
 import { api, apiUrl, newClientIp } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
@@ -278,14 +279,9 @@ test('SMSWA-157 add, invalid and lift a WhatsApp suppression', async ({ page }) 
   expect([api400.status, messageOf(api400)]).toEqual([400, 'Enter the number in international form, with its country code.']);
 
   // 3. Lift it after confirming.
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
-  await row.getByTitle('Resubscribe').click();
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Message +919876543210 on WhatsApp again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
-  expect(message).toBe('Message +919876543210 on WhatsApp again? Only do this if they asked to be resubscribed.');
   expect(await suppressionRows(p.project.id, 'whatsapp')).toHaveLength(0);
   expect((await activityRows(p.project.id, 'suppression.removed')).map((entry) => entry.details)).toEqual([
     { channel: 'whatsapp', address: '+91******10' },

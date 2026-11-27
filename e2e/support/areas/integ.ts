@@ -6,6 +6,8 @@ import { answerStub, failStub } from '../provider-stub';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { assertE2eDatabase, stackEnv } from '../stack';
+import { confirmDialog } from '../row-menu';
+import { shownDate } from '../format';
 
 /**
  * Helpers for the INTEG specs: project API keys, the identity secret, outbound webhooks
@@ -197,9 +199,21 @@ export async function webhookRows(projectId: string): Promise<Array<Record<strin
   return sql(`SELECT * FROM webhooks WHERE project_id = $1 ORDER BY created_at`, [projectId]);
 }
 
-/** A webhook's card on the Webhooks page, by text it shows (its URL, or its hint). */
+/** A webhook's row on the Webhooks page, by text it shows (its URL, or its hint). */
 export function webhookCard(page: Page, text: string): Locator {
-  return page.locator('[data-slot="card"]').filter({ hasText: text });
+  return page.getByRole('row').filter({ hasText: text });
+}
+
+/** A key's row on the API Keys page, by its name. */
+export function keyRow(page: Page, name: string): Locator {
+  return page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) });
+}
+
+/** Answers the identity secret's "Rotate the secret?" confirm. */
+export async function confirmRotateSecret(page: Page): Promise<void> {
+  const dialog = confirmDialog(page, 'Rotate the secret?');
+  await expect(dialog).toContainText('Every userHash made with the current one stops working at once.');
+  await dialog.getByRole('button', { name: 'Rotate secret', exact: true }).click();
 }
 
 // ---- Mixpanel
@@ -417,9 +431,9 @@ export async function slowDown(page: Page, urlPart: string, method: string, ms =
   );
 }
 
-/** Date the way the dashboard shows it (date-fns `MMM d, yyyy`), in this machine's zone. */
+/** Date the way the dashboard shows it ("27 Nov 2026"), in this machine's zone. */
 export function shortDate(at: Date): string {
-  return at.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(at);
 }
 
 // ---- Short links and clicks (for webhook delivery cases)

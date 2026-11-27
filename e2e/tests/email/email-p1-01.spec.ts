@@ -226,7 +226,7 @@ test('EMAIL-014 status labels for every status', async ({ page }) => {
     sent: 'Sent',
     failed: 'Failed',
     partial: 'Partial',
-    expanded: 'Split',
+    expanded: 'By timezone',
     cancelled: 'Cancelled',
   };
   for (const status of Object.keys(labels) as CampaignStatus[]) {
@@ -242,7 +242,6 @@ test('EMAIL-014 status labels for every status', async ({ page }) => {
   for (const [status, label] of Object.entries(labels)) {
     await expect(campaignRow(page, `Status ${status}`).getByRole('cell').nth(1), status).toHaveText(label);
   }
-  await expect(card(page, 'Campaigns').getByText('By timezone', { exact: true })).toHaveCount(0);
 });
 
 test('EMAIL-017 only email campaigns appear; push campaigns do not', async ({ page }) => {
@@ -275,7 +274,7 @@ test('EMAIL-019 clicking a row opens the shared campaign page', async ({ page })
 
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Campaigns');
-  await campaignRow(page, 'Row to open').click();
+  await campaignRow(page, 'Row to open').getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${id}$`));
   const title = page.getByRole('heading', { name: 'Row to open', level: 1 });
   await expect(title).toBeVisible();

@@ -613,6 +613,14 @@ export function formatUtc(value: Date | string, year = false): string {
   return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()},${year ? ` ${d.getUTCFullYear()}` : ''} ${hh}:${mm}`;
 }
 
+/** The dashboard's date-time ("27 Nov 2026, 09:16") in UTC, for pages run with timezoneId UTC. */
+export function shownUtc(value: Date | string): string {
+  const d = new Date(value);
+  const hh = String(d.getUTCHours()).padStart(2, '0');
+  const mm = String(d.getUTCMinutes()).padStart(2, '0');
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm}`;
+}
+
 /**
  * Makes Google's token exchange (the stub) refuse this service account, and only it:
  * the claim set of its JWT assertion starts with the account's own `iss`, so the

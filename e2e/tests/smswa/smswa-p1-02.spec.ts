@@ -663,20 +663,20 @@ test('SMSWA-131 campaign list columns, only WhatsApp rows', async ({ page }) => 
   const cells = (title: string) => campaignRow(page, title).getByRole('cell');
   await expect(cells(scheduledName).nth(1)).toHaveText('Scheduled');
   await expect(cells(scheduledName).nth(2)).toHaveText(`0/${scheduled.totalTokens}`);
-  await expect(cells(scheduledName).nth(6).locator('span.text-blue-600')).toBeVisible();
+  await expect(cells(scheduledName).nth(6).locator('span.text-info')).toBeVisible();
   const labels: Record<string, string> = {
     queued: 'Queued',
     sending: 'Sending',
     sent: 'Sent',
     failed: 'Failed',
     partial: 'Partial',
-    expanded: 'Split',
+    expanded: 'By timezone',
     cancelled: 'Cancelled',
   };
   for (const [status, row] of Object.entries(seeded)) {
     await expect(cells(row.title).nth(1)).toHaveText(labels[status]);
     await expect(cells(row.title).nth(2)).toHaveText(status === 'queued' || status === 'sending' ? '2/5' : '3/5');
-    await expect(cells(row.title).nth(6).locator('span.text-blue-600')).toHaveCount(0);
+    await expect(cells(row.title).nth(6).locator('span.text-info')).toHaveCount(0);
   }
   expect(logRequests.some((url) => url.includes('channel=whatsapp'))).toBe(true);
 });
@@ -718,7 +718,7 @@ test('SMSWA-133 row click opens the shared detail page', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openWhatsApp(page, p.project.id, 'Campaigns');
-  await campaignRow(page, c.title).click();
+  await campaignRow(page, c.title).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${c.id}$`));
   const heading = page.getByRole('heading', { level: 1, name: c.title, exact: true });
   await expect(heading).toBeVisible();
