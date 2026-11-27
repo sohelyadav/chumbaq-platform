@@ -126,12 +126,12 @@ test('INTEG-094 cohorts page before Mixpanel is connected', async ({ page }) => 
 
   await expect.poll(() => available.length).toBeGreaterThan(0);
   expect(available[0]).toEqual({ status: 400, message: NOT_CONFIGURED });
-  await expect(page.getByRole('combobox')).toBeEnabled();
-  await page.getByRole('combobox').click();
-  const options = page.getByRole('option');
-  await expect(options).toHaveText(['No new cohorts available']);
-  await expect(options.first()).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('Escape');
+  // The failed lookup replaces the picker with a retryable error that carries the API's message.
+  const failed = importCard.getByRole('alert');
+  await expect(failed).toContainText('Could not load Mixpanel cohorts.');
+  await expect(failed.getByText(NOT_CONFIGURED, { exact: true })).toBeVisible();
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
 
   // Nothing on the page says what went wrong.
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
@@ -1198,11 +1198,12 @@ test('INTEG-157 the cohort list when Mixpanel refuses the credentials', async ({
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   await expect.poll(() => answers.length).toBeGreaterThan(0);
-  await expect(page.getByRole('combobox')).toBeEnabled({ timeout: 10_000 });
-  await page.getByRole('combobox').click();
-  await expect(page.getByRole('option')).toHaveText(['No new cohorts available']);
-  await page.keyboard.press('Escape');
-  // Today's behaviour as the case is written: nothing on the page says what went wrong.
+  // The picker gives way to a retryable error; it says the list failed, with only the server's bare 500 message.
+  const failed = cardTitled(page, 'Import Cohort').getByRole('alert');
+  await expect(failed).toContainText('Could not load Mixpanel cohorts.');
+  await expect(failed.getByText('Internal server error', { exact: true })).toBeVisible();
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
   await expect(page.getByText(/credential|refused|unauthori[sz]ed/i)).toHaveCount(0);
   expect(answers.every((status) => status === 500)).toBe(true);
