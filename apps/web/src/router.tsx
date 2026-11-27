@@ -122,21 +122,21 @@ export const router = createBrowserRouter([
   },
   // Public, but not under PublicRoute: that sends anyone signed in to /projects before
   // the page could read its token, and the person confirming an address usually is.
-  { path: '/verify-email', element: <VerifyEmailPage /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
-  { path: '/complete-signup', element: <CompleteSignupPage /> },
+  { path: '/verify-email', element: <VerifyEmailPage />, errorElement: <RouteError /> },
+  { path: '/reset-password', element: <ResetPasswordPage />, errorElement: <RouteError /> },
+  { path: '/complete-signup', element: <CompleteSignupPage />, errorElement: <RouteError /> },
   // The button in the "Support issued a password reset link" email. Not under either
   // guard: it works from an existing session, and signs in first (coming back here)
   // when there is none.
-  { path: CANCEL_SUPPORT_LINK_PATH, element: <CancelSupportLinkPage /> },
+  { path: CANCEL_SUPPORT_LINK_PATH, element: <CancelSupportLinkPage />, errorElement: <RouteError /> },
   // The admin app's "View as" lands here in a new tab. Under neither guard: it works
   // whether or not this browser is signed in to the customer app, and never touches
   // that session. `impersonate` is a reserved short code in the links module.
-  { path: HANDOFF_PATH, element: <ImpersonatePage /> },
+  { path: HANDOFF_PATH, element: <ImpersonatePage />, errorElement: <RouteError /> },
   // An invite link, `/invite#token=...`. Under neither guard, like the two above: signed
   // out it keeps the token through sign-in or sign-up, signed in it shows the invite.
   // `invite` is a reserved short code in the links module.
-  { path: '/invite', element: <InvitePage /> },
+  { path: '/invite', element: <InvitePage />, errorElement: <RouteError /> },
   {
     element: <ProtectedRoute />,
     errorElement: <RouteError />,
