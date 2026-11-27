@@ -308,9 +308,11 @@ test('ANLY-099 expand and collapse event properties', async ({ page }) => {
   const props = { cart: 3, items: ['x'] };
   expect((await trackEvent(p, { eventName: 'with_props', distinctId: 'u-a', properties: props, timestamp: new Date(Date.now() - 2 * 60_000).toISOString() })).status).toBe(201);
   expect((await trackEvent(p, { eventName: 'no_props', distinctId: 'u-b', timestamp: new Date(Date.now() - 60_000).toISOString() })).status).toBe(201);
+  expect((await trackEvent(p, { eventName: 'second_open', distinctId: 'u-c', properties: { n: 1 }, timestamp: new Date(Date.now() - 30_000).toISOString() })).status).toBe(201);
   await openEvents(page, p);
   const log = cardTitled(page, 'Event Log');
   const rowA = log.locator('tbody tr').filter({ hasText: 'with_props' });
+  const rowC = log.locator('tbody tr').filter({ hasText: 'second_open' });
   const rowB = log.locator('tbody tr').filter({ hasText: 'no_props' });
   await expect(rowA).toHaveCount(1);
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-right')).toHaveCount(1);
@@ -319,15 +321,25 @@ test('ANLY-099 expand and collapse event properties', async ({ page }) => {
 
   await rowA.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveText(JSON.stringify(props, null, 2));
-  await expect(log.locator('tbody tr')).toHaveCount(3);
+  await expect(log.locator('tbody tr')).toHaveCount(4);
   await expect(log.locator('pre').locator('xpath=ancestor::td[1]')).toHaveAttribute('colspan', '5');
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-down')).toHaveCount(1);
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-right')).toHaveCount(0);
 
+  // One row open at a time: a second row with properties closes the first.
+  await rowC.getByRole('button', { name: 'Show properties' }).click();
+  await expect(log.locator('pre')).toHaveCount(1);
+  await expect(log.locator('pre')).toHaveText(JSON.stringify({ n: 1 }, null, 2));
+  await expect(rowA.getByRole('button', { name: 'Show properties' })).toHaveCount(1);
+  await rowC.getByRole('button', { name: 'Hide properties' }).click();
+  await expect(log.locator('pre')).toHaveCount(0);
+  await rowA.getByRole('button', { name: 'Show properties' }).click();
+  await expect(log.locator('pre')).toHaveCount(1);
+
   // A toggles closed and open again; B has nothing to open, so it has no button.
   await rowA.getByRole('button', { name: 'Hide properties' }).click();
   await expect(log.locator('pre')).toHaveCount(0);
-  await expect(log.locator('tbody tr')).toHaveCount(2);
+  await expect(log.locator('tbody tr')).toHaveCount(3);
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-right')).toHaveCount(1);
   await expect(rowB.getByRole('button')).toHaveCount(0);
   await rowA.getByRole('button', { name: 'Show properties' }).click();

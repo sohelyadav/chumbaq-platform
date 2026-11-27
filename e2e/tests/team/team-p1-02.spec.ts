@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Request, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
@@ -885,7 +886,7 @@ test('TEAM-184 the billing owner\'s own seat refusal from a stale page', async (
 
   // Seats freed elsewhere, then a cancel here: the form comes back with what was typed.
   expect((await call('DELETE', `/api/projects/${second.id}/invitations/${elsewhere.id}`, { as: owner })).status).toBe(200);
-  await page.getByRole('button', { name: `Cancel the invite to ${held}` }).click();
+  await pickRowAction(pendingInviteRow(page, held), 'Cancel invite');
   await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveValue(typed);
   await expect(seatLine).toHaveText('2 of 4 seats');
@@ -914,13 +915,13 @@ test('TEAM-185 suspension as the Members page shows it', async ({ page }) => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((await invitationsOf(project.id, coOwner)).map((i) => i.email)).toEqual([pending]);
 
-    await page.getByRole('button', { name: `Resend the invite to ${pending}` }).click();
+    await pickRowAction(pendingInviteRow(page, pending), 'Resend');
     const notResent = toastTitled(page, 'Invite not resent');
     await expect(notResent).toBeVisible();
     await expect(notResent).toContainText(INVITES_SUSPENDED);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('button', { name: `Cancel the invite to ${pending}` }).click();
+    await pickRowAction(pendingInviteRow(page, pending), 'Cancel invite');
     await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
     await expect(pendingInviteRow(page, pending)).toHaveCount(0);
 
@@ -970,7 +971,7 @@ test('TEAM-186 invite-link dialog dismissal and copy state', async ({ page }) =>
   const listed = JSON.stringify(await invitationsOf(project.id, owner));
   for (const link of [firstLink, secondLink]) expect(listed).not.toContain(new URL(link).hash.slice('#token='.length));
 
-  await page.getByRole('button', { name: `Resend the invite to ${first}` }).click();
+  await pickRowAction(pendingInviteRow(page, first), 'Resend');
   const resent = page.getByRole('dialog', { name: `Invite link for ${first}` });
   const resentLink = (await resent.locator('code').textContent())!.trim();
   expect(resentLink).not.toBe(firstLink);

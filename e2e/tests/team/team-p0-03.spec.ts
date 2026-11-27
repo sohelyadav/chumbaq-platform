@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
@@ -1072,9 +1073,9 @@ test('TEAM-174 view-as sees the team but changes nothing', async ({ browser, bas
   await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: 'Send invite' }).click());
   await expect(viewAs.getByRole('alert').filter({ hasText: READ_ONLY })).toHaveText(READ_ONLY);
 
-  await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: `Resend the invite to ${pending.email}` }).click());
+  await expectOwnReadOnlyToast(viewAs, () => pickRowAction(pendingInviteRow(viewAs, pending.email), 'Resend'));
   await expect(toastTitled(viewAs, 'Invite not resent')).toContainText(READ_ONLY);
-  await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: `Cancel the invite to ${pending.email}` }).click());
+  await expectOwnReadOnlyToast(viewAs, () => pickRowAction(pendingInviteRow(viewAs, pending.email), 'Cancel invite'));
   await expect(toastTitled(viewAs, 'Invite not cancelled')).toContainText(READ_ONLY);
   await expect(viewAs.getByRole('dialog', { name: /^Invite link for/ })).toHaveCount(0);
   await expect(viewAs.getByText(/#token=/)).toHaveCount(0);

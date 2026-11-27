@@ -1,6 +1,6 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Browser, Page } from '@playwright/test';
-import { confirmDialog } from '../../support/row-menu';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { newClientIp } from '../../support/api';
 import {

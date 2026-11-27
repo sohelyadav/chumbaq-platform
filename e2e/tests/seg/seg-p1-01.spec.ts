@@ -1,4 +1,5 @@
 import type { Locator, Page, Request } from '@playwright/test';
+import { pickRowAction } from '../../support/row-menu';
 import { api } from '../../support/api';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
@@ -324,7 +325,7 @@ test('SEG-013 cancelling a delete leaves the audience', async ({ page, clientIp 
   await openAudiences(page, p.project.id);
   const dialog = page.getByRole('dialog');
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await expect(dialog.getByRole('heading')).toHaveText('Delete “VIP”?');
   await expect(dialog.getByText(DELETE_DESCRIPTION, { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
@@ -332,7 +333,7 @@ test('SEG-013 cancelling a delete leaves the audience', async ({ page, clientIp 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await expect(dialog.getByRole('heading')).toHaveText('Delete “VIP”?');
   // The dialog listens for Escape once it has taken focus; a key pressed before
   // that is not one a person could press.
@@ -355,11 +356,11 @@ test('SEG-015 a delete from a stale list after another tab deleted it', async ({
   const stale = await page.context().newPage();
   await openAudiences(page, pid);
   await openAudiences(stale, pid);
-  await rowNamed(stale, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(stale, 'VIP'), 'Delete');
   const staleDialog = stale.getByRole('dialog');
   await expect(staleDialog.getByRole('heading')).toHaveText('Delete “VIP”?');
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
 
@@ -398,7 +399,7 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
   await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters Lapsed');
 
   await openAudiences(page, pid);
-  await rowNamed(page, 'Lapsed').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'Lapsed'), 'Delete');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/segments/${lapsed.id}`)),
     page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click(),

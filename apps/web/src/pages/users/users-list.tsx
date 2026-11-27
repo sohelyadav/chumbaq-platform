@@ -197,7 +197,7 @@ export default function UsersListPage() {
                       {member.initialUtmSource ? (
                         <Badge variant="outline">{humanise(member.initialUtmSource)}</Badge>
                       ) : (
-                        <span className="text-xs text-muted-foreground">organic</span>
+                        <span className="text-xs text-muted-foreground">{humanise('organic')}</span>
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">

@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  Route, Plus, Pencil, Trash2, Play, Pause, AlertTriangle,
+  Route, Plus, Pencil, Trash2, Play, Pause, AlertTriangle, MoreVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
@@ -213,52 +216,46 @@ export default function JourneysListPage() {
                           <JourneyCounts projectId={projectId!} journeyId={journey.id} />
                         </TableCell>
                         <TableCell className="text-right">
-                          <div className="flex justify-end gap-2">
-                            {isActive ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPending({ journey, action: 'pause' })}
-                              >
-                                <Pause className="size-4" /> Pause
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" aria-label={`Actions for ${journey.name}`}>
+                                <MoreVertical />
                               </Button>
-                            ) : journey.status !== 'archived' ? (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => setPending({ journey, action: 'activate' })}
-                              >
-                                <Play className="size-4" />
-                                {journey.status === 'paused' ? 'Resume' : 'Activate'}
-                              </Button>
-                            ) : null}
-
-                            {isActive ? (
-                              <BlockedButton reason={EDIT_BLOCKED}>
-                                <Pencil className="size-4" /> Edit
-                              </BlockedButton>
-                            ) : (
-                              <Button asChild variant="outline" size="sm">
-                                <Link to={`/projects/${projectId}/journeys/${journey.id}`}>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="max-w-xs">
+                              {isActive ? (
+                                <DropdownMenuItem onClick={() => setPending({ journey, action: 'pause' })}>
+                                  <Pause className="size-4" /> Pause
+                                </DropdownMenuItem>
+                              ) : journey.status !== 'archived' ? (
+                                <DropdownMenuItem onClick={() => setPending({ journey, action: 'activate' })}>
+                                  <Play className="size-4" />
+                                  {journey.status === 'paused' ? 'Resume' : 'Activate'}
+                                </DropdownMenuItem>
+                              ) : null}
+                              {isActive ? (
+                                <BlockedItem reason={EDIT_BLOCKED}>
                                   <Pencil className="size-4" /> Edit
-                                </Link>
-                              </Button>
-                            )}
-
-                            {isActive ? (
-                              <BlockedButton reason={DELETE_BLOCKED} destructive>
-                                <Trash2 className="size-4" /> Delete
-                              </BlockedButton>
-                            ) : (
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => setDeleting(journey)}
-                              >
-                                <Trash2 className="size-4" /> Delete
-                              </Button>
-                            )}
-                          </div>
+                                </BlockedItem>
+                              ) : (
+                                <DropdownMenuItem asChild>
+                                  <Link to={`/projects/${projectId}/journeys/${journey.id}`}>
+                                    <Pencil className="size-4" /> Edit
+                                  </Link>
+                                </DropdownMenuItem>
+                              )}
+                              <DropdownMenuSeparator />
+                              {isActive ? (
+                                <BlockedItem reason={DELETE_BLOCKED} destructive>
+                                  <Trash2 className="size-4" /> Delete
+                                </BlockedItem>
+                              ) : (
+                                <DropdownMenuItem className="text-destructive" onClick={() => setDeleting(journey)}>
+                                  <Trash2 className="size-4" /> Delete
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                         </TableCell>
                       </TableRow>
                     );
@@ -348,29 +345,16 @@ export default function JourneysListPage() {
   );
 }
 
-/**
- * A button that is refused by the API in this state. Disabled buttons swallow
- * pointer events, so the tooltip hangs off a wrapping span to stay hoverable
- * and focusable.
- */
-function BlockedButton({
+/** A menu item the API would refuse in this state: disabled, with the reason under it. */
+function BlockedItem({
   reason, destructive, children,
 }: { reason: string; destructive?: boolean; children: React.ReactNode }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span tabIndex={0} aria-label={reason}>
-          <Button
-            variant={destructive ? 'destructive' : 'outline'}
-            size="sm"
-            disabled
-            className="pointer-events-none"
-          >
-            {children}
-          </Button>
-        </span>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-xs">{reason}</TooltipContent>
-    </Tooltip>
+    <DropdownMenuItem disabled className={destructive ? 'text-destructive' : undefined}>
+      <div className="space-y-0.5">
+        <div className="flex items-center gap-2">{children}</div>
+        <p className="whitespace-normal text-xs text-muted-foreground">{reason}</p>
+      </div>
+    </DropdownMenuItem>
   );
 }

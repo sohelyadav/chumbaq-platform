@@ -1,3 +1,4 @@
+import { confirmDialog, pickRowAction, rowActions, rowMenuEntry } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page, Response } from '@playwright/test';
 import { api, newClientIp } from '../../support/api';
@@ -5,7 +6,6 @@ import { seedFcmConfig } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
 import { shownDateTime } from '../../support/format';
 import { mailsTo } from '../../support/mailbox';
-import { confirmDialog, pickRowAction, rowActions, rowMenuEntry } from '../../support/row-menu';
 import { campaignRecipients } from '../../support/seed';
 import { stubCalls } from '../../support/provider-stub';
 import {

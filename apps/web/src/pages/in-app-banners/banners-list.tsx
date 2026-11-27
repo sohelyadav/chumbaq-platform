@@ -429,6 +429,7 @@ function ExpandableBannerRow({
 
   const totalImpressions = category.totalImpressions ?? summary?.totalImpressions ?? 0;
   const totalClicks = category.totalClicks ?? summary?.totalClicks ?? 0;
+  // summary.ctr is already a ratio (clicks / impressions), so the whole is 1.
   const ctr = formatPercent(summary?.ctr ?? 0, 1);
 
   const copyWidgetId = () => {

@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
 import { createAccount, createProject } from '../../support/api';
@@ -577,14 +578,14 @@ test('SEG-162 admin and member can create, edit, activate, pause and delete jour
 
       await openJourneys(page, pid);
       const row = rowNamed(page, `${name} edited`);
-      await row.getByRole('button', { name: 'Activate' }).click();
+      await pickRowAction(row, 'Activate');
       await page.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
       await expect(toastTitled(page, 'Journey activated')).toBeVisible();
-      await row.getByRole('button', { name: 'Pause' }).click();
+      await pickRowAction(row, 'Pause');
       await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
       await expect(toastTitled(page, 'Journey paused')).toBeVisible();
       await expect(row.getByText('Paused', { exact: true })).toBeVisible();
-      await row.getByRole('button', { name: 'Delete' }).click();
+      await pickRowAction(row, 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete journey' }).click();
       await expect(toastTitled(page, 'Journey deleted')).toBeVisible();
       await expect(rowNamed(page, `${name} edited`)).toHaveCount(0);
@@ -712,17 +713,17 @@ test('SEG-165 view-as cannot change journeys', async ({ page, browser, baseURL, 
 
   await openJourneys(page, pid);
   const dialog = page.getByRole('dialog');
-  await rowNamed(page, 'SEG-165 draft').getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 draft'), 'Activate');
   await refused('POST', `/${draft.id}/status`, { status: 'active' }, () => dialog.getByRole('button', { name: 'Activate journey' }).click());
   await expectRefusal('Could not activate journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-  await rowNamed(page, 'SEG-165 active').getByRole('button', { name: 'Pause' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 active'), 'Pause');
   await refused('POST', `/${active.id}/status`, { status: 'paused' }, () => dialog.getByRole('button', { name: 'Pause journey' }).click());
   await expectRefusal('Could not pause journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-  await rowNamed(page, 'SEG-165 draft').getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 draft'), 'Delete');
   await refused('DELETE', `/${draft.id}`, undefined, () => dialog.getByRole('button', { name: 'Delete journey' }).click());
   await expectRefusal('Could not delete journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();

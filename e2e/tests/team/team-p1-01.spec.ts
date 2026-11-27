@@ -1,3 +1,4 @@
+import { pickRowAction, withRowMenu } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Request, Response } from '@playwright/test';
 import { PASSWORD, createProject, newClientIp, uniqueEmail } from '../../support/api';
@@ -605,11 +606,11 @@ test('TEAM-059 admin sees no Resend/Cancel on owner invites', async ({ page }) =
   await signIn(page, people.admin);
   await openMembers(page, project.id);
   await expect(pendingInviteRow(page, ownerInvite.email)).toBeVisible();
-  await expect(page.getByRole('button', { name: `Resend the invite to ${ownerInvite.email}` })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: `Cancel the invite to ${ownerInvite.email}` })).toHaveCount(0);
   await expect(pendingInviteRow(page, ownerInvite.email).getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: `Resend the invite to ${memberInvite.email}` })).toBeVisible();
-  await expect(page.getByRole('button', { name: `Cancel the invite to ${memberInvite.email}` })).toBeVisible();
+  await withRowMenu(pendingInviteRow(page, memberInvite.email), async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Resend', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Cancel invite', exact: true })).toBeVisible();
+  });
 });
 
 test('TEAM-062 invite to a tripwire address answers like any other', async () => {
@@ -652,14 +653,14 @@ test('TEAM-064 resending an expired invite revives it, checked like a new seat',
   await expect(row.locator('td').nth(3)).toHaveText('Expired');
 
   const refused = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${invite.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee), 'Resend');
   expect((await refused).status()).toBe(403);
   await expect(toastTitled(page, 'Invite not resent')).toContainText(SEAT_LIMIT_MESSAGE);
   await expect(row.locator('td').nth(3)).toHaveText('Expired');
 
   await setSeatLimit(owner, 3);
   const resent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${invite.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee), 'Resend');
   const response = await resent;
   expect(response.status()).toBe(201);
   const created = (await response.json()).data;

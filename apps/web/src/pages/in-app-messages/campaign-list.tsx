@@ -131,6 +131,8 @@ export default function InAppMessagesCampaignListPage() {
 
       {isLoading ? (
         <StatLoading />
+      ) : error ? (
+        <QueryError error={error} onRetry={() => refetch()} what="campaign stats" />
       ) : (
         <StatGrid>
           <StatCard label="Total Campaigns" value={formatNumber(data?.total ?? 0)} icon={MessageSquare} />

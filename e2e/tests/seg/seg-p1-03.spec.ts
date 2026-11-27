@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { pickRowAction } from '../../support/row-menu';
 import { newClientIp } from '../../support/api';
 import { seedFcmConfig } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -965,7 +966,7 @@ test('SEG-199 saving in a tab that missed an activation is refused', async ({ pa
   // Another tab activates it from the list.
   const other = await page.context().newPage();
   await openJourneys(other, pid);
-  await rowNamed(other, 'Welcome').getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(rowNamed(other, 'Welcome'), 'Activate');
   await other.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
   await expect(toastTitled(other, 'Journey activated')).toBeVisible();
   expect((await journeyRow(welcome.id))?.status).toBe('active');
@@ -1014,7 +1015,7 @@ test('SEG-203 a stale Activate on a journey archived elsewhere starts a new wate
   for (const journey of [draft, paused]) await setJourneyStatus(p.owner, pid, clientIp, journey.id, 'archived');
 
   const activateFrom = async (tab: Page, journey: { id: string; name: string }, button: string, copy: string) => {
-    await rowNamed(tab, journey.name).getByRole('button', { name: button }).click();
+    await pickRowAction(rowNamed(tab, journey.name), button);
     const dialog = tab.getByRole('dialog');
     await expect(dialog).toContainText(copy);
     const before = Date.now();
@@ -1275,7 +1276,7 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
 
   await signIn(page, p.owner);
   await openAudiences(page, pid);
-  await rowNamed(page, 'Lapsed').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'Lapsed'), 'Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
   expect(await segmentRow(lapsed.id)).toBeUndefined();
@@ -1290,12 +1291,12 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Win back');
   await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
-  await row.getByRole('button', { name: 'Pause' }).click();
+  await pickRowAction(row, 'Pause');
   await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
   await expect(toastTitled(page, 'Journey paused')).toBeVisible();
   expect((await journeyRow(winBack.id))?.status).toBe('paused');
 
-  await row.getByRole('button', { name: 'Resume' }).click();
+  await pickRowAction(row, 'Resume');
   await page.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
   const refused = toastTitled(page, 'Could not activate journey');
   await expect(refused).toBeVisible();

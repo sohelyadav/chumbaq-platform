@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Locator, Page, Request } from '@playwright/test';
 import { createAccount, createProject, newClientIp } from '../../support/api';
@@ -772,7 +773,7 @@ test('SEG-114 a delete is refused once another tab has activated the journey', a
 
   // Another tab activates it; this list still shows it paused.
   await setJourneyStatus(p.owner, pid, clientIp, journey.id, 'active');
-  await rowNamed(page, 'Welcome').getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(rowNamed(page, 'Welcome'), 'Delete');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Delete "Welcome"?');
   await dialog.getByRole('button', { name: 'Delete journey' }).click();
@@ -1252,7 +1253,7 @@ test('SEG-140 a saved journey loads into the editor as saved', async ({ page, cl
 
   await signIn(page, p.owner);
   await openJourneys(page, pid);
-  await rowNamed(page, 'SEG-140 everything').getByRole('link', { name: 'Edit' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-140 everything'), 'Edit');
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/journeys/${journey.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'SEG-140 everything', exact: true })).toBeVisible();
   await expect(journeyName(page)).toHaveValue('SEG-140 everything');

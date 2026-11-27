@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Copy, History, Mail, RotateCw, Trash2, UserPlus, X } from 'lucide-react';
+import { Check, Copy, History, Mail, MoreVertical, RotateCw, Trash2, UserPlus, X } from 'lucide-react';
 import type { CreatedInvitation, ProjectMember, ProjectRole } from '@chumbaq/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
@@ -378,37 +381,28 @@ export default function ProjectMembersPage() {
                         </TableCell>
                         <TableCell>
                           {mayChange && (
-                            <div className="flex items-center justify-end gap-1">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Resend the invite to ${invitation.email}`}
-                                    disabled={resendInvitation.isPending}
-                                    onClick={() => void handleResend(invitation.id)}
-                                  >
-                                    <RotateCw />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Resend</TooltipContent>
-                              </Tooltip>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    className="hover:text-destructive"
-                                    aria-label={`Cancel the invite to ${invitation.email}`}
-                                    disabled={revokeInvitation.isPending}
-                                    onClick={() => void handleRevoke(invitation.id)}
-                                  >
-                                    <X />
-                                  </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Cancel invite</TooltipContent>
-                              </Tooltip>
-                            </div>
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" aria-label={`Actions for ${invitation.email}`}>
+                                  <MoreVertical />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  disabled={resendInvitation.isPending}
+                                  onClick={() => void handleResend(invitation.id)}
+                                >
+                                  <RotateCw className="size-4" /> Resend
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  disabled={revokeInvitation.isPending}
+                                  onClick={() => void handleRevoke(invitation.id)}
+                                >
+                                  <X className="size-4" /> Cancel invite
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           )}
                         </TableCell>
                       </TableRow>

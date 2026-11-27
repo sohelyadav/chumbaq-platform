@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { readdirSync, readFileSync } from 'fs';
 import path from 'path';
 import type { Browser, Page, Request } from '@playwright/test';
@@ -347,7 +348,7 @@ test('TEAM-063 resend makes a new link and kills the old one', async ({ page }) 
   await expect(row.locator('td').nth(3)).toHaveText(expiresLabel(aged.expires_at));
 
   const resent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${first.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee.email}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee.email), 'Resend');
   const response = await resent;
   expect(response.status()).toBe(201);
   const created = (await response.json()).data;
@@ -381,7 +382,7 @@ test('TEAM-068 cancel an invite', async ({ page }) => {
   await openMembers(page, project.id);
   await expect(page.getByText(SEAT_LINE)).toHaveText('2 seats');
   const deleted = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/invitations/${invite.id}`));
-  await page.getByRole('button', { name: `Cancel the invite to ${invitee.email}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee.email), 'Cancel invite');
   const response = await deleted;
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual([]);
@@ -531,14 +532,14 @@ test('TEAM-079 seat refusal shown to an admin of someone else\'s project', async
   const removed = await call('DELETE', `/api/projects/${project.id}/members/${member.userId}`, { as: owner });
   expect(removed.status).toBe(200);
   const refetched = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/projects');
-  await page.getByRole('button', { name: `Resend the invite to ${pending}` }).click();
+  await pickRowAction(pendingInviteRow(page, pending), 'Resend');
   expect((await refetched).status()).toBe(200);
   await page.getByRole('dialog', { name: `Invite link for ${pending}` }).getByRole('button', { name: 'Done' }).click();
   await expect(full).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveCount(0);
 
   // Freeing a seat from this page brings the form back.
-  await page.getByRole('button', { name: `Cancel the invite to ${pending}` }).click();
+  await pickRowAction(pendingInviteRow(page, pending), 'Cancel invite');
   await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
   await expect(full).toHaveCount(0);
   await expect(page.getByLabel('Email address')).toBeVisible();

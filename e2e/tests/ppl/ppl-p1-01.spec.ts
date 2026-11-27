@@ -214,10 +214,10 @@ test('PPL-008 Row rendering: name, email, platform, location, status, numbers, s
   const ashaWeb = bodyRows(page).filter({ hasText: 'Asha Rao' }).filter({ hasText: 'web' });
   await expect(cells(ashaWeb).nth(5)).toHaveText('2');
   await expect(cells(ashaWeb).nth(3).locator('svg.lucide-bell')).toHaveCount(0);
-  await expect(cells(ashaWeb).nth(7)).toHaveText('organic');
+  await expect(cells(ashaWeb).nth(7)).toHaveText('Organic');
 
   const ravi = bodyRows(page).filter({ hasText: 'Ravi Kumar' });
-  await expect(cells(ravi)).toHaveText(['RRavi Kumar+919800000002', 'Android', 'IndiaMumbai', 'Active', '1', '0', '$49.50', 'organic', today]);
+  await expect(cells(ravi)).toHaveText(['RRavi Kumar+919800000002', 'Android', 'IndiaMumbai', 'Active', '1', '0', '$49.50', 'Organic', today]);
   await expect(cells(ravi).nth(6).locator('span.font-medium')).toHaveText('$49.50');
 
   const mira = bodyRows(page).filter({ hasText: 'Mira Shah' });
@@ -225,7 +225,7 @@ test('PPL-008 Row rendering: name, email, platform, location, status, numbers, s
 
   // The fingerprint is both name and distinct id, so no second line; no location.
   const anonRow = bodyRows(page).filter({ hasText: anonFp });
-  await expect(cells(anonRow)).toHaveText([`F${anonFp}`, 'Web', '-', 'Inactive', '1', '0', '-', 'organic', shownDate(subDays(new Date(), 40))]);
+  await expect(cells(anonRow)).toHaveText([`F${anonFp}`, 'Web', '-', 'Inactive', '1', '0', '-', 'Organic', shownDate(subDays(new Date(), 40))]);
 });
 
 test('PPL-011 Search by name, email, phone, external id, distinct id and fingerprint', async ({ page, clientIp }) => {
