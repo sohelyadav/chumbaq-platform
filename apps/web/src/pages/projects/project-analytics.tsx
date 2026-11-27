@@ -1,12 +1,13 @@
 import { useState, useMemo } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { format, subDays } from 'date-fns';
 import {
-  MousePointerClick, Users, Store, Smartphone, TrendingUp, Globe, BarChart3,
+  MousePointerClick, Users, Store, Smartphone, TrendingUp, BarChart3, Globe, Link2, Share2,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
@@ -18,14 +19,13 @@ import {
   useProjectReferrers,
   useProjectDashboardStats,
 } from '@/hooks/use-analytics';
-
-const CONTRAST_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-];
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { StatLoading } from '@/components/loading';
+import { formatDay, formatNumber, formatPercent } from '@/lib/format';
 
 const ranges = [
   { label: '7d', days: 7, granularity: 'day' as const },
@@ -40,6 +40,35 @@ const tooltipStyle = {
   fontSize: '0.75rem',
 };
 
+// One measure, one hue: the bar's length carries the count.
+function BarRows({ title, entries }: { title: string; entries: Array<{ name: string; count: number }> }) {
+  const max = Math.max(...entries.map((e) => e.count));
+  const total = entries.reduce((s, e) => s + e.count, 0);
+  return (
+    <div>
+      <h4 className="mb-2 text-xs font-medium text-muted-foreground">{title}</h4>
+      <div className="space-y-2">
+        {entries.map((entry, i) => (
+          <div key={entry.name || i}>
+            <div className="mb-0.5 flex items-center justify-between text-xs">
+              <span className="truncate font-medium">{entry.name || 'Unknown'}</span>
+              <span className="tabular-nums text-muted-foreground">
+                {formatNumber(entry.count)} ({formatPercent(entry.count, total, 0)})
+              </span>
+            </div>
+            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${max > 0 ? (entry.count / max) * 100 : 0}%`, backgroundColor: 'var(--chart-1)' }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function ProjectAnalyticsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const [rangeIdx, setRangeIdx] = useState(1);
@@ -47,312 +76,234 @@ export default function ProjectAnalyticsPage() {
 
   const { start, end } = useMemo(() => {
     const now = new Date();
-    return { start: subDays(now, range.days).toISOString(), end: now.toISOString() };
+    return { start: new Date(now.getTime() - range.days * 24 * 60 * 60 * 1000).toISOString(), end: now.toISOString() };
   }, [range.days]);
 
-  const { data: summary, isLoading: summaryLoading } = useProjectAnalyticsSummary(projectId);
-  const { data: timeseries, isLoading: tsLoading } = useProjectTimeseries(projectId, start, end, range.granularity);
-  const { data: devices, isLoading: devicesLoading } = useProjectDevices(projectId);
-  const { data: geo, isLoading: geoLoading } = useProjectGeo(projectId);
-  const { data: referrers, isLoading: referrersLoading } = useProjectReferrers(projectId);
-  const { data: dashStats } = useProjectDashboardStats(projectId!);
+  const summaryQ = useProjectAnalyticsSummary(projectId);
+  const tsQ = useProjectTimeseries(projectId, start, end, range.granularity);
+  const devicesQ = useProjectDevices(projectId);
+  const geoQ = useProjectGeo(projectId);
+  const referrersQ = useProjectReferrers(projectId);
+  const dashQ = useProjectDashboardStats(projectId!);
+  const { data: summary } = summaryQ;
+  const { data: timeseries } = tsQ;
+  const { data: devices } = devicesQ;
+  const { data: geo } = geoQ;
+  const { data: referrers } = referrersQ;
+  const { data: dashStats } = dashQ;
 
   const chartData = (timeseries || []).map((point) => ({
     ...point,
-    label: format(new Date(point.date), 'MMM d'),
+    label: formatDay(point.date),
   }));
-
-  const statCards = summary ? [
-    { label: 'Total Clicks', value: summary.totalClicks, icon: MousePointerClick },
-    { label: 'Unique Visitors', value: summary.uniqueVisitors, icon: Users },
-    { label: 'Store Redirects', value: summary.storeRedirects, icon: Store },
-    { label: 'Installs', value: summary.matchedInstalls, icon: Smartphone },
-    { label: 'Conversion Rate', value: `${(summary.conversionRate * 100).toFixed(1)}%`, icon: TrendingUp },
-  ] : [];
 
   const pieData = devices?.deviceTypes?.map((d) => ({ name: d.name || 'Unknown', value: d.count })) || [];
   const referrerTotal = referrers?.reduce((sum, r) => sum + r.count, 0) || 0;
   const geoTotal = geo?.countries?.reduce((sum, c) => sum + c.count, 0) || 0;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Analytics</h1>
-          <p className="text-muted-foreground mt-1">Project-wide performance metrics across all links.</p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader title="Analytics" description="Project-wide performance metrics across all links." />
 
-      {/* Stat Cards */}
-      {summaryLoading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-20 animate-pulse rounded-lg border bg-muted" />
-          ))}
-        </div>
-      ) : statCards.length > 0 && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {statCards.map((stat) => (
-            <div key={stat.label} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-              <div className="min-w-0">
-                <p className="text-xs text-muted-foreground truncate">{stat.label}</p>
-                <p className="text-lg font-bold">
-                  {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
-                </p>
-              </div>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                <stat.icon className="h-4 w-4" />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
+      {summaryQ.isLoading ? (
+        <StatLoading count={5} />
+      ) : summaryQ.error ? (
+        <QueryError error={summaryQ.error} onRetry={() => summaryQ.refetch()} what="analytics" />
+      ) : summary ? (
+        <StatGrid className="lg:grid-cols-5">
+          <StatCard label="Total Clicks" value={formatNumber(summary.totalClicks)} icon={MousePointerClick} />
+          <StatCard label="Unique Visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
+          <StatCard label="Store Redirects" value={formatNumber(summary.storeRedirects)} icon={Store} />
+          <StatCard label="Installs" value={formatNumber(summary.matchedInstalls)} icon={Smartphone} />
+          <StatCard label="Conversion Rate" value={formatPercent(summary.conversionRate, 1)} icon={TrendingUp} />
+        </StatGrid>
+      ) : null}
 
-      {/* Click Trends */}
-      <Card className="p-4">
-        <div className="flex items-center justify-between mb-3">
-          <p className="text-sm font-semibold">Click Trends</p>
-          <div className="flex gap-1">
-            {ranges.map((r, i) => (
-              <Button
-                key={r.label}
-                variant={i === rangeIdx ? 'default' : 'outline'}
-                size="sm"
-                className="h-6 px-2 text-xs"
-                onClick={() => setRangeIdx(i)}
-              >
-                {r.label}
-              </Button>
-            ))}
+      <Card>
+        <CardHeader>
+          <CardTitle>Click Trends</CardTitle>
+          <CardAction>
+            <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
+              <TabsList>
+                {ranges.map((r, i) => (
+                  <TabsTrigger key={r.label} value={String(i)}>
+                    {r.label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </Tabs>
+          </CardAction>
+        </CardHeader>
+        <CardContent>
+          <div className="h-[280px]">
+            {tsQ.isLoading ? (
+              <Skeleton className="h-full rounded-lg" />
+            ) : tsQ.error ? (
+              <QueryError error={tsQ.error} onRetry={() => tsQ.refetch()} what="click trends" />
+            ) : chartData.length === 0 ? (
+              <div className="flex h-full items-center justify-center">
+                <EmptyState icon={BarChart3} title="No click data for this period" />
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                  <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={4} />
+                  <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} allowDecimals={false} />
+                  <Tooltip contentStyle={tooltipStyle} />
+                  <Area type="monotone" dataKey="clicks" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.1} strokeWidth={2} />
+                </AreaChart>
+              </ResponsiveContainer>
+            )}
           </div>
-        </div>
-        <div className="h-[280px]">
-          {tsLoading ? (
-            <div className="h-full animate-pulse rounded bg-muted" />
-          ) : chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-muted-foreground">
-              No click data for this period
-            </div>
-          ) : (
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} tickMargin={4} />
-                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={40} />
-                <Tooltip contentStyle={tooltipStyle} />
-                <Area type="monotone" dataKey="clicks" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.1} strokeWidth={2} />
-              </AreaChart>
-            </ResponsiveContainer>
-          )}
-        </div>
+        </CardContent>
       </Card>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Devices */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Devices & Browsers</CardTitle>
+          <CardHeader>
+            <CardTitle>Devices & Browsers</CardTitle>
           </CardHeader>
           <CardContent>
-            {devicesLoading ? (
-              <div className="h-64 animate-pulse rounded bg-muted" />
+            {devicesQ.isLoading ? (
+              <Skeleton className="h-64 rounded-lg" />
+            ) : devicesQ.error ? (
+              <QueryError error={devicesQ.error} onRetry={() => devicesQ.refetch()} what="device data" />
             ) : !devices || devices.deviceTypes.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">No device data</div>
+              <EmptyState icon={Smartphone} title="No device data" />
             ) : (
               <div className="space-y-6">
                 <ResponsiveContainer width="100%" height={200}>
                   <PieChart>
                     <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value">
                       {pieData.map((_, index) => (
-                        <Cell
-                          key={index}
-                          fill={CONTRAST_COLORS[index % CONTRAST_COLORS.length]}
-                          stroke="var(--card)"
-                          strokeWidth={1}
-                        />
+                        <Cell key={index} fill={`var(--chart-${(index % 3) + 1})`} stroke="var(--card)" strokeWidth={1} />
                       ))}
                     </Pie>
                     <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
+                    <Legend iconSize={8} wrapperStyle={{ fontSize: '12px' }} />
                   </PieChart>
                 </ResponsiveContainer>
-                {/* OS bars */}
-                <div>
-                  <h4 className="text-xs font-medium text-muted-foreground mb-2">Operating System</h4>
-                  <div className="space-y-2">
-                    {devices.operatingSystems.map((entry, i) => {
-                      const max = Math.max(...devices.operatingSystems.map((e) => e.count));
-                      const total = devices.operatingSystems.reduce((s, e) => s + e.count, 0);
-                      return (
-                        <div key={entry.name || i}>
-                          <div className="flex items-center justify-between text-xs mb-0.5">
-                            <span className="font-medium truncate">{entry.name || 'Unknown'}</span>
-                            <span className="text-muted-foreground">{entry.count.toLocaleString()} ({total > 0 ? ((entry.count / total) * 100).toFixed(0) : 0}%)</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${max > 0 ? (entry.count / max) * 100 : 0}%`,
-                                backgroundColor: CONTRAST_COLORS[i % CONTRAST_COLORS.length],
-                              }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-                {/* Browser bars */}
-                <div>
-                  <h4 className="text-xs font-medium text-muted-foreground mb-2">Browser</h4>
-                  <div className="space-y-2">
-                    {devices.browsers.map((entry, i) => {
-                      const max = Math.max(...devices.browsers.map((e) => e.count));
-                      const total = devices.browsers.reduce((s, e) => s + e.count, 0);
-                      return (
-                        <div key={entry.name || i}>
-                          <div className="flex items-center justify-between text-xs mb-0.5">
-                            <span className="font-medium truncate">{entry.name || 'Unknown'}</span>
-                            <span className="text-muted-foreground">{entry.count.toLocaleString()} ({total > 0 ? ((entry.count / total) * 100).toFixed(0) : 0}%)</span>
-                          </div>
-                          <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full"
-                              style={{
-                                width: `${max > 0 ? (entry.count / max) * 100 : 0}%`,
-                                backgroundColor: CONTRAST_COLORS[i % CONTRAST_COLORS.length],
-                              }}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                <BarRows title="Operating System" entries={devices.operatingSystems} />
+                <BarRows title="Browser" entries={devices.browsers} />
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Geography */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <Globe className="h-4 w-4" /> Geographic Distribution
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {geoLoading ? (
-              <div className="h-64 animate-pulse rounded bg-muted" />
-            ) : !geo || geo.countries.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">No geographic data</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Country</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
-                    <TableHead className="text-right">Share</TableHead>
+        <TableCard title="Geographic Distribution">
+          {geoQ.isLoading ? (
+            <Skeleton className="m-4 h-64 rounded-lg" />
+          ) : geoQ.error ? (
+            <div className="p-4">
+              <QueryError error={geoQ.error} onRetry={() => geoQ.refetch()} what="geographic data" />
+            </div>
+          ) : !geo || geo.countries.length === 0 ? (
+            <EmptyState icon={Globe} title="No geographic data" />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Country</TableHead>
+                  <TableHead className="text-right">Clicks</TableHead>
+                  <TableHead className="text-right">Share</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {geo.countries.slice(0, 10).map((entry) => (
+                  <TableRow key={entry.code || entry.name}>
+                    <TableCell className="font-medium">
+                      {entry.name}
+                      {entry.code && <span className="ml-1.5 text-xs text-muted-foreground">{entry.code}</span>}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">{formatNumber(entry.count)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatPercent(entry.count, geoTotal)}
+                    </TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {geo.countries.slice(0, 10).map((entry) => (
-                    <TableRow key={entry.code || entry.name}>
-                      <TableCell className="font-medium">
-                        {entry.name}
-                        {entry.code && <span className="ml-1.5 text-xs text-muted-foreground">{entry.code}</span>}
-                      </TableCell>
-                      <TableCell className="text-right">{entry.count.toLocaleString()}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">
-                        {geoTotal > 0 ? ((entry.count / geoTotal) * 100).toFixed(1) : 0}%
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </TableCard>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        {/* Referrers */}
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Top Referrers</CardTitle>
-            <CardDescription className="text-xs">Where your traffic is coming from</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {referrersLoading ? (
-              <div className="h-48 animate-pulse rounded bg-muted" />
-            ) : !referrers || referrers.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">No referrer data</div>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Referrer</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
-                    <TableHead className="text-right">Share</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {referrers.slice(0, 10).map((entry) => (
-                    <TableRow key={entry.referrer}>
-                      <TableCell className="font-medium truncate max-w-[200px]">{entry.referrer || 'Direct'}</TableCell>
-                      <TableCell className="text-right">{entry.count.toLocaleString()}</TableCell>
-                      <TableCell className="text-right text-muted-foreground">
-                        {referrerTotal > 0 ? ((entry.count / referrerTotal) * 100).toFixed(1) : 0}%
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Top Links */}
-        <Card>
-          <CardHeader className="pb-2 flex flex-row items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Top Performing Links</CardTitle>
-              <CardDescription className="text-xs">By total clicks</CardDescription>
+        <TableCard title="Top Referrers" description="Where your traffic is coming from">
+          {referrersQ.isLoading ? (
+            <Skeleton className="m-4 h-48 rounded-lg" />
+          ) : referrersQ.error ? (
+            <div className="p-4">
+              <QueryError error={referrersQ.error} onRetry={() => referrersQ.refetch()} what="referrers" />
             </div>
+          ) : !referrers || referrers.length === 0 ? (
+            <EmptyState icon={Share2} title="No referrer data" />
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Referrer</TableHead>
+                  <TableHead className="text-right">Clicks</TableHead>
+                  <TableHead className="text-right">Share</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {referrers.slice(0, 10).map((entry) => (
+                  <TableRow key={entry.referrer}>
+                    <TableCell className="max-w-[200px] truncate font-medium">{entry.referrer || 'Direct'}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatNumber(entry.count)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatPercent(entry.count, referrerTotal)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </TableCard>
+
+        <TableCard
+          title="Top Performing Links"
+          description="By total clicks"
+          actions={
             <Button variant="ghost" size="sm" asChild>
               <Link to={`/projects/${projectId}/links`}>View all</Link>
             </Button>
-          </CardHeader>
-          <CardContent>
-            {dashStats?.topLinks && dashStats.topLinks.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Link</TableHead>
-                    <TableHead className="text-right">Clicks</TableHead>
+          }
+        >
+          {dashQ.isLoading ? (
+            <Skeleton className="m-4 h-48 rounded-lg" />
+          ) : dashQ.error ? (
+            <div className="p-4">
+              <QueryError error={dashQ.error} onRetry={() => dashQ.refetch()} what="top links" />
+            </div>
+          ) : dashStats?.topLinks && dashStats.topLinks.length > 0 ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Link</TableHead>
+                  <TableHead className="text-right">Clicks</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {dashStats.topLinks.map((link) => (
+                  <TableRow key={link.id}>
+                    <TableCell>
+                      <Link to={`/projects/${projectId}/links/${link.id}`} className="text-sm font-medium hover:underline">
+                        {link.title || link.shortCode}
+                      </Link>
+                      <p className="font-mono text-xs text-muted-foreground">{link.shortCode}</p>
+                    </TableCell>
+                    <TableCell className="text-right font-medium tabular-nums">{formatNumber(link.clicks)}</TableCell>
                   </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {dashStats.topLinks.map((link) => (
-                    <TableRow key={link.id}>
-                      <TableCell>
-                        <Link to={`/projects/${projectId}/links/${link.id}`} className="font-medium hover:underline text-sm">
-                          {link.title || link.shortCode}
-                        </Link>
-                        <p className="text-xs text-muted-foreground font-mono">{link.shortCode}</p>
-                      </TableCell>
-                      <TableCell className="text-right font-medium">{link.clicks.toLocaleString()}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <div className="h-40 flex items-center justify-center text-muted-foreground">No links yet</div>
-            )}
-          </CardContent>
-        </Card>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <EmptyState icon={Link2} title="No links yet" />
+          )}
+        </TableCard>
       </div>
-    </div>
+    </Page>
   );
 }

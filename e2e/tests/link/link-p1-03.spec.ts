@@ -1,4 +1,5 @@
 import { randomBytes, randomUUID } from 'crypto';
+import { shownDate } from '../../support/format';
 import type { BrowserContext, Page } from '@playwright/test';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -108,8 +109,7 @@ async function matchedOf(clickId: string): Promise<boolean> {
 }
 
 function shortDate(date: Date): string {
-  // date-fns 'MMM d, yyyy', as the dashboard formats it (in the browser's zone).
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(date);
 }
 
 /** The detail page once its tiles are there. */

@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { shownDate } from '../../support/format';
 import { createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { readDownload } from '../../support/browser-tools';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
@@ -7,6 +8,7 @@ import {
   countLinks,
   labelledBlock,
   linkActionsButton,
+  statTile,
   openShortLink,
   openViewAs,
   rawApi,
@@ -37,8 +39,7 @@ async function ownerWithProject(ip: string, label = 'links'): Promise<{ owner: A
 }
 
 function shortDate(date: Date): string {
-  // date-fns 'MMM d, yyyy', as the dashboard formats it.
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(date);
 }
 
 /** The list's Created column ("27 Nov 2026", the dashboard's formatDate), in the browser's zone. */
@@ -514,14 +515,14 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   await page.getByRole('row', { name: /Launch/ }).getByRole('link', { name: /Launch/ }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
 
-  await expect(page.getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & Conversions', 'A/B Testing']);
+  await expect(page.getByRole('tablist').first().getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & Conversions', 'A/B Testing']);
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   await expect(linkActionsButton(page)).toBeVisible();
   for (const tile of ['Total Clicks', 'Unique Visitors', 'Store Redirects', 'Installs', 'Conversion']) {
     await expect(page.getByText(tile, { exact: true })).toBeVisible();
   }
   await expect(page.getByText('Click Trends', { exact: true })).toBeVisible();
-  for (const range of ['7d', '30d', '90d']) await expect(page.getByRole('button', { name: range, exact: true })).toBeVisible();
+  for (const range of ['7d', '30d', '90d']) await expect(page.getByRole('tab', { name: range, exact: true })).toBeVisible();
 
   const origin = new URL(page.url()).origin;
   await expect(labelledBlock(page, 'Short URL').locator('xpath=..').locator('code')).toHaveText(`${origin}/${code}`);
@@ -556,7 +557,7 @@ test('LINK-084 unknown, foreign or malformed link id shows "Link not found"', as
     await expect(page.getByText('foreign-secret')).toHaveCount(0);
     await expect(page.getByText(foreign.shortCode)).toHaveCount(0);
   }
-  await page.getByRole('button', { name: 'Back to links' }).click();
+  await page.getByRole('link', { name: 'Back to links' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p1.id}/links$`));
 });
 
@@ -583,11 +584,11 @@ test('LINK-086 stat tiles show the link summary', async ({ page, clientIp }) => 
 
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/${link.id}`);
-  await expect(labelledBlock(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*4$/);
-  await expect(labelledBlock(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*3$/);
-  await expect(labelledBlock(page, 'Store Redirects')).toHaveText(/^Store Redirects\s*0$/);
-  await expect(labelledBlock(page, 'Installs')).toHaveText(/^Installs\s*1$/);
-  await expect(labelledBlock(page, 'Conversion')).toHaveText(/^Conversion\s*25\.0%$/);
+  await expect(statTile(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*4$/);
+  await expect(statTile(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*3$/);
+  await expect(statTile(page, 'Store Redirects')).toHaveText(/^Store Redirects\s*0$/);
+  await expect(statTile(page, 'Installs')).toHaveText(/^Installs\s*1$/);
+  await expect(statTile(page, 'Conversion')).toHaveText(/^Conversion\s*25\.0%$/);
 });
 
 test('LINK-108 export CSV from the detail page', async ({ page, clientIp }) => {

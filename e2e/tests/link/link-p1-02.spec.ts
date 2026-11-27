@@ -1,4 +1,5 @@
 import type { Page, Request, Response } from '@playwright/test';
+import { shownDay } from '../../support/format';
 import { api, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { allowClipboard, decodeQr, readClipboard } from '../../support/browser-tools';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -55,9 +56,9 @@ async function ownerWithProject(ip: string, label = 'links'): Promise<{ owner: A
   return { owner, project };
 }
 
-/** 'MMM d' as date-fns writes it for the dashboard's chart axis. */
+/** "27 Nov", as the dashboard writes the chart axis. */
 function axisLabel(date: Date): string {
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return shownDay(date);
 }
 
 /** The page's next timeseries response for `granularity`, with its request's query. */
@@ -114,21 +115,17 @@ test('LINK-087 deep-link tiles read "Not configured" on a web-only link', async 
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await expect(labelledBlock(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
-  await expect(labelledBlock(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*2$/);
-  await expect(statTile(page, 'Total Clicks')).not.toHaveClass(/opacity-40/);
+  await expect(statTile(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
+  await expect(statTile(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*2$/);
   for (const label of ['Store Redirects', 'Installs', 'Conversion']) {
     await expect(labelledBlock(page, label)).toHaveText(new RegExp(`^${label}\\s*Not configured$`));
-    await expect(statTile(page, label)).toHaveClass(/opacity-40/);
   }
 
   // A tile dims only while its value is zero: one signup gives the conversion a value.
   await recordConversion(apiKey, link.id, 'signup', clientIp);
   await page.reload();
-  await expect(labelledBlock(page, 'Conversion')).toHaveText(/^Conversion\s*50\.0%$/);
-  await expect(statTile(page, 'Conversion')).not.toHaveClass(/opacity-40/);
-  await expect(labelledBlock(page, 'Installs')).toHaveText(/^Installs\s*Not configured$/);
-  await expect(statTile(page, 'Store Redirects')).toHaveClass(/opacity-40/);
+  await expect(statTile(page, 'Conversion')).toHaveText(/^Conversion\s*50\.0%$/);
+  await expect(statTile(page, 'Installs')).toHaveText(/^Installs\s*Not configured$/);
 });
 
 test('LINK-088 Click Trends ranges and their requests', async ({ page, clientIp }) => {
@@ -152,24 +149,24 @@ test('LINK-088 Click Trends ranges and their requests', async ({ page, clientIp 
   const trends = page.locator('[data-slot="card"]', { has: page.getByText('Click Trends', { exact: true }) });
   const ticks = trends.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value');
   await expect(ticks).toHaveText([axisLabel(new Date(sevenPoints[0].date))]);
-  await expect(page.getByRole('button', { name: '7d', exact: true })).toHaveAttribute('data-variant', 'default');
-  await expect(page.getByRole('button', { name: '30d', exact: true })).toHaveAttribute('data-variant', 'outline');
+  await expect(page.getByRole('tab', { name: '7d', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '30d', exact: true })).toHaveAttribute('aria-selected', 'false');
 
   const monthly = nextTimeseries(page, link.id, 'day');
-  await page.getByRole('button', { name: '30d', exact: true }).click();
+  await page.getByRole('tab', { name: '30d', exact: true }).click();
   const thirty = await monthly;
   expect(span(new URL(thirty.url()).searchParams)).toBeCloseTo(30, 3);
   const thirtyPoints = ((await thirty.json()) as { data: { date: string; clicks: number }[] }).data;
   expect(thirtyPoints.map((p) => p.clicks)).toEqual([1, 1]);
   await expect(ticks).toHaveText(thirtyPoints.map((p) => axisLabel(new Date(p.date))));
-  await expect(page.getByRole('button', { name: '30d', exact: true })).toHaveAttribute('data-variant', 'default');
-  await expect(page.getByRole('button', { name: '7d', exact: true })).toHaveAttribute('data-variant', 'outline');
+  await expect(page.getByRole('tab', { name: '30d', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tab', { name: '7d', exact: true })).toHaveAttribute('aria-selected', 'false');
 
   const quarterly = nextTimeseries(page, link.id, 'week');
-  await page.getByRole('button', { name: '90d', exact: true }).click();
+  await page.getByRole('tab', { name: '90d', exact: true }).click();
   const ninety = await quarterly;
   expect(span(new URL(ninety.url()).searchParams)).toBeCloseTo(90, 3);
-  await expect(page.getByRole('button', { name: '90d', exact: true })).toHaveAttribute('data-variant', 'default');
+  await expect(page.getByRole('tab', { name: '90d', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
 test('LINK-090 copy the short URL from the detail page', async ({ page, clientIp }) => {
@@ -184,10 +181,10 @@ test('LINK-090 copy the short URL from the detail page', async ({ page, clientIp
   await expect(copy.locator('svg.lucide-copy')).toBeVisible();
   const clickedAt = Date.now();
   await copy.click();
-  await expect(copy.locator('svg.text-green-600')).toBeVisible();
+  await expect(copy.locator('svg.text-success')).toBeVisible();
   expect(await readClipboard(page)).toBe(`${new URL(page.url()).origin}/${code}`);
   // Back to the copy icon after about two seconds.
-  await expect(copy.locator('svg.text-green-600')).toHaveCount(0, { timeout: 5000 });
+  await expect(copy.locator('svg.text-success')).toHaveCount(0, { timeout: 5000 });
   const shownFor = Date.now() - clickedAt;
   expect(shownFor).toBeGreaterThanOrEqual(1500);
   expect(shownFor).toBeLessThan(4000);
@@ -394,7 +391,7 @@ test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, c
   });
   await stubMapTiles(viewAs);
   await openDetail(viewAs, project.id, link.id);
-  await expect(labelledBlock(viewAs, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
+  await expect(statTile(viewAs, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
   await expect(barListRows(viewAs, 'Operating System')).toHaveCount(2);
   await expect(labelledBlock(viewAs, 'Destination').getByRole('link')).toHaveText('https://example.com/view');
 

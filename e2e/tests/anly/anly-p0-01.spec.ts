@@ -271,9 +271,9 @@ test('ANLY-053 Last Touch gives the newest touchpoint all the credit', async ({ 
   await expect(card.locator('tbody tr')).toHaveCount(3);
   // Sorted by credit; the two with none keep the order the model listed them (newest first).
   expect(await bodyRows(card)).toEqual([
-    ['newsletter', '100.0%', '1'],
-    ['facebook', '0.0%', '1'],
-    ['google', '0.0%', '1'],
+    ['Newsletter', '1', '1'],
+    ['Facebook', '0', '1'],
+    ['Google', '0', '1'],
   ]);
 });
 

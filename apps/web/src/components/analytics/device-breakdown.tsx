@@ -1,18 +1,14 @@
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
 import { Monitor, Smartphone, Apple, Globe, Laptop } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
 import { useLinkDevices } from '@/hooks/use-analytics';
+import { formatNumber } from '@/lib/format';
 
 interface DeviceBreakdownProps {
   linkId: string;
 }
-
-const CONTRAST_COLORS = [
-  'var(--chart-1)',
-  'var(--chart-2)',
-  'var(--chart-3)',
-  'var(--chart-4)',
-  'var(--chart-5)',
-];
 
 function getOsIcon(name: string) {
   const n = name.toLowerCase();
@@ -55,16 +51,16 @@ function BarList({ items, getIcon, label }: {
                 <Icon className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                 <span className="text-xs font-medium flex-1 truncate">{entry.name || 'Unknown'}</span>
                 <span className="text-xs tabular-nums text-muted-foreground shrink-0">
-                  {entry.count.toLocaleString()}
+                  {formatNumber(entry.count)}
                 </span>
-                <span className="text-[10px] tabular-nums text-muted-foreground w-10 text-right shrink-0">
+                <span className="text-xs tabular-nums text-muted-foreground w-10 text-right shrink-0">
                   {pct.toFixed(0)}%
                 </span>
               </div>
               <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                 <div
                   className="h-full rounded-full transition-all duration-500"
-                  style={{ width: `${barWidth}%`, backgroundColor: CONTRAST_COLORS[i % CONTRAST_COLORS.length] }}
+                  style={{ width: `${barWidth}%`, backgroundColor: 'var(--chart-1)' }}
                 />
               </div>
             </div>
@@ -76,18 +72,18 @@ function BarList({ items, getIcon, label }: {
 }
 
 export function DeviceBreakdown({ linkId }: DeviceBreakdownProps) {
-  const { data, isLoading } = useLinkDevices(linkId);
+  const { data, isLoading, error, refetch } = useLinkDevices(linkId);
 
   if (isLoading) {
-    return <div className="h-64 animate-pulse rounded bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
+  }
+
+  if (error) {
+    return <QueryError error={error} onRetry={() => refetch()} what="device data" />;
   }
 
   if (!data || data.deviceTypes.length === 0) {
-    return (
-      <div className="h-40 flex items-center justify-center text-muted-foreground">
-        No device data available
-      </div>
-    );
+    return <EmptyState icon={Smartphone} title="No device data available" />;
   }
 
   const pieData = data.deviceTypes.map((d) => ({ name: d.name || 'Unknown', value: d.count }));
@@ -112,7 +108,7 @@ export function DeviceBreakdown({ linkId }: DeviceBreakdownProps) {
                 {pieData.map((_, index) => (
                   <Cell
                     key={index}
-                    fill={CONTRAST_COLORS[index % CONTRAST_COLORS.length]}
+                    fill={`var(--chart-${(index % 3) + 1})`}
                     stroke="var(--card)"
                     strokeWidth={1}
                   />
@@ -126,7 +122,7 @@ export function DeviceBreakdown({ linkId }: DeviceBreakdownProps) {
                   fontSize: '0.75rem',
                 }}
               />
-              <Legend iconSize={8} wrapperStyle={{ fontSize: '11px' }} />
+              <Legend iconSize={8} wrapperStyle={{ fontSize: '12px' }} />
             </PieChart>
           </ResponsiveContainer>
         </div>

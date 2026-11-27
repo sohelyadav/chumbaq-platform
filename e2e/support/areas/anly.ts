@@ -6,7 +6,7 @@ import { Client } from 'pg';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { newPersonContext } from '../fixtures';
-import { shownDateTime } from '../format';
+import { shownDateTime, shownDay } from '../format';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
 
 /**
@@ -377,9 +377,12 @@ export function collectDialogs(page: Page): string[] {
   return dialogs;
 }
 
-/** The number under a stat card's label on the Analytics page. */
+/** The number on a stat card of the Analytics page, by its label. */
 export function statValue(page: Page, label: string): Locator {
-  return page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
+  return page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
+    .locator('.text-2xl');
 }
 
 /** A card whose title starts with `title` (shadcn cards carry data-slot). */
@@ -474,9 +477,9 @@ export function xAxisLabels(scope: Locator): Locator {
   return scope.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value');
 }
 
-/** date-fns `MMM d` in this machine's zone (the browser's, here). */
+/** "27 Nov" in this machine's zone (the browser's, here). */
 export function dayLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}`;
+  return shownDay(at);
 }
 
 /** Local midnight `days` days ago, plus `hour` hours. */
@@ -493,9 +496,9 @@ export async function barRows(page: Page, heading: string): Promise<string[][]> 
   );
 }
 
-/** Whether a range or model button is the selected one (the selected one is filled). */
-export async function isSelected(button: Locator): Promise<boolean> {
-  return (await button.getAttribute('class'))?.split(/\s+/).includes('bg-primary') ?? false;
+/** Whether a range tab is the selected one. */
+export async function isSelected(tab: Locator): Promise<boolean> {
+  return (await tab.getAttribute('aria-selected')) === 'true';
 }
 
 /** The query of a request, as an object. */
@@ -517,9 +520,9 @@ export function timeDecayCredits(times: Date[]): number[] {
   return weights.map((w) => Math.round((w / total) * 10000) / 10000);
 }
 
-/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, then shown as a percent. */
+/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, then to one for display. */
 export function creditLabel(credit: number): string {
-  return `${((Math.round(credit * 100) / 100) * 100).toFixed(1)}%`;
+  return new Intl.NumberFormat().format(Math.round((Math.round(credit * 100) / 100) * 10) / 10);
 }
 
 // ---- P1 helpers (anly-p1-02): touchpoints, the event explorer, ingest and erasure
@@ -542,9 +545,9 @@ export async function searchJourney(page: Page, distinctId: string, how: 'button
   else await journeyCard(page).getByRole('button', { name: 'Search', exact: true }).click();
 }
 
-/** date-fns `MMM d, yyyy HH:mm:ss` in this machine's zone (the browser's, here). */
+/** "27 Nov 2026, 09:16" in this machine's zone (the browser's, here). */
 export function journeyTimeLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()} ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+  return shownDateTime(at);
 }
 
 /** A time on a whole second, so the page's seconds and the seed agree. */

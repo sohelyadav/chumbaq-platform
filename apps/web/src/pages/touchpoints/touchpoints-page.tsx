@@ -1,11 +1,12 @@
 import { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { format, subDays } from 'date-fns';
 import {
   GitBranch, MousePointerClick, Eye, ShoppingCart, Mail, Search, Globe,
   Smartphone, Monitor, Clock,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
@@ -13,6 +14,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useJourney, useChannelSummary } from '@/hooks/use-touchpoints';
+import { Page, PageHeader } from '@/components/page';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { formatDateTime, formatNumber, formatPercent } from '@/lib/format';
+import { humanise } from '@/lib/labels';
 
 const TYPE_ICONS: Record<string, React.ElementType> = {
   click: MousePointerClick,
@@ -49,19 +56,13 @@ export default function TouchpointsPage() {
 
   const { start, end } = useMemo(() => {
     const now = new Date();
-    return { start: subDays(now, range.days).toISOString(), end: now.toISOString() };
+    return { start: new Date(now.getTime() - range.days * 24 * 60 * 60 * 1000).toISOString(), end: now.toISOString() };
   }, [range.days]);
 
-  const { data: journey, isLoading: journeyLoading } = useJourney(
-    projectId,
-    activeDistinctId,
-    lookbackDays
-  );
-  const { data: channelSummary, isLoading: channelSummaryLoading } = useChannelSummary(
-    projectId,
-    start,
-    end
-  );
+  const journeyQ = useJourney(projectId, activeDistinctId, lookbackDays);
+  const channelQ = useChannelSummary(projectId, start, end);
+  const { data: journey } = journeyQ;
+  const { data: channelSummary } = channelQ;
 
   const handleSearch = () => {
     const trimmed = distinctIdInput.trim();
@@ -75,16 +76,8 @@ export default function TouchpointsPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-2">
-          <GitBranch className="h-7 w-7" /> Touchpoints
-        </h1>
-        <p className="text-muted-foreground mt-1">
-          Explore user journeys and channel interactions.
-        </p>
-      </div>
+    <Page>
+      <PageHeader title="Touchpoints" description="Explore user journeys and channel interactions." />
 
       {/* Journey Search */}
       <Card>
@@ -109,19 +102,21 @@ export default function TouchpointsPage() {
           </div>
 
           {!activeDistinctId ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              Enter a distinct ID to view the user journey
-            </div>
-          ) : journeyLoading ? (
-            <div className="space-y-3">
+            <EmptyState
+              icon={Search}
+              title="Look up a person"
+              description="Enter a distinct ID to view the user journey"
+            />
+          ) : journeyQ.isLoading ? (
+            <div className="space-y-3" aria-busy="true">
               {[...Array(4)].map((_, i) => (
-                <div key={i} className="h-16 animate-pulse rounded bg-muted" />
+                <Skeleton key={i} className="h-16 rounded-lg" />
               ))}
             </div>
+          ) : journeyQ.error ? (
+            <QueryError error={journeyQ.error} onRetry={() => journeyQ.refetch()} what="the user journey" />
           ) : !journey || journey.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              No touchpoints found for this user
-            </div>
+            <EmptyState icon={GitBranch} title="No touchpoints found for this user" />
           ) : (
             <div className="relative space-y-0">
               {/* Timeline line */}
@@ -139,10 +134,10 @@ export default function TouchpointsPage() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">{tp.touchpointType}</Badge>
-                        {tp.channel && <Badge variant="secondary" className="text-xs">{tp.channel}</Badge>}
+                        <Badge variant="outline" className="text-xs">{humanise(tp.touchpointType)}</Badge>
+                        {tp.channel && <Badge variant="secondary" className="text-xs">{humanise(tp.channel)}</Badge>}
                         {tp.platform && (
-                          <span className="text-xs text-muted-foreground">{tp.platform}</span>
+                          <span className="text-xs text-muted-foreground">{humanise(tp.platform)}</span>
                         )}
                       </div>
                       <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground flex-wrap">
@@ -152,7 +147,7 @@ export default function TouchpointsPage() {
                       </div>
                       <div className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                         <Clock className="h-3 w-3" />
-                        {format(new Date(tp.touchedAt), 'MMM d, yyyy HH:mm:ss')}
+                        {formatDateTime(tp.touchedAt)}
                       </div>
                     </div>
                   </div>
@@ -163,66 +158,54 @@ export default function TouchpointsPage() {
         </CardContent>
       </Card>
 
-      {/* Channel Summary */}
-      <Card>
-        <CardHeader className="pb-2">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Channel Distribution</CardTitle>
-              <CardDescription className="text-xs">
-                Touchpoint volume by channel
-              </CardDescription>
-            </div>
-            <div className="flex gap-1">
+      <TableCard
+        title="Channel Distribution"
+        description="Touchpoint volume by channel"
+        actions={
+          <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
+            <TabsList>
               {DATE_RANGES.map((r, i) => (
-                <Button
-                  key={r.label}
-                  variant={i === rangeIdx ? 'default' : 'outline'}
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => setRangeIdx(i)}
-                >
+                <TabsTrigger key={r.label} value={String(i)}>
                   {r.label}
-                </Button>
+                </TabsTrigger>
               ))}
-            </div>
+            </TabsList>
+          </Tabs>
+        }
+      >
+        {channelQ.isLoading ? (
+          <Skeleton className="m-4 h-48 rounded-lg" />
+        ) : channelQ.error ? (
+          <div className="p-4">
+            <QueryError error={channelQ.error} onRetry={() => channelQ.refetch()} what="channel data" />
           </div>
-        </CardHeader>
-        <CardContent>
-          {channelSummaryLoading ? (
-            <div className="h-48 animate-pulse rounded bg-muted" />
-          ) : !channelSummary || channelSummary.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              No channel data available
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Channel</TableHead>
-                  <TableHead className="text-right">Touchpoints</TableHead>
-                  <TableHead className="text-right">Share</TableHead>
+        ) : !channelSummary || channelSummary.length === 0 ? (
+          <EmptyState icon={GitBranch} title="No channel data available" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Channel</TableHead>
+                <TableHead className="text-right">Touchpoints</TableHead>
+                <TableHead className="text-right">Share</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {channelSummary.map((entry) => (
+                <TableRow key={entry.channel}>
+                  <TableCell className="font-medium">
+                    <Badge variant="outline">{humanise(entry.channel)}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{formatNumber(entry.count)}</TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {formatPercent(entry.percentage, 100)}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {channelSummary.map((entry) => (
-                  <TableRow key={entry.channel}>
-                    <TableCell className="font-medium">
-                      <Badge variant="outline">{entry.channel}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {entry.count.toLocaleString()}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {entry.percentage.toFixed(1)}%
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
+    </Page>
   );
 }

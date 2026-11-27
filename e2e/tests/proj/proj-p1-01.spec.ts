@@ -758,7 +758,8 @@ test('PROJ-058 dashboard for an empty project', async ({ page, clientIp }) => {
 
   const topLinks = cardTitled(page, 'Top Links');
   await expect(topLinks.getByRole('link', { name: /View all/ })).toBeVisible();
-  await expect(topLinks).toContainText('No links yet. Create your first link');
+  await expect(topLinks.getByText('No links yet.', { exact: true })).toBeVisible();
+  await expect(topLinks.getByRole('link', { name: 'Create your first link' })).toBeVisible();
   await expect(topLinks.getByRole('table')).toHaveCount(0);
 
   const overview = cardTitled(page, 'Overview');

@@ -269,7 +269,7 @@ export function GetStartedCard({ projectId }: { projectId: string }) {
                   onClick={() => setChosen(isOpen ? null : step.id)}
                 >
                   {step.done === true ? (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-green-600" aria-hidden />
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-hidden />
                   ) : (
                     <Circle className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
                   )}

@@ -116,7 +116,7 @@ function GeoMapInner({ points }: GeoMapProps) {
     <div className="relative w-full overflow-hidden rounded-lg">
       <div ref={mapRef} className="w-full" style={{ height: 'calc(100svh - 12rem)' }} />
       {isSample && (
-        <div className="absolute top-2 right-2 text-[10px] text-amber-500 bg-background/80 backdrop-blur-sm rounded px-2 py-1 border z-[1000]">
+        <div className="absolute top-2 right-2 text-xs text-warning bg-background/80 backdrop-blur-sm rounded px-2 py-1 border z-[1000]">
           Sample data
         </div>
       )}

@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
 import type { BillingInterval, BillingOverview, BillingPlanOption } from '@chumbaq/shared';
 import { BillingDetailsForm, billingErrorMessage } from '@/components/billing/billing-details-form';
 import { InvoicesTable } from '@/components/billing/invoices-table';
 import { IntervalToggle, PlanCards } from '@/components/billing/plan-cards';
 import { NotFound } from '@/components/route-error';
+import { Page, PageHeader } from '@/components/page';
+import { QueryError } from '@/components/query-error';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog,
@@ -30,9 +32,7 @@ import {
   type BeforeCheckout,
 } from '@/lib/billing-route';
 import { checkoutOptions, loadRazorpayCheckout } from '@/lib/razorpay-checkout';
-
-const count = new Intl.NumberFormat('en-IN');
-const day = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
+import { formatDate, formatNumber } from '@/lib/format';
 
 type PlanPick = { plan: BillingPlanOption; interval: BillingInterval; action: 'choose' | 'switch' | 'keep' };
 type Payment = { op: 'subscribe' | 'change'; phase: 'processing' | 'received' | 'still'; before: BeforeCheckout };
@@ -41,23 +41,23 @@ type Payment = { op: 'subscribe' | 'change'; phase: 'processing' | 'received' | 
 function scheduleLine(o: BillingOverview): string | null {
   const { current, next, comp } = o;
   if (o.state === 'halted' && current?.graceUntil) {
-    return `Your payment did not go through. Your plan's limits stay until ${day(current.graceUntil)}.`;
+    return `Your payment did not go through. Your plan's limits stay until ${formatDate(current.graceUntil)}.`;
   }
   if (next && next.startAt && next.status === 'authenticated') {
-    return `Moves to ${next.planName} (${next.interval}) on ${day(next.startAt)}.`;
+    return `Moves to ${next.planName} (${next.interval}) on ${formatDate(next.startAt)}.`;
   }
   if (current?.currentPeriodEnd && current.cancelAtPeriodEnd) {
-    return `Ends on ${day(current.currentPeriodEnd)}. After that your account moves to Free.`;
+    return `Ends on ${formatDate(current.currentPeriodEnd)}. After that your account moves to Free.`;
   }
   if (current?.currentPeriodEnd && (current.status === 'active' || current.status === 'pending')) {
-    return `Next charge ${formatPaise(current.amountPaise)} on ${day(current.currentPeriodEnd)}.`;
+    return `Next charge ${formatPaise(current.amountPaise)} on ${formatDate(current.currentPeriodEnd)}.`;
   }
-  if (comp) return comp.until ? `Complimentary until ${day(comp.until)}.` : 'Complimentary.';
+  if (comp) return comp.until ? `Complimentary until ${formatDate(comp.until)}.` : 'Complimentary.';
   return null;
 }
 
 function UsageBar({ percent, level }: { percent: number; level: 'ok' | 'near' | 'over' }) {
-  const colour = level === 'over' ? 'bg-destructive' : level === 'near' ? 'bg-amber-500' : 'bg-primary';
+  const colour = level === 'over' ? 'bg-destructive' : level === 'near' ? 'bg-warning' : 'bg-primary';
   return (
     <div className="h-2 w-full overflow-hidden rounded-full bg-muted" role="presentation">
       <div className={`h-full ${colour}`} style={{ width: `${percent}%` }} />
@@ -70,14 +70,14 @@ function Usage({ o }: { o: BillingOverview }) {
   const share = mauShare(mau.used, mau.limit);
   let mauText: string;
   if (mau.used === null) mauText = 'Active devices this month: not counted yet.';
-  else if (mau.limit === null) mauText = `${count.format(mau.used)} active devices this month (no limit)`;
-  else mauText = `${count.format(mau.used)} of ${count.format(mau.limit)} active devices this month`;
+  else if (mau.limit === null) mauText = `${formatNumber(mau.used)} active devices this month (no limit)`;
+  else mauText = `${formatNumber(mau.used)} of ${formatNumber(mau.limit)} active devices this month`;
   return (
     <div className="space-y-4">
       <div className="space-y-2">
         <p className="text-sm">
           {mauText}
-          {mau.countedThrough && <span className="text-muted-foreground"> (counted through {day(mau.countedThrough)})</span>}
+          {mau.countedThrough && <span className="text-muted-foreground"> (counted through {formatDate(mau.countedThrough)})</span>}
         </p>
         {share.percent !== null && <UsageBar percent={share.percent} level={share.level} />}
         {share.level !== 'ok' && (
@@ -89,10 +89,10 @@ function Usage({ o }: { o: BillingOverview }) {
       </div>
       <div className="grid gap-2 text-sm sm:grid-cols-2">
         <p>
-          Projects: {count.format(projects.used)} of {count.format(projects.limit)}
+          Projects: {formatNumber(projects.used)} of {formatNumber(projects.limit)}
         </p>
         <p>
-          Team members: {count.format(seats.used)} of {seats.limit === null ? 'Unlimited' : count.format(seats.limit)}
+          Team members: {formatNumber(seats.used)} of {seats.limit === null ? 'Unlimited' : formatNumber(seats.limit)}
         </p>
       </div>
     </div>
@@ -148,9 +148,13 @@ export default function BillingPage() {
 
   if (impersonating) {
     return (
-      <div className="container mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold">Not available while viewing as a tenant</h1>
-        <p className="mt-2 text-muted-foreground">Billing is shown to staff in the admin app.</p>
+      <div className="px-4 py-8">
+        <Page width="narrow">
+          <PageHeader
+            title="Not available while viewing as a tenant"
+            description="Billing is shown to staff in the admin app."
+          />
+        </Page>
       </div>
     );
   }
@@ -223,46 +227,34 @@ export default function BillingPage() {
   };
 
   const offer = o ? cancelOffer(o) : 'none';
-  const periodEnd = o?.current?.currentPeriodEnd ? day(o.current.currentPeriodEnd) : null;
+  const periodEnd = o?.current?.currentPeriodEnd ? formatDate(o.current.currentPeriodEnd) : null;
   const scheduled = o?.next;
   const keeping =
     scheduled && o?.current && scheduled.planCode === o.current.planCode && scheduled.interval === o.current.interval;
 
   return (
-    <div className="container mx-auto max-w-5xl space-y-8 px-4 py-8">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
-          <Link to="/projects" aria-label="Back to your projects">
-            <ChevronLeft className="h-5 w-5" />
-          </Link>
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Billing</h1>
-          <p className="text-muted-foreground">Your plan, usage and invoices, for every project billed to you.</p>
-        </div>
-      </div>
+    <div className="px-4 py-8">
+    <Page>
+      <PageHeader
+        title="Billing"
+        description="Your plan, usage and invoices, for every project billed to you."
+        back={{ to: '/projects', label: 'Back to your projects' }}
+      />
 
-      {billing.isLoading && <div className="h-40 animate-pulse rounded bg-muted" />}
-      {billing.isError && (
-        <Card>
-          <CardContent className="text-center text-destructive">
-            {billingErrorMessage(billing.error, 'Could not load billing.')}
-          </CardContent>
-        </Card>
-      )}
+      {billing.isLoading && <Skeleton className="h-40 rounded-xl" />}
+      {billing.isError && <QueryError error={billing.error} onRetry={() => billing.refetch()} what="billing" />}
 
       {payment && (
-        <div
-          role="status"
-          className={`rounded-md border px-4 py-3 text-sm ${payment.phase === 'received' ? 'border-primary' : 'bg-muted/40'}`}
-        >
-          {payment.phase === 'processing' && 'Processing payment...'}
-          {payment.phase === 'received' &&
-            (payment.op === 'change'
-              ? 'Change authorised. Its limits start once its first charge goes through.'
-              : 'Payment received. Your plan is updated.')}
-          {payment.phase === 'still' && 'Still processing. This page will update when Razorpay confirms.'}
-        </div>
+        <Alert role="status" variant={payment.phase === 'received' ? 'success' : 'default'}>
+          <AlertDescription>
+            {payment.phase === 'processing' && 'Processing payment...'}
+            {payment.phase === 'received' &&
+              (payment.op === 'change'
+                ? 'Change authorised. Its limits start once its first charge goes through.'
+                : 'Payment received. Your plan is updated.')}
+            {payment.phase === 'still' && 'Still processing. This page will update when Razorpay confirms.'}
+          </AlertDescription>
+        </Alert>
       )}
 
       {o && (
@@ -270,7 +262,7 @@ export default function BillingPage() {
           <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center gap-2">
-                <CardTitle className="text-2xl">{o.effectivePlan.name}</CardTitle>
+                <CardTitle>{o.effectivePlan.name}</CardTitle>
                 <Badge variant={o.state === 'halted' || o.state === 'past_due' ? 'destructive' : 'secondary'}>
                   {BILLING_STATE_LABELS[o.state]}
                 </Badge>
@@ -289,7 +281,7 @@ export default function BillingPage() {
 
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-xl font-semibold">Plans</h2>
+              <h2 className="text-base font-medium">Plans</h2>
               <IntervalToggle value={shownInterval} onChange={setChosenInterval} />
             </div>
             <PlanCards overview={o} interval={shownInterval} busyPlan={busyPlan} onPick={onPick} />
@@ -340,14 +332,7 @@ export default function BillingPage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Invoices</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <InvoicesTable />
-            </CardContent>
-          </Card>
+          <InvoicesTable />
 
           <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
             <DialogContent>
@@ -377,6 +362,7 @@ export default function BillingPage() {
           </Dialog>
         </>
       )}
+    </Page>
     </div>
   );
 }

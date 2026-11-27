@@ -82,15 +82,15 @@ async function expectEveryPageHasData(page: Page, projectId: string, label: stri
   await expect(page.getByRole('heading', { level: 1, name: 'Attribution' })).toBeVisible();
   const channels = cardTitled(page, 'Channel Attribution');
   await expect(channels.locator('tbody tr'), label).toHaveCount(1);
-  expect(await bodyRows(channels), label).toEqual([['google', '100.0%', '1']]);
+  expect(await bodyRows(channels), label).toEqual([['Google', '1', '1']]);
 
   await page.goto(`/projects/${projectId}/touchpoints`);
   await expect(page.getByRole('heading', { level: 1, name: 'Touchpoints' })).toBeVisible();
   const distribution = cardTitled(page, 'Channel Distribution');
   await expect(distribution.locator('tbody tr'), label).toHaveCount(2);
   expect((await bodyRows(distribution)).sort(), label).toEqual([
-    ['direct', '1', '50.0%'],
-    ['google', '1', '50.0%'],
+    ['Direct', '1', '50.0%'],
+    ['Google', '1', '50.0%'],
   ]);
 
   await page.goto(`/projects/${projectId}/events`);
@@ -308,9 +308,9 @@ test('ANLY-022 Click Trends asks for the last 30 days by day', async ({ page }) 
   expect(points.map((point) => point.clicks)).toEqual([1, 1]);
 
   const card = clickTrendsCard(page);
-  expect(await isSelected(card.getByRole('button', { name: '30d', exact: true }))).toBe(true);
-  expect(await isSelected(card.getByRole('button', { name: '7d', exact: true }))).toBe(false);
-  expect(await isSelected(card.getByRole('button', { name: '90d', exact: true }))).toBe(false);
+  expect(await isSelected(card.getByRole('tab', { name: '30d', exact: true }))).toBe(true);
+  expect(await isSelected(card.getByRole('tab', { name: '7d', exact: true }))).toBe(false);
+  expect(await isSelected(card.getByRole('tab', { name: '90d', exact: true }))).toBe(false);
   await expect(card.locator('.recharts-area')).toHaveCount(1);
   await expect(xAxisLabels(card)).toHaveText([dayLabel(tenDaysAgo), dayLabel(new Date())]);
 });
@@ -331,7 +331,7 @@ test('ANLY-023 the 7d range plots only the last week', async ({ page }) => {
   const week = page.waitForResponse(
     (response) => new URL(response.url()).pathname.endsWith('/analytics/timeseries') && Date.now() - new Date(queryOf(response.url()).start).getTime() < 8 * DAY_MS,
   );
-  await card.getByRole('button', { name: '7d', exact: true }).click();
+  await card.getByRole('tab', { name: '7d', exact: true }).click();
   const response = await week;
   const asked = Date.now();
   const query = queryOf(response.url());
@@ -342,8 +342,8 @@ test('ANLY-023 the 7d range plots only the last week', async ({ page }) => {
   expect(points).toHaveLength(1);
   expect(new Date(points[0].date).getTime()).toBe(new Date(twoDaysAgo.getFullYear(), twoDaysAgo.getMonth(), twoDaysAgo.getDate()).getTime());
   await expect(xAxisLabels(card)).toHaveText([dayLabel(twoDaysAgo)]);
-  expect(await isSelected(card.getByRole('button', { name: '7d', exact: true }))).toBe(true);
-  expect(await isSelected(card.getByRole('button', { name: '30d', exact: true }))).toBe(false);
+  expect(await isSelected(card.getByRole('tab', { name: '7d', exact: true }))).toBe(true);
+  expect(await isSelected(card.getByRole('tab', { name: '30d', exact: true }))).toBe(false);
 });
 
 test('ANLY-024 the 90d range uses weekly buckets', async ({ page }) => {
@@ -362,7 +362,7 @@ test('ANLY-024 the 90d range uses weekly buckets', async ({ page }) => {
   const quarter = page.waitForResponse(
     (response) => new URL(response.url()).pathname.endsWith('/analytics/timeseries') && queryOf(response.url()).granularity === 'week',
   );
-  await card.getByRole('button', { name: '90d', exact: true }).click();
+  await card.getByRole('tab', { name: '90d', exact: true }).click();
   const response = await quarter;
   const asked = Date.now();
   withinAMinute(queryOf(response.url()).start, asked - 90 * DAY_MS);
@@ -374,7 +374,7 @@ test('ANLY-024 the 90d range uses weekly buckets', async ({ page }) => {
     expect([at.getDay(), at.getHours(), at.getMinutes()]).toEqual([1, 0, 0]);
   }
   await expect(xAxisLabels(card)).toHaveText(mondays.map(dayLabel));
-  expect(await isSelected(card.getByRole('button', { name: '90d', exact: true }))).toBe(true);
+  expect(await isSelected(card.getByRole('tab', { name: '90d', exact: true }))).toBe(true);
 });
 
 test('ANLY-026 the range only changes Click Trends', async ({ page }) => {
@@ -659,17 +659,17 @@ test('ANLY-054 First Touch model', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
   const card = cardTitled(page, 'Channel Attribution');
-  await expect(card.locator('tbody tr').first()).toContainText('newsletter');
+  await expect(card.locator('tbody tr').first()).toContainText('Newsletter');
 
   const request = channelRequestFor(page, p.project.id, 'first_touch');
   await chooseModel(page, 'First Touch');
   expect(queryOf((await request).url()).model).toBe('first_touch');
   await expect(card.getByText('Credit distribution across channels using First Touch model')).toBeVisible();
-  await expect(card.locator('tbody tr').first()).toContainText('google');
+  await expect(card.locator('tbody tr').first()).toContainText('Google');
   expect(await bodyRows(card)).toEqual([
-    ['google', '100.0%', '1'],
-    ['facebook', '0.0%', '1'],
-    ['newsletter', '0.0%', '1'],
+    ['Google', '1', '1'],
+    ['Facebook', '0', '1'],
+    ['Newsletter', '0', '1'],
   ]);
 });
 
@@ -688,12 +688,12 @@ test('ANLY-055 Linear model rounding', async ({ page }) => {
   const card = cardTitled(page, 'Channel Attribution');
   await expect(card.getByText('using Linear model')).toBeVisible();
   await expect.poll(() => bodyRows(card)).toEqual([
-    ['google', '33.0%', '1'],
-    ['facebook', '33.0%', '1'],
-    ['newsletter', '33.0%', '1'],
+    ['Google', '0.3', '1'],
+    ['Facebook', '0.3', '1'],
+    ['Newsletter', '0.3', '1'],
   ]);
   const rows = await bodyRows(card);
-  expect(rows.reduce((sum, row) => sum + parseFloat(row[1]), 0)).toBeCloseTo(99, 5);
+  expect(rows.reduce((sum, row) => sum + parseFloat(row[1]), 0)).toBeCloseTo(0.9, 5);
 });
 
 test('ANLY-056 Time Decay model', async ({ page }) => {
@@ -717,12 +717,12 @@ test('ANLY-056 Time Decay model', async ({ page }) => {
   const card = cardTitled(page, 'Channel Attribution');
   await expect(card.getByText('using Time Decay model')).toBeVisible();
   await expect.poll(() => bodyRows(card)).toEqual([
-    ['push', '67.0%', '1'],
-    ['email', '33.0%', '1'],
+    ['Push', '0.7', '1'],
+    ['Email', '0.3', '1'],
   ]);
 });
 
-test('ANLY-058 credit summed across conversions shows over 100%', async ({ page }) => {
+test('ANLY-058 credit summed across conversions shows as a number of conversions', async ({ page }) => {
   // Current behaviour as the case states it: the column is the sum of fractional conversions.
   const p = await sdkProject('anly058');
   const link = await seedLink(p.owner, p.project.id, 'anly058');
@@ -736,7 +736,7 @@ test('ANLY-058 credit summed across conversions shows over 100%', async ({ page 
   await page.goto(`/projects/${p.project.id}/attribution`);
   const card = cardTitled(page, 'Channel Attribution');
   await expect(card.locator('tbody tr')).toHaveCount(1);
-  expect(await bodyRows(card)).toEqual([['google', '200.0%', '2']]);
+  expect(await bodyRows(card)).toEqual([['Google', '2', '2']]);
 });
 
 test('ANLY-059 lookback window of 30 days before the conversion', async () => {
@@ -773,15 +773,15 @@ test('ANLY-062 the model select changes the channel and campaign tables only', a
   const comparisonBefore = await bodyRows(comparison);
   const channels = cardTitled(page, 'Channel Attribution');
   const campaigns = cardTitled(page, 'Campaign Attribution');
-  await expect(channels.locator('tbody tr').first()).toContainText('newsletter');
+  await expect(channels.locator('tbody tr').first()).toContainText('Newsletter');
   const baseline = compareRequests.length;
   expect(baseline).toBeGreaterThanOrEqual(1);
 
   // [channel, credit] in the order each model's tables list them.
   const steps: Array<[string, string, string[][]]> = [
-    ['First Touch', 'first_touch', [['google', '100.0%'], ['facebook', '0.0%'], ['newsletter', '0.0%']]],
-    ['Linear', 'linear', [['google', '33.0%'], ['facebook', '33.0%'], ['newsletter', '33.0%']]],
-    ['Time Decay', 'time_decay', [['newsletter', decay[2]], ['facebook', decay[1]], ['google', decay[0]]]],
+    ['First Touch', 'first_touch', [['Google', '1'], ['Facebook', '0'], ['Newsletter', '0']]],
+    ['Linear', 'linear', [['Google', '0.3'], ['Facebook', '0.3'], ['Newsletter', '0.3']]],
+    ['Time Decay', 'time_decay', [['Newsletter', decay[2]], ['Facebook', decay[1]], ['Google', decay[0]]]],
   ];
   for (const [name, model, credits] of steps) {
     const request = channelRequestFor(page, p.project.id, model);
@@ -814,13 +814,13 @@ test('ANLY-063 the range filters by when attribution was computed', async ({ pag
   };
   await empty('30d');
 
-  await page.getByRole('button', { name: '90d', exact: true }).click();
-  expect(await isSelected(page.getByRole('button', { name: '90d', exact: true }))).toBe(true);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Channel Attribution'))).toEqual([['google', '100.0%', '1']]);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign Attribution'))).toEqual([['autumn', 'google', '100.0%', '1']]);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Model Comparison'))).toEqual([['google', '100.0%', '100.0%', '100.0%', '100.0%']]);
+  await page.getByRole('tab', { name: '90d', exact: true }).click();
+  expect(await isSelected(page.getByRole('tab', { name: '90d', exact: true }))).toBe(true);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Channel Attribution'))).toEqual([['Google', '1', '1']]);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign Attribution'))).toEqual([['autumn', 'Google', '1', '1']]);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Model Comparison'))).toEqual([['Google', '1', '1', '1', '1']]);
 
-  await page.getByRole('button', { name: '7d', exact: true }).click();
+  await page.getByRole('tab', { name: '7d', exact: true }).click();
   await empty('7d');
 });
 
@@ -843,13 +843,13 @@ test('ANLY-064 Campaign Attribution table', async ({ page }) => {
   await request;
   const card = cardTitled(page, 'Campaign Attribution');
   await expect(card.getByText('Per-campaign credit and conversion breakdown')).toBeVisible();
-  await expect(card.locator('tbody tr').first()).toContainText('google');
+  await expect(card.locator('tbody tr').first()).toContainText('Google');
   expect(await bodyRows(card)).toEqual([
-    ['spring', 'google', '33.0%', '1'],
-    ['spring', 'newsletter', '33.0%', '1'],
-    ['none', 'facebook', '33.0%', '1'],
+    ['spring', 'Google', '0.3', '1'],
+    ['spring', 'Newsletter', '0.3', '1'],
+    ['none', 'Facebook', '0.3', '1'],
   ]);
-  for (const channel of ['google', 'newsletter', 'facebook']) {
+  for (const channel of ['Google', 'Newsletter', 'Facebook']) {
     await expect(card.locator('[data-slot="badge"]', { hasText: channel })).toHaveCount(1);
   }
 });
@@ -864,12 +864,12 @@ test('ANLY-066 Model Comparison table', async ({ page }) => {
   await expect(card.getByRole('columnheader')).toHaveText(['Channel', 'Last Touch', 'First Touch', 'Linear', 'Time Decay']);
   await expect(card.locator('tbody tr')).toHaveCount(3);
   expect(await bodyRows(card)).toEqual([
-    ['newsletter', '100.0%', '0.0%', '33.0%', creditLabel(decay[2])],
-    ['facebook', '0.0%', '0.0%', '33.0%', creditLabel(decay[1])],
-    ['google', '0.0%', '100.0%', '33.0%', creditLabel(decay[0])],
+    ['Newsletter', '1', '0', '0.3', creditLabel(decay[2])],
+    ['Facebook', '0', '0', '0.3', creditLabel(decay[1])],
+    ['Google', '0', '1', '0.3', creditLabel(decay[0])],
   ]);
   // The decay figures for 9, 4 and 0 days before the last touch.
-  expect([creditLabel(decay[0]), creditLabel(decay[1]), creditLabel(decay[2])]).toEqual(['20.0%', '32.0%', '48.0%']);
+  expect([creditLabel(decay[0]), creditLabel(decay[1]), creditLabel(decay[2])]).toEqual(['0.2', '0.3', '0.5']);
 });
 
 test('ANLY-070 conversion attribution route edge cases', async () => {
@@ -936,7 +936,7 @@ test('ANLY-072 a do-not-track person\'s conversion makes no attribution', async 
   await page.goto(`/projects/${p.project.id}/attribution`);
   const card = cardTitled(page, 'Channel Attribution');
   await expect(card.locator('tbody tr')).toHaveCount(1);
-  expect(await bodyRows(card)).toEqual([['google', '100.0%', '1']]);
+  expect(await bodyRows(card)).toEqual([['Google', '1', '1']]);
   await expect(page.getByText('objected-channel')).toHaveCount(0);
 });
 

@@ -1,35 +1,4 @@
 {
-  "components/analytics/clicks-chart.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 1
-  },
-  "components/analytics/conversion-funnel.tsx": {
-    "hand-skeleton": 1
-  },
-  "components/analytics/device-breakdown.tsx": {
-    "tiny-text": 1,
-    "hand-skeleton": 1,
-    "raw-date": 1
-  },
-  "components/analytics/geo-map.tsx": {
-    "palette": 1,
-    "tiny-text": 1
-  },
-  "components/analytics/geo-table.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 1
-  },
-  "components/analytics/referrer-table.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 1
-  },
-  "components/billing/invoices-table.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 1
-  },
-  "components/get-started-card.tsx": {
-    "palette": 1
-  },
   "components/impersonation-banner.tsx": {
     "palette": 2
   },
@@ -51,24 +20,6 @@
   },
   "components/two-factor-card.tsx": {
     "palette": 1
-  },
-  "pages/account/billing.tsx": {
-    "palette": 1,
-    "hand-skeleton": 1,
-    "raw-date": 1,
-    "raw-h1": 2
-  },
-  "pages/attribution/attribution-dashboard.tsx": {
-    "hand-skeleton": 3,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/dashboard.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 3,
-    "raw-h1": 3,
-    "no-error-state": 1
   },
   "pages/in-app-banners/banner-detail.tsx": {
     "palette": 17,
@@ -125,14 +76,6 @@
     "raw-h1": 1,
     "no-error-state": 1
   },
-  "pages/links/link-detail.tsx": {
-    "palette": 1,
-    "tiny-text": 2,
-    "uppercase": 1,
-    "hand-skeleton": 4,
-    "raw-date": 3,
-    "no-error-state": 1
-  },
   "pages/links/link-edit.tsx": {
     "palette": 8,
     "tiny-text": 14,
@@ -168,12 +111,6 @@
   },
   "pages/projects/journey-editor.tsx": {
     "raw-h1": 1
-  },
-  "pages/projects/project-analytics.tsx": {
-    "hand-skeleton": 5,
-    "raw-date": 7,
-    "raw-h1": 1,
-    "no-error-state": 1
   },
   "pages/projects/project-settings.tsx": {
     "hand-skeleton": 2,
@@ -225,12 +162,6 @@
   },
   "pages/settings/user-settings.tsx": {
     "raw-h1": 1
-  },
-  "pages/touchpoints/touchpoints-page.tsx": {
-    "hand-skeleton": 2,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
   },
   "pages/users/user-member-detail.tsx": {
     "palette": 2,

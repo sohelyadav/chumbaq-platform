@@ -1,4 +1,5 @@
 import type { Page, Request } from '@playwright/test';
+import { shownDate } from '../../support/format';
 import { createAccount, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
@@ -44,8 +45,7 @@ async function ownerWithProject(ip: string, label = 'links'): Promise<{ owner: A
 }
 
 function shortDate(date: Date): string {
-  // date-fns 'MMM d, yyyy', as the dashboard formats it.
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(date);
 }
 
 /** Records the link-create POSTs of a page, to show that a refused form sent nothing. */

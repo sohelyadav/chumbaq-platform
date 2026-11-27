@@ -465,7 +465,7 @@ test('BILL-027 usage: near the limit (80% and over, under 100%)', async ({ page,
     `8,000 of 10,000 active devices this month (counted through ${longDate(`${day}T00:00:00Z`)})`,
   );
   await expect(usageBar(page)).toHaveAttribute('style', /width: 80%/);
-  await expect(usageBar(page)).toHaveClass(/\bbg-amber-500\b/);
+  await expect(usageBar(page)).toHaveClass(/\bbg-warning\b/);
   await expect(card.getByText(/Nothing is blocked/)).toHaveText(
     "You're close to this month's limit. Nothing is blocked and messages keep sending.",
   );

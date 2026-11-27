@@ -866,15 +866,15 @@ test.describe('billing off', () => {
 
 // ------------------------------------------------------------------ H. invoices
 
-const shortDay = (seconds: number) =>
-  new Date(seconds * 1000).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+const shortDay = (seconds: number) => longDate(seconds);
 
 test('BILL-119 an invoice from invoice.paid appears', async ({ page, clientIp }) => {
   const tenant = await createAccount(clientIp, 'bill-119', 'Cara Customer');
   const active = await activeOn(tenant, clientIp, G);
   await signIn(page, tenant);
   await openBilling(page);
-  await expect(page.getByText('No invoices yet. They appear here after your first payment.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No invoices yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('They appear here after your first payment.', { exact: true })).toBeVisible();
 
   const sent = await sendInvoicePaid({
     subscriptionId: active.checkout.subscriptionId,
@@ -900,11 +900,11 @@ test('BILL-119 an invoice from invoice.paid appears', async ({ page, clientIp })
     'INV-0001',
     `${shortDay(active.periodStart)} to ${shortDay(active.periodEnd)}`,
     '₹499.00',
-    'paid',
+    'Paid',
     'View',
   ]);
   await expect(row.getByRole('cell').first()).toHaveClass(/\bfont-mono\b/);
-  await expect(row.locator('[data-slot="badge"]')).toHaveText('paid');
+  await expect(row.locator('[data-slot="badge"]')).toHaveText('Paid');
   const view = row.getByRole('link', { name: 'View' });
   await expect(view).toHaveAttribute('href', 'https://rzp.io/i/abc123');
   await expect(view).toHaveAttribute('target', '_blank');

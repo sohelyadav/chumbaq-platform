@@ -1,5 +1,10 @@
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
+import { MapPin } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
 import { useLinkGeo } from '@/hooks/use-analytics';
+import { formatNumber, formatPercent } from '@/lib/format';
 import { GeoMap } from '@/components/analytics/geo-map';
 
 const COUNTRY_CODE_ALIASES: Record<string, string> = {
@@ -58,18 +63,18 @@ interface GeoTableProps {
 }
 
 export function GeoTable({ linkId }: GeoTableProps) {
-  const { data, isLoading } = useLinkGeo(linkId);
+  const { data, isLoading, error, refetch } = useLinkGeo(linkId);
 
   if (isLoading) {
-    return <div className="h-64 animate-pulse rounded bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
+  }
+
+  if (error) {
+    return <QueryError error={error} onRetry={() => refetch()} what="geographic data" />;
   }
 
   if (!data || (data.countries.length === 0 && data.cities.length === 0)) {
-    return (
-      <div className="h-40 flex items-center justify-center text-muted-foreground">
-        No geographic data available
-      </div>
-    );
+    return <EmptyState icon={MapPin} title="No geographic data available" />;
   }
 
   const statesMap = new Map<string, { region: string; country: string; count: number }>();
@@ -129,9 +134,9 @@ export function GeoTable({ linkId }: GeoTableProps) {
                     <span className="ml-2 text-muted-foreground text-xs">{entry.region.toUpperCase()} • {entry.country}</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right">{entry.count.toLocaleString()}</TableCell>
-                <TableCell className="text-right text-muted-foreground">
-                  {total > 0 ? ((entry.count / total) * 100).toFixed(1) : 0}%
+                <TableCell className="text-right tabular-nums">{formatNumber(entry.count)}</TableCell>
+                <TableCell className="text-right tabular-nums text-muted-foreground">
+                  {formatPercent(entry.count, total)}
                 </TableCell>
               </TableRow>
             ))}

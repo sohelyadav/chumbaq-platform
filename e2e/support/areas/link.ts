@@ -225,9 +225,9 @@ export function toast(page: Page, title: string) {
     .filter({ has: page.getByText(title, { exact: true }) });
 }
 
-/** The link detail page's actions menu button (an icon button beside the tabs). */
+/** The link detail page's actions menu button (the icon button in its header). */
 export function linkActionsButton(page: Page) {
-  return page.getByRole('tablist').locator('xpath=..').locator('button[aria-haspopup="menu"]');
+  return page.getByRole('button', { name: /^Actions for / });
 }
 
 /** The value next to a label on the link detail page ("Total Clicks", "Platforms", ...). */
@@ -645,9 +645,9 @@ export async function openShortLinkWith(code: string, ip: string, headers: Recor
   return { ...response, location: response.headers.get('location') };
 }
 
-/** One stat tile of the link detail page ("Total Clicks", "Installs", ...): the bordered box around label and value. */
+/** One stat tile of the link detail page ("Total Clicks", "Installs", ...): the card around label and value. */
 export function statTile(page: Page, label: string) {
-  return labelledBlock(page, label).locator('xpath=..');
+  return page.locator('main [data-slot="card"]').filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) });
 }
 
 /** The rows of one bar list of the Devices & Browsers card ("Operating System", "Browser"). */
