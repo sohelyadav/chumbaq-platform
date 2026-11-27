@@ -54,6 +54,7 @@ import {
   widgetItemCard,
   widgetItemRow,
   widgetItemRows,
+  toggleWidgetRow,
   widgetListRow,
   widgetRow,
   widgetRows,
@@ -176,7 +177,7 @@ test('INAPP-296 widget list totals are multiplied by the number of items', async
   await expect(row.getByRole('cell').nth(2)).toHaveText('3 slides');
   await expect(row.getByRole('cell').nth(4)).toHaveText('18');
   await expect(row.getByRole('cell').nth(5)).toHaveText('6');
-  await row.click();
+  await toggleWidgetRow(row);
   const expanded = expandedPart(page, widget.id);
   await expect(widgetRowStat(expanded, 'Impressions')).toHaveText('18');
   await expect(widgetRowStat(expanded, 'Clicks')).toHaveText('6');
@@ -870,7 +871,7 @@ test('INAPP-330 editing a stories widget that holds several stories', async ({ p
 
   await signIn(page, p.owner);
   await openWidgets(page, p.project.id, 'stories', 'Stories');
-  await widgetListRow(page, 'Week stories').click();
+  await toggleWidgetRow(widgetListRow(page, 'Week stories'));
   await expandedPart(page, week.widget.id).getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Edit Story', exact: true })).toBeVisible();
   await expect(page.getByLabel('Story Text')).toHaveValue('Big news today');
@@ -923,9 +924,10 @@ test('INAPP-331 stories cannot be activated from any page the list links to', as
 
   await signIn(page, p.owner);
   await openWidgets(page, p.project.id, 'stories', 'Stories');
-  await widgetListRow(page, 'Draft stories').click();
+  await toggleWidgetRow(widgetListRow(page, 'Draft stories'));
   const expanded = expandedPart(page, widget.id);
-  await expect(expanded.getByRole('button')).toHaveText(['7d', '30d', '90d', 'All time', 'Copy ID', 'Edit', 'Delete']);
+  await expect(expanded.getByRole('tab')).toHaveText(['7d', '30d', '90d', 'All time']);
+  await expect(expanded.getByRole('button')).toHaveText(['Copy ID', 'Edit', 'Delete']);
   await expect(page.getByRole('combobox')).toHaveCount(0);
 
   await expanded.getByRole('button', { name: 'Edit', exact: true }).click();

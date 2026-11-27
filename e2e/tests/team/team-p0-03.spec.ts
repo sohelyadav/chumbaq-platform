@@ -3,6 +3,7 @@ import type { Browser, Page, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { readDownload } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDateTime } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import {
   ACTIVITY_CSV_HEADER,
@@ -113,11 +114,9 @@ async function holdRequests(page: Page, method: string, urlEnd: string): Promise
   return release;
 }
 
-/** The time the Activity table shows (`MMM d, yyyy HH:mm`, this machine's zone, as the browser's). */
+/** The time the Activity table shows (`27 Nov 2026, 09:16`, this machine's zone, as the browser's). */
 function whenLabel(iso: string): string {
-  const at = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${joinedLabel(at)} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return shownDateTime(new Date(iso));
 }
 
 /** The activity table's body rows (not the expanded detail rows). */

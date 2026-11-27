@@ -1,10 +1,10 @@
 import { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { format, subDays } from 'date-fns';
 import { Activity, ChevronDown, ChevronRight } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar } from 'recharts';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { humanise } from '@/lib/labels';
 import { Badge } from '@/components/ui/badge';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
@@ -14,6 +14,14 @@ import {
 } from '@/components/ui/select';
 import { useProjectEvents, useEventNames, useEventVolume, useEventBreakdown } from '@/hooks/use-events';
 import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDateTime, formatDay, formatNumber } from '@/lib/format';
+
+const PAGE_SIZE = 30;
 
 const ranges = [
   { label: '7d', days: 7, granularity: 'day' as const },
@@ -38,77 +46,71 @@ export default function EventExplorerPage() {
 
   const { start, end } = useMemo(() => {
     const now = new Date();
-    return { start: subDays(now, range.days).toISOString(), end: now.toISOString() };
+    return { start: new Date(now.getTime() - range.days * 86_400_000).toISOString(), end: now.toISOString() };
   }, [range.days]);
 
   const { data: eventNames } = useEventNames(projectId);
-  const { data: volume, isLoading: volumeLoading } = useEventVolume(projectId, {
+  const { data: volume, isLoading: volumeLoading, error: volumeError, refetch: refetchVolume } = useEventVolume(projectId, {
     start, end, granularity: range.granularity, eventName: eventFilter || undefined,
   });
-  const { data: breakdown } = useEventBreakdown(projectId, { start, end });
-  const { data: eventsResponse, isLoading: eventsLoading } = useProjectEvents(projectId, {
-    page, limit: 30, eventName: eventFilter || undefined, start, end,
+  const { data: breakdown, error: breakdownError, refetch: refetchBreakdown } = useEventBreakdown(projectId, { start, end });
+  const { data: eventsResponse, isLoading: eventsLoading, error: eventsError, refetch: refetchEvents } = useProjectEvents(projectId, {
+    page, limit: PAGE_SIZE, eventName: eventFilter || undefined, start, end,
   });
 
   const chartData = (volume || []).map((point) => ({
     ...point,
-    label: format(new Date(point.date), 'MMM d'),
+    label: formatDay(point.date),
   }));
 
   const breakdownData = (breakdown || []).slice(0, 10);
   const events = eventsResponse?.data;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">Events</h1>
-          <p className="text-muted-foreground mt-1">Browse all tracked events across your project.</p>
-        </div>
-        <div className="flex gap-2 items-center">
-          <Select value={eventFilter} onValueChange={(v) => { setEventFilter(v === 'all' ? '' : v); setPage(1); }}>
-            <SelectTrigger className="w-[180px]">
-              <SelectValue placeholder="All events" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All events</SelectItem>
-              {eventNames?.map((en) => (
-                <SelectItem key={en.eventName} value={en.eventName}>
-                  {en.eventName} ({en.count})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <div className="flex gap-1">
-            {ranges.map((r, i) => (
-              <Button
-                key={r.label}
-                variant={i === rangeIdx ? 'default' : 'outline'}
-                size="sm"
-                className="h-7 px-2.5 text-xs"
-                onClick={() => { setRangeIdx(i); setPage(1); }}
-              >
-                {r.label}
-              </Button>
+    <Page>
+      <PageHeader title="Events" description="Browse all tracked events across your project." />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Select value={eventFilter} onValueChange={(v) => { setEventFilter(v === 'all' ? '' : v); setPage(1); }}>
+          <SelectTrigger className="w-[180px]">
+            <SelectValue placeholder="All events" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All events</SelectItem>
+            {eventNames?.map((en) => (
+              <SelectItem key={en.eventName} value={en.eventName}>
+                {en.eventName} ({en.count})
+              </SelectItem>
             ))}
-          </div>
-        </div>
+          </SelectContent>
+        </Select>
+        <Tabs value={String(rangeIdx)} onValueChange={(v) => { setRangeIdx(Number(v)); setPage(1); }}>
+          <TabsList>
+            {ranges.map((r, i) => (
+              <TabsTrigger key={r.label} value={String(i)}>
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
       {/* Volume Chart */}
       <Card className="p-4">
-        <p className="text-sm font-semibold mb-3">Event Volume</p>
+        <p className="mb-3 text-sm font-medium">Event Volume</p>
         <div className="h-[240px]">
           {volumeLoading ? (
-            <div className="h-full animate-pulse rounded bg-muted" />
+            <Skeleton className="h-full" />
+          ) : volumeError ? (
+            <QueryError error={volumeError} onRetry={() => refetchVolume()} what="event volume" />
           ) : chartData.length === 0 ? (
-            <div className="h-full flex items-center justify-center text-muted-foreground">No events in this period</div>
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No events in this period</div>
           ) : (
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} />
-                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={40} />
+                <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
+                <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} />
                 <Tooltip contentStyle={tooltipStyle} />
                 <Area type="monotone" dataKey="count" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.1} strokeWidth={2} />
               </AreaChart>
@@ -120,21 +122,23 @@ export default function EventExplorerPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Breakdown */}
         <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Top Events</CardTitle>
+          <CardHeader>
+            <CardTitle>Top Events</CardTitle>
           </CardHeader>
           <CardContent>
-            {breakdownData.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">No data</p>
+            {breakdownError ? (
+              <QueryError error={breakdownError} onRetry={() => refetchBreakdown()} what="top events" />
+            ) : breakdownData.length === 0 ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">No data</p>
             ) : (
               <div className="space-y-2">
                 {breakdownData.map((item, i) => {
                   const max = breakdownData[0]?.count || 1;
                   return (
                     <div key={item.eventName}>
-                      <div className="flex items-center justify-between text-xs mb-0.5">
-                        <span className="font-mono font-medium truncate">{item.eventName}</span>
-                        <span className="text-muted-foreground shrink-0 ml-2">{item.count}</span>
+                      <div className="mb-0.5 flex items-center justify-between text-xs">
+                        <span className="truncate font-mono font-medium">{item.eventName}</span>
+                        <span className="ml-2 shrink-0 tabular-nums text-muted-foreground">{formatNumber(item.count)}</span>
                       </div>
                       <div className="h-1.5 rounded-full bg-muted overflow-hidden">
                         <div className="h-full rounded-full bg-primary" style={{ width: `${(item.count / max) * 100}%` }} />
@@ -151,14 +155,13 @@ export default function EventExplorerPage() {
         <div className="lg:col-span-2">
         <TableCard title="Event Log" description="Raw events with properties">
             {eventsLoading ? (
-              <div className="p-6 space-y-3">
-                {[...Array(5)].map((_, i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}
+              <TableLoading columns={5} />
+            ) : eventsError ? (
+              <div className="p-4">
+                <QueryError error={eventsError} onRetry={() => refetchEvents()} what="events" />
               </div>
             ) : !events || events.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <Activity className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                <p className="text-sm">No events found.</p>
-              </div>
+              <EmptyState icon={Activity} title="No events found." />
             ) : (
               <Table>
                 <TableHeader>
@@ -173,35 +176,39 @@ export default function EventExplorerPage() {
                 <TableBody>
                   {events.map((event) => (
                     <>
-                      <TableRow
-                        key={event.id}
-                        className="cursor-pointer"
-                        onClick={() => setExpandedRow(expandedRow === event.id ? null : event.id)}
-                      >
+                      <TableRow key={event.id}>
                         <TableCell className="w-8 pr-0">
                           {event.properties && Object.keys(event.properties).length > 0 ? (
-                            expandedRow === event.id ? (
-                              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-                            ) : (
-                              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                            )
+                            <button
+                              type="button"
+                              aria-label={expandedRow === event.id ? 'Hide properties' : 'Show properties'}
+                              aria-expanded={expandedRow === event.id}
+                              onClick={() => setExpandedRow(expandedRow === event.id ? null : event.id)}
+                              className="text-muted-foreground hover:text-foreground"
+                            >
+                              {expandedRow === event.id ? (
+                                <ChevronDown className="size-4" />
+                              ) : (
+                                <ChevronRight className="size-4" />
+                              )}
+                            </button>
                           ) : null}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="font-mono text-xs">{event.eventName}</Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-muted-foreground font-mono truncate max-w-[120px]">
+                        <TableCell className="max-w-[120px] truncate font-mono text-xs text-muted-foreground">
                           {event.distinctId?.slice(0, 12) || '—'}
                         </TableCell>
-                        <TableCell className="text-xs">{event.platform || '—'}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">
-                          {format(new Date(event.timestamp), 'MMM d, HH:mm:ss')}
+                        <TableCell className="text-sm">{event.platform ? humanise(event.platform) : '—'}</TableCell>
+                        <TableCell className="text-sm text-muted-foreground">
+                          {formatDateTime(event.timestamp)}
                         </TableCell>
                       </TableRow>
                       {expandedRow === event.id && event.properties && (
                         <TableRow key={`${event.id}-props`}>
-                          <TableCell colSpan={5} className="bg-muted/30 py-2 px-6">
-                            <pre className="text-xs font-mono text-muted-foreground whitespace-pre-wrap">
+                          <TableCell colSpan={5} className="bg-muted/30 px-6 py-2">
+                            <pre className="whitespace-pre-wrap font-mono text-xs text-muted-foreground">
                               {JSON.stringify(event.properties, null, 2)}
                             </pre>
                           </TableCell>
@@ -215,6 +222,6 @@ export default function EventExplorerPage() {
         </TableCard>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

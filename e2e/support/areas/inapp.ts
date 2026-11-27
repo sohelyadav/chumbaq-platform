@@ -541,6 +541,11 @@ export function widgetListRow(page: Page, name: string): Locator {
   return page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) });
 }
 
+/** Expands or collapses a widgets-list row (its chevron button: the row itself is not clickable). */
+export async function toggleWidgetRow(row: Locator): Promise<void> {
+  await row.getByRole('button', { name: /^(Show|Hide) details$/ }).click();
+}
+
 /**
  * A text field of the widget detail's dialogs by its label (the labels have no
  * htmlFor): the field inside the label's parent block, colour pickers left out.
@@ -685,7 +690,7 @@ export function statValue(page: Page, label: string): Locator {
   return page
     .locator('[data-slot="card"]')
     .filter({ has: page.locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-2xl');
+    .locator('.text-2xl');
 }
 
 /** A number field of the campaign editor by its label (labels have no htmlFor). */
@@ -807,9 +812,9 @@ export async function waitForAllCounters(messageId: string, impressions: number,
 /** The value of one of an expanded widgets-list row's stat cards, by its label. */
 export function widgetRowStat(scope: Locator, label: string): Locator {
   return scope
-    .locator('div.rounded-lg.border')
+    .locator('[data-slot="card"]')
     .filter({ has: scope.page().locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-xl');
+    .locator('.text-2xl');
 }
 
 // ---- Widget editor, widget detail and item report (P1)

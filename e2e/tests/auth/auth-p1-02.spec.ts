@@ -246,7 +246,7 @@ test('AUTH-104 completing a sign-up while signed in as another account', async (
   expect((await answered).status()).toBe(201);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText(aProject.name, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: b.name })).toBeVisible();
   await expect(page.getByRole('button', { name: a.name })).toHaveCount(0);

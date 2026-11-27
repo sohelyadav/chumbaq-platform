@@ -1,9 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Contact, Users, Bell, BellOff, UserPlus, Search, ChevronLeft, ChevronRight, DollarSign, Globe } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Contact, Users, Bell, UserPlus, Search, DollarSign } from 'lucide-react';
 import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
@@ -12,8 +10,20 @@ import {
   SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { useUsers, useUserStats } from '@/hooks/use-users';
-import { format } from 'date-fns';
 import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { Pagination } from '@/components/pagination';
+import { QueryError } from '@/components/query-error';
+import { StatLoading, TableLoading } from '@/components/loading';
+import { formatDate, formatMoney, formatNumber } from '@/lib/format';
+import { humanise } from '@/lib/labels';
+
+const PAGE_SIZE = 20;
+// The list carries no currency per person; the profile falls back to the dollar sign, so this does too.
+const CURRENCY = 'USD';
 
 export default function UsersListPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -23,11 +33,11 @@ export default function UsersListPage() {
   const [pushFilter, setPushFilter] = useState<string>('');
   const [platformFilter, setPlatformFilter] = useState<string>('');
 
-  const { data: stats, isLoading: statsLoading } = useUserStats(projectId);
-  const { data: response, isLoading } = useUsers(projectId, {
+  const { data: stats, isLoading: statsLoading, error: statsError, refetch: refetchStats } = useUserStats(projectId);
+  const { data: response, isLoading, error, refetch } = useUsers(projectId, {
     search: search || undefined,
     page,
-    limit: 20,
+    limit: PAGE_SIZE,
     status: status || undefined,
     pushEnabled: pushFilter || undefined,
     platform: platformFilter || undefined,
@@ -36,49 +46,29 @@ export default function UsersListPage() {
   const members = response?.data;
   const meta = response?.meta;
 
-  const statCards = stats ? [
-    { title: 'Total Users', value: stats.total, icon: Users },
-    { title: 'Active (30d)', value: stats.active30d, icon: Contact },
-    { title: 'Identified', value: stats.identified, icon: UserPlus },
-    { title: 'Push-Enabled', value: stats.pushEnabled, icon: Bell },
-    { title: 'With Revenue', value: stats.withRevenue, icon: DollarSign },
-    { title: 'Total Revenue', value: `$${Number(stats.totalRevenue || 0).toLocaleString()}`, icon: DollarSign },
-  ] : [];
-
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Users</h1>
-        <p className="text-muted-foreground mt-1">Users identified in your project via the SDK.</p>
-      </div>
+    <Page>
+      <PageHeader title="Users" description="Users identified in your project via the SDK." />
 
-      {/* Stats */}
       {statsLoading ? (
-        <div className="grid gap-4 md:grid-cols-4">
-          {[...Array(4)].map((_, i) => (
-            <Card key={i}><CardContent><div className="h-14 animate-pulse rounded bg-muted" /></CardContent></Card>
-          ))}
-        </div>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
-          {statCards.map((stat) => (
-            <Card key={stat.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.title}</CardTitle>
-                <stat.icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value.toLocaleString()}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
+        <StatLoading count={6} />
+      ) : statsError ? (
+        <QueryError error={statsError} onRetry={() => refetchStats()} what="user stats" />
+      ) : stats ? (
+        <StatGrid className="lg:grid-cols-3 xl:grid-cols-6">
+          <StatCard label="Total Users" value={formatNumber(stats.total)} icon={Users} />
+          <StatCard label="Active (30d)" value={formatNumber(stats.active30d)} icon={Contact} />
+          <StatCard label="Identified" value={formatNumber(stats.identified)} icon={UserPlus} />
+          <StatCard label="Push-Enabled" value={formatNumber(stats.pushEnabled)} icon={Bell} />
+          <StatCard label="With Revenue" value={formatNumber(stats.withRevenue)} icon={DollarSign} />
+          <StatCard label="Total Revenue" value={formatMoney(Number(stats.totalRevenue || 0), CURRENCY)} icon={DollarSign} />
+        </StatGrid>
+      ) : null}
 
       {/* Filters */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             placeholder="Search by name, email, or ID..."
             value={search}
@@ -119,20 +109,23 @@ export default function UsersListPage() {
         </Select>
       </div>
 
-      {/* Table */}
-      <TableCard>
-          {isLoading ? (
-            <div className="p-6 space-y-3">
-              {[...Array(5)].map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-              ))}
-            </div>
-          ) : !members || members.length === 0 ? (
-            <div className="text-center py-16 text-muted-foreground">
-              <Contact className="h-10 w-10 mx-auto mb-3 opacity-50" />
-              <p className="text-sm">No users found. Users appear here once they interact via the SDK.</p>
-            </div>
-          ) : (
+      <TableCard
+        footer={
+          meta && <Pagination page={page} pageSize={PAGE_SIZE} total={meta.total} onPageChange={setPage} />
+        }
+      >
+        {isLoading ? (
+          <TableLoading columns={9} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what="users" />
+          </div>
+        ) : !members || members.length === 0 ? (
+          <EmptyState
+            icon={Contact}
+            title="No users found. Users appear here once they interact via the SDK."
+          />
+        ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -140,16 +133,16 @@ export default function UsersListPage() {
                   <TableHead>Platform</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Sessions</TableHead>
-                  <TableHead>Events</TableHead>
-                  <TableHead>Revenue</TableHead>
+                  <TableHead className="text-right">Sessions</TableHead>
+                  <TableHead className="text-right">Events</TableHead>
+                  <TableHead className="text-right">Revenue</TableHead>
                   <TableHead>Source</TableHead>
                   <TableHead>Last Seen</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {members.map((member) => (
-                  <TableRow key={member.id} className="cursor-pointer hover:bg-muted/50">
+                  <TableRow key={member.id}>
                     <TableCell>
                       <Link to={`/projects/${projectId}/users/${member.id}`} className="block">
                         <div className="flex items-center gap-3">
@@ -171,8 +164,8 @@ export default function UsersListPage() {
                     </TableCell>
                     <TableCell>
                       <div className="space-y-0.5">
-                        <Badge variant="outline" className="text-xs">{member.platform}</Badge>
-                        {member.os && <p className="text-[10px] text-muted-foreground">{member.os}</p>}
+                        <Badge variant="outline">{humanise(member.platform)}</Badge>
+                        {member.os && <p className="text-xs text-muted-foreground">{member.os}</p>}
                       </div>
                     </TableCell>
                     <TableCell>
@@ -187,54 +180,35 @@ export default function UsersListPage() {
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center gap-1.5">
-                        <Badge variant={member.status === 'active' ? 'default' : 'secondary'} className="text-xs">
-                          {member.status}
-                        </Badge>
-                        {member.pushEnabled && <Bell className="h-3 w-3 text-green-600" />}
+                        <StatusBadge kind="person" status={member.status} />
+                        {member.pushEnabled && <Bell className="size-3 text-success" />}
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm">{member.totalSessions}</TableCell>
-                    <TableCell className="text-sm">{member.totalEvents.toLocaleString()}</TableCell>
-                    <TableCell className="text-sm">
+                    <TableCell className="text-right tabular-nums">{formatNumber(member.totalSessions)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatNumber(member.totalEvents)}</TableCell>
+                    <TableCell className="text-right tabular-nums">
                       {member.totalRevenue > 0 ? (
-                        <span className="text-green-600 font-medium">${Number(member.totalRevenue).toFixed(2)}</span>
+                        <span className="font-medium">{formatMoney(Number(member.totalRevenue), CURRENCY)}</span>
                       ) : (
                         <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {member.initialUtmSource ? (
-                        <Badge variant="outline" className="text-[10px]">{member.initialUtmSource}</Badge>
+                        <Badge variant="outline">{humanise(member.initialUtmSource)}</Badge>
                       ) : (
                         <span className="text-xs text-muted-foreground">organic</span>
                       )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {member.lastSeenAt ? format(new Date(member.lastSeenAt), 'MMM d, yyyy') : 'Never'}
+                      {member.lastSeenAt ? formatDate(member.lastSeenAt) : 'Never'}
                     </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          )}
+        )}
       </TableCard>
-
-      {/* Pagination */}
-      {meta && meta.totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="text-sm text-muted-foreground">
-            Showing {((meta.page - 1) * meta.limit) + 1}–{Math.min(meta.page * meta.limit, meta.total)} of {meta.total}
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(page - 1)}>
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button variant="outline" size="sm" disabled={page >= meta.totalPages} onClick={() => setPage(page + 1)}>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-    </div>
+    </Page>
   );
 }

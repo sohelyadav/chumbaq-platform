@@ -7,14 +7,19 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
+import { formatDate } from '@/lib/format';
 
 interface DateTimePickerProps {
   value: Date | undefined;
   onChange: (date: Date | undefined) => void;
   placeholder?: string;
+  /** A day without a time of day; the popover then offers Clear instead. */
+  dateOnly?: boolean;
+  id?: string;
+  className?: string;
 }
 
-export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time' }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time', dateOnly, id, className }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   const handleDateSelect = (day: Date | undefined) => {
@@ -27,6 +32,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
       updated.setHours(value.getHours(), value.getMinutes());
     }
     onChange(updated);
+    if (dateOnly) setOpen(false);
   };
 
   const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -44,15 +50,17 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           type="button"
           variant="outline"
           className={cn(
             'w-full justify-start text-left font-normal',
-            !value && 'text-muted-foreground'
+            !value && 'text-muted-foreground',
+            className
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? format(value, 'PPP HH:mm') : placeholder}
+          {value ? (dateOnly ? formatDate(value) : format(value, 'PPP HH:mm')) : placeholder}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -62,13 +70,31 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           onSelect={handleDateSelect}
           initialFocus
         />
-        <div className="border-t p-3">
-          <Input
-            type="time"
-            value={timeValue}
-            onChange={handleTimeChange}
-          />
-        </div>
+        {dateOnly ? (
+          value && (
+            <div className="border-t p-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  onChange(undefined);
+                  setOpen(false);
+                }}
+              >
+                Clear
+              </Button>
+            </div>
+          )
+        ) : (
+          <div className="border-t p-3">
+            <Input
+              type="time"
+              value={timeValue}
+              onChange={handleTimeChange}
+            />
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

@@ -4,6 +4,7 @@ import type { Browser, Page, Request } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { adminUrl, enrolAndSignInStaff, grantSuperAdmin } from '../../support/admin';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDate } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { LOG_DIR } from '../../support/stack';
 import {
@@ -22,7 +23,6 @@ import {
   invitationRecord,
   invitationRowsAsText,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRoleIn,
   membersOf,
@@ -87,9 +87,9 @@ async function holdRequests(page: Page, method: string, urlEnd: string): Promise
   return release;
 }
 
-/** A pending-invite expiry the way the table shows it (`MMM d, yyyy`). */
+/** A pending-invite expiry the way the table shows it (`27 Nov 2026`). */
 function expiresLabel(iso: string | Date): string {
-  return joinedLabel(new Date(iso));
+  return shownDate(new Date(iso));
 }
 
 function sessionToken(page: Page): Promise<string | null> {

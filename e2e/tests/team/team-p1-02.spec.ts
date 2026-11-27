@@ -64,6 +64,7 @@ import {
   viewAsToken,
   withDb,
   type Person,
+  setActivityDate,
 } from '../../support/areas/team';
 
 /**
@@ -167,7 +168,8 @@ async function choose(page: Page, label: string, option: string): Promise<void> 
 
 /** The red alert above the Activity card (download refusals). */
 function downloadAlert(page: Page) {
-  return page.locator('p[role="alert"]');
+  // The notice above the filters: the page's other alert (a failed load) has a title.
+  return page.getByRole('alert').filter({ hasNot: page.locator('[data-slot="alert-title"]') });
 }
 
 /** The download link's GET, with the URL it was asked for. */
@@ -196,8 +198,8 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
   await expect(card.locator('[data-slot="card-description"]')).toHaveText('Newest first. Dates in the filters are UTC days.');
   await expect(page.getByLabel('Person')).toHaveText('Everyone');
   await expect(page.getByLabel('Kind')).toHaveText('All kinds');
-  await expect(page.getByLabel('From')).toHaveValue('');
-  await expect(page.getByLabel('To', { exact: true })).toHaveValue('');
+  await expect(page.getByLabel('From', { exact: true })).toHaveText('Any date');
+  await expect(page.getByLabel('To', { exact: true })).toHaveText('Any date');
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
   await expect(card.getByText(EMPTY_LOG, { exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
@@ -393,18 +395,18 @@ test('TEAM-144 date filters are inclusive UTC days', async ({ page }) => {
   await signIn(page, owner);
   await openActivity(page, project.id);
   await expect(whatColumn(page)).toHaveText([sentence('Twelfth'), sentence('Eleventh'), sentence('Tenth')]);
-  await page.getByLabel('From').fill('2026-11-11');
-  await page.getByLabel('To', { exact: true }).fill('2026-11-11');
+  await setActivityDate(page, 'From', '2026-11-11');
+  await setActivityDate(page, 'To', '2026-11-11');
   await expect(page).toHaveURL(/\?from=2026-11-11&to=2026-11-11$/);
   await expect(whatColumn(page)).toHaveText([sentence('Eleventh')]);
 
-  await page.getByLabel('To', { exact: true }).fill('');
-  await page.getByLabel('From').fill('2026-11-12');
+  await setActivityDate(page, 'To', null);
+  await setActivityDate(page, 'From', '2026-11-12');
   await expect(page).toHaveURL(/\?from=2026-11-12$/);
   await expect(whatColumn(page)).toHaveText([sentence('Twelfth')]);
 
-  await page.getByLabel('From').fill('');
-  await page.getByLabel('To', { exact: true }).fill('2026-11-10');
+  await setActivityDate(page, 'From', null);
+  await setActivityDate(page, 'To', '2026-11-10');
   await expect(page).toHaveURL(/\?to=2026-11-10$/);
   await expect(whatColumn(page)).toHaveText([sentence('Tenth')]);
 
@@ -421,9 +423,9 @@ test('TEAM-145 backwards date range', async ({ page }) => {
   await openActivity(page, project.id);
   await expect(activityRowsOnPage(page)).toHaveCount(1);
   const lists = watchRequests(page, 'GET', `/api/projects/${project.id}/activity`);
-  await page.getByLabel('From').fill('2026-11-12');
+  await setActivityDate(page, 'From', '2026-11-12');
   await expect.poll(() => lists.length).toBe(1);
-  await page.getByLabel('To', { exact: true }).fill('2026-11-10');
+  await setActivityDate(page, 'To', '2026-11-10');
   await expect(page.getByText('The start date is after the end date.', { exact: true })).toBeVisible();
   await expect(page.getByText('The start date is after the end date.', { exact: true })).toHaveClass(/text-destructive/);
   await expect(page.getByRole('button', { name: 'Download CSV' })).toBeDisabled();
@@ -614,7 +616,7 @@ test('TEAM-161 download refused over 50,000 rows', async ({ page }) => {
   expect(downloads).toBe(0);
   expect(await exportedCount(project.id)).toBe(0);
 
-  await page.getByLabel('From').fill(utcDay(-1));
+  await setActivityDate(page, 'From', utcDay(-1));
   await expect(downloadAlert(page)).toHaveCount(0);
   await expect(activityRowsOnPage(page)).toHaveCount(2);
   const download = page.waitForEvent('download');

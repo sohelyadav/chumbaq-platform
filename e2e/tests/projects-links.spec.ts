@@ -36,7 +36,7 @@ test('create a project and a short link, open it, and see the click counted', as
 
   // First project, from the empty state.
   const projectName = `Links project ${randomBytes(2).toString('hex')}`;
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Create Project' }).click();
   const dialog = page.getByRole('dialog', { name: 'New Project' });
   await dialog.getByPlaceholder('My App').fill(projectName);

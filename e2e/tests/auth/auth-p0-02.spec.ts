@@ -166,7 +166,7 @@ test('AUTH-095 completing sign-up from the link makes a verified account and sig
   expect(await response.headerValue('set-cookie')).toMatch(/^chumbaq_refresh=[^;]+;/);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(verifyBanner(page)).toHaveCount(0);
   const user = await userState(body.data.user.id);
   expect(user).toMatchObject({ name, email });

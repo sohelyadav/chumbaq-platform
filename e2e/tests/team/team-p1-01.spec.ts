@@ -3,6 +3,7 @@ import type { Browser, Page, Request, Response } from '@playwright/test';
 import { PASSWORD, createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDate } from '../../support/format';
 import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import { extractLink, waitForMail } from '../../support/mailbox';
 import {
@@ -28,7 +29,6 @@ import {
   chooseRole,
   invitationRecord,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRoleIn,
   memberRow,
@@ -372,7 +372,7 @@ test('TEAM-036 removed member\'s open tab loses the project', async ({ page }) =
 
   await page.reload();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText(project.name)).toHaveCount(0);
   expect((await projectsOf(member)).map((p) => p.id)).not.toContain(project.id);
 });
@@ -580,7 +580,7 @@ test('TEAM-057 pending invites list content and order', async ({ page }) => {
   await expect(card.getByRole('columnheader')).toHaveText(['Email', 'Role', 'Invited by', 'Expires', '']);
   const rows = card.locator('tbody tr');
   await expect(rows).toHaveCount(4);
-  const expires = (iso: string) => joinedLabel(new Date(iso));
+  const expires = (iso: string) => shownDate(new Date(iso));
   const byId = new Map(listed.map((i) => [i.id, i as unknown as { expiresAt: string }]));
   const expected = [
     [i1.email, 'Member', 'Omar Owner', expires(byId.get(i1.id)!.expiresAt)],
@@ -664,7 +664,7 @@ test('TEAM-064 resending an expired invite revives it, checked like a new seat',
   expect(response.status()).toBe(201);
   const created = (await response.json()).data;
   await page.getByRole('dialog', { name: `Invite link for ${invitee}` }).getByRole('button', { name: 'Done' }).click();
-  await expect(row.locator('td').nth(3)).toHaveText(joinedLabel(new Date(created.invitation.expiresAt)));
+  await expect(row.locator('td').nth(3)).toHaveText(shownDate(new Date(created.invitation.expiresAt)));
   await expect(row.getByText('Expired', { exact: true })).toHaveCount(0);
 });
 
@@ -829,7 +829,7 @@ test('TEAM-091 signed out, create an account instead', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click();
   // Today the sign-up path lands on the project list, not back on the invite.
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   expect(await page.evaluate((key) => window.sessionStorage.getItem(key), PENDING_INVITE_KEY)).toBe(invite.token);
 
   // A tab of its own has no kept token: the link has to be opened again there.

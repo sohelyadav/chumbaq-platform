@@ -253,7 +253,8 @@ test('SEG-009 table columns for each kind of audience', async ({ page, clientIp 
   await expect(a.nth(1)).toHaveText('1 event · all');
   await expect(a.nth(2)).toHaveText('Live');
   await expect(a.nth(3)).toHaveText('counted live');
-  await expect(a.nth(3).getByTitle('Counted on demand')).toBeVisible();
+  await a.nth(3).getByText('counted live').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Counted on demand');
   await expect(a.nth(4)).toHaveText('Active');
 
   const b = cells('SEG-009 b');
@@ -409,9 +410,10 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
 
   await page.goto(`/projects/${pid}/journeys`);
   await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
-  const gone = winBack.getByTitle('This segment may have been deleted');
-  await expect(gone).toHaveText('a segment that no longer exists');
+  const gone = winBack.getByText('a segment that no longer exists', { exact: true });
   await expect(gone).toHaveClass(/text-destructive/);
+  await gone.hover();
+  await expect(page.getByRole('tooltip')).toHaveText('This segment may have been deleted');
 });
 
 // ---- Audience editor: create

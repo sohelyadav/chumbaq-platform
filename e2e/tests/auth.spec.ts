@@ -32,7 +32,7 @@ test.describe('auth', () => {
     await page.getByRole('button', { name: 'Create account' }).click();
     await expect(page).toHaveURL(/\/projects$/);
     await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+    await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
 
     // Sign out from the account menu.
     await page.getByRole('button', { name: name }).click();

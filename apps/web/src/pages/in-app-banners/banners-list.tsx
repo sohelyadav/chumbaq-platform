@@ -1,12 +1,12 @@
 import { useState, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Image, Grid3X3, Play, Layers, GalleryHorizontal, Copy, ChevronDown, Pencil, Eye, MousePointer, TrendingUp, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -23,6 +23,15 @@ import {
 import { apiPost } from '@/lib/api';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { useConfirm } from '@/components/confirm';
+import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
 import { useQueryClient } from '@tanstack/react-query';
 
 const WIDGET_TYPES: Record<string, { layout: string; backendLayout: string; label: string; icon: typeof Image; description: string; itemLabel: string }> = {
@@ -116,12 +125,13 @@ export default function BannerCategoriesListPage() {
   const { projectId, type } = useParams<{ projectId: string; type: string }>();
   const navigate = useNavigate();
   const widgetType = WIDGET_TYPES[type || ''];
-  const { data: allCategories, isLoading } = useBannerCategories(projectId);
+  const { data: allCategories, isLoading, error, refetch } = useBannerCategories(projectId);
   const createCategory = useCreateBannerCategory(projectId!);
   const deleteCategory = useDeleteBannerCategory(projectId!);
   const [showCreate, setShowCreate] = useState(false);
   const [form, setForm] = useState<CreateForm>(defaultForm);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const confirm = useConfirm();
 
   if (!widgetType) {
     return <div className="p-8 text-center text-muted-foreground">Unknown widget type.</div>;
@@ -183,38 +193,34 @@ export default function BannerCategoriesListPage() {
     setExpandedId(expandedId === category.id ? null : category.id);
   };
 
-  const statusBadge = (status: string) => (
-    <Badge variant={status === 'active' ? 'default' : 'outline'} className={
-      status === 'draft' ? 'bg-yellow-100 text-yellow-800 border-yellow-300' :
-      status === 'paused' ? 'bg-gray-100 text-gray-600 border-gray-300' : ''
-    }>
-      {status === 'draft' ? 'Draft' : status === 'active' ? 'Active' : 'Paused'}
-    </Badge>
-  );
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">{widgetType.label}</h1>
-          <p className="text-muted-foreground mt-1">{widgetType.description}</p>
-        </div>
-        <Button onClick={() => navigate(`/projects/${projectId}/widgets/${type}/new`)}>
-          <Plus className="mr-2 h-4 w-4" /> New {widgetType.label.slice(0, -1)}
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title={widgetType.label}
+        description={widgetType.description}
+        actions={
+          <Button onClick={() => navigate(`/projects/${projectId}/widgets/${type}/new`)}>
+            <Plus /> New {widgetType.label.slice(0, -1)}
+          </Button>
+        }
+      />
 
-      {isLoading ? (
-        <Card>
-          <CardContent>
-            <div className="h-20 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
+      <TableCard>
+        {isLoading ? (
+          <TableLoading columns={7} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what={widgetType.label.toLowerCase()} />
+          </div>
+        ) : categories.length === 0 ? (
+          <EmptyState
+            icon={widgetType.icon}
+            title={`No ${widgetType.label.toLowerCase()} yet. Create one to get started.`}
+          />
+        ) : (
           <Table>
             <TableHeader>
-              <TableRow className="[&_th]:text-xs">
+              <TableRow>
                 <TableHead className="w-[280px]">{widgetType.label.slice(0, -1)}</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>{isSingleLayout ? 'Aspect Ratio' : 'Items'}</TableHead>
@@ -229,34 +235,32 @@ export default function BannerCategoriesListPage() {
                 <ExpandableBannerRow
                   key={category.id}
                   category={category}
+                  detailHref={`/projects/${projectId}/widgets/${type}/${category.id}`}
                   isExpanded={expandedId === category.id}
                   onToggle={() => handleRowClick(category)}
-                  onDelete={() => {
-                    if (confirm(`Delete this ${widgetType.itemLabel} and all its data?`)) {
-                      deleteCategory.mutate(category.id);
-                      if (expandedId === category.id) setExpandedId(null);
-                    }
+                  onDelete={async () => {
+                    const ok = await confirm({
+                      title: `Delete this ${widgetType.itemLabel} and all its data?`,
+                      description: 'This cannot be undone.',
+                      confirmLabel: 'Delete',
+                      destructive: true,
+                    });
+                    if (!ok) return;
+                    deleteCategory.mutate(category.id);
+                    if (expandedId === category.id) setExpandedId(null);
                   }}
                   onEdit={() => isSingleLayout
                     ? navigate(`/projects/${projectId}/widgets/${type}/${category.id}/edit`)
                     : navigate(`/projects/${projectId}/widgets/${type}/${category.id}`)
                   }
-                  statusBadge={statusBadge}
                   isSingleLayout={isSingleLayout}
                   itemLabel={widgetType.itemLabel}
                 />
               ))}
-              {categories.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                    No {widgetType.label.toLowerCase()} yet. Create one to get started.
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
-        </Card>
-      )}
+        )}
+      </TableCard>
 
       {/* Create Dialog */}
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
@@ -370,8 +374,7 @@ export default function BannerCategoriesListPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-
-    </div>
+    </Page>
   );
 }
 
@@ -390,7 +393,7 @@ function ExpandableBannerRow({
   onToggle,
   onDelete,
   onEdit,
-  statusBadge,
+  detailHref,
   isSingleLayout = true,
   itemLabel = 'banner',
 }: {
@@ -399,7 +402,7 @@ function ExpandableBannerRow({
   onToggle: () => void;
   onDelete: () => void;
   onEdit: () => void;
-  statusBadge: (status: string) => React.ReactNode;
+  detailHref: string;
   isSingleLayout?: boolean;
   itemLabel?: string;
 }) {
@@ -426,20 +429,16 @@ function ExpandableBannerRow({
 
   const totalImpressions = category.totalImpressions ?? summary?.totalImpressions ?? 0;
   const totalClicks = category.totalClicks ?? summary?.totalClicks ?? 0;
-  const ctr = summary?.ctr ? (summary.ctr * 100).toFixed(1) : '0';
+  const ctr = formatPercent(summary?.ctr ?? 0, 1);
 
-  const copyWidgetId = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const copyWidgetId = () => {
     navigator.clipboard.writeText(category.id);
     toast({ title: 'Widget ID copied' });
   };
 
   return (
     <>
-      <TableRow
-        className="cursor-pointer hover:bg-muted/50"
-        onClick={onToggle}
-      >
+      <TableRow>
         <TableCell>
           <div className="flex items-center gap-3">
             <div className="h-10 w-16 rounded bg-muted flex items-center justify-center overflow-hidden shrink-0">
@@ -450,14 +449,16 @@ function ExpandableBannerRow({
               )}
             </div>
             <div className="min-w-0">
-              <p className="font-medium truncate">{category.name}</p>
+              <Link to={detailHref} className="block truncate font-medium hover:underline">
+                {category.name}
+              </Link>
               {category.description && (
-                <p className="text-xs text-muted-foreground truncate max-w-[200px]">{category.description}</p>
+                <p className="max-w-[200px] truncate text-xs text-muted-foreground">{category.description}</p>
               )}
             </div>
           </div>
         </TableCell>
-        <TableCell>{statusBadge(category.status)}</TableCell>
+        <TableCell><StatusBadge kind="widget" status={category.status} /></TableCell>
         <TableCell className="text-sm text-muted-foreground">
           {isSingleLayout
             ? (category.aspectRatio || '—')
@@ -465,76 +466,52 @@ function ExpandableBannerRow({
           }
         </TableCell>
         <TableCell className="text-sm text-muted-foreground">
-          {new Date(category.updatedAt).toLocaleDateString()}
+          {formatDate(category.updatedAt)}
         </TableCell>
-        <TableCell className="text-right font-medium">{totalImpressions.toLocaleString()}</TableCell>
-        <TableCell className="text-right font-medium">{totalClicks.toLocaleString()}</TableCell>
+        <TableCell className="text-right tabular-nums">{formatNumber(totalImpressions)}</TableCell>
+        <TableCell className="text-right tabular-nums">{formatNumber(totalClicks)}</TableCell>
         <TableCell>
-          <ChevronDown className={cn('h-4 w-4 text-muted-foreground transition-transform', isExpanded && 'rotate-180')} />
+          <UiTooltip>
+            <TooltipTrigger asChild>
+              <button
+                type="button"
+                aria-label={isExpanded ? 'Hide details' : 'Show details'}
+                aria-expanded={isExpanded}
+                onClick={onToggle}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <ChevronDown className={cn('size-4 transition-transform', isExpanded && 'rotate-180')} />
+              </button>
+            </TooltipTrigger>
+            <TooltipContent>{isExpanded ? 'Hide details' : 'Show details'}</TooltipContent>
+          </UiTooltip>
         </TableCell>
       </TableRow>
 
       {isExpanded && (
         <TableRow>
           <TableCell colSpan={7} className="bg-muted/30 p-0">
-            <div className="p-6 space-y-6">
-              {/* Stat Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">Impressions</p>
-                    <p className="text-xl font-bold">{totalImpressions.toLocaleString()}</p>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <Eye className="h-4 w-4" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">Clicks</p>
-                    <p className="text-xl font-bold">{totalClicks.toLocaleString()}</p>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <MousePointer className="h-4 w-4" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">CTR</p>
-                    <p className="text-xl font-bold">{ctr}%</p>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <TrendingUp className="h-4 w-4" />
-                  </div>
-                </div>
-                <div className="flex items-center justify-between gap-3 rounded-lg border bg-background p-3">
-                  <div className="min-w-0">
-                    <p className="text-xs text-muted-foreground">Unique Visitors</p>
-                    <p className="text-xl font-bold">{(summary?.uniqueVisitors ?? 0).toLocaleString()}</p>
-                  </div>
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <Users className="h-4 w-4" />
-                  </div>
-                </div>
-              </div>
+            <div className="space-y-6 p-6">
+              <StatGrid>
+                <StatCard label="Impressions" value={formatNumber(totalImpressions)} icon={Eye} />
+                <StatCard label="Clicks" value={formatNumber(totalClicks)} icon={MousePointer} />
+                <StatCard label="CTR" value={ctr} icon={TrendingUp} />
+                <StatCard label="Unique Visitors" value={formatNumber(summary?.uniqueVisitors ?? 0)} icon={Users} />
+              </StatGrid>
 
               {/* Interval selector + Chart */}
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium">Performance</p>
-                  <div className="flex items-center gap-1">
-                    {RANGES.map((r, i) => (
-                      <Button
-                        key={r.label}
-                        variant={rangeIdx === i ? 'default' : 'ghost'}
-                        size="sm"
-                        className="h-7 px-2.5 text-xs"
-                        onClick={() => setRangeIdx(i)}
-                      >
-                        {r.label}
-                      </Button>
-                    ))}
-                  </div>
+                  <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
+                    <TabsList>
+                      {RANGES.map((r, i) => (
+                        <TabsTrigger key={r.label} value={String(i)}>
+                          {r.label}
+                        </TabsTrigger>
+                      ))}
+                    </TabsList>
+                  </Tabs>
                 </div>
                 <div className="h-52 rounded-lg border bg-background p-3">
                   {timeseries && timeseries.length > 0 ? (
@@ -543,10 +520,10 @@ function ExpandableBannerRow({
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                         <XAxis
                           dataKey="date"
-                          tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                          tickFormatter={(d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                          tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
+                          tickFormatter={(d) => formatDay(d)}
                         />
-                        <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
+                        <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
                         <Tooltip
                           contentStyle={{
                             backgroundColor: 'var(--card)',
@@ -554,14 +531,14 @@ function ExpandableBannerRow({
                             borderRadius: 8,
                             fontSize: 12,
                           }}
-                          labelFormatter={(d) => new Date(d).toLocaleDateString()}
+                          labelFormatter={(d) => formatDate(d)}
                         />
                         <Bar dataKey="impressions" fill="var(--chart-2)" fillOpacity={0.75} radius={[4, 4, 0, 0]} name="Impressions" />
                         <Bar dataKey="clicks" fill="var(--chart-3)" fillOpacity={1} radius={[4, 4, 0, 0]} name="Clicks" />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
+                    <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
                       No data available for this period
                     </div>
                   )}
@@ -570,18 +547,18 @@ function ExpandableBannerRow({
 
               {/* Footer */}
               <div className="flex items-center justify-between border-t pt-4">
-                <p className="text-xs text-muted-foreground italic">
+                <p className="text-xs text-muted-foreground">
                   Widget ID: {category.id}
                 </p>
                 <div className="flex items-center gap-2">
                   <Button variant="outline" size="sm" onClick={copyWidgetId}>
-                    <Copy className="h-4 w-4 mr-1" /> Copy ID
+                    <Copy /> Copy ID
                   </Button>
-                  <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); onEdit(); }}>
-                    <Pencil className="h-4 w-4 mr-1" /> Edit
+                  <Button variant="outline" size="sm" onClick={onEdit}>
+                    <Pencil /> Edit
                   </Button>
-                  <Button variant="destructive" size="sm" onClick={(e) => { e.stopPropagation(); onDelete(); }}>
-                    <Trash2 className="h-4 w-4 mr-1" /> Delete
+                  <Button variant="destructive" size="sm" onClick={onDelete}>
+                    <Trash2 /> Delete
                   </Button>
                 </div>
               </div>

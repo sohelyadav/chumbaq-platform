@@ -5,6 +5,7 @@ import { seedFcmConfig } from '../../support/channels';
 import { confirmWithPassword } from '../../support/factors';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { answerStub, stubCalls } from '../../support/provider-stub';
+import { confirmDialog, pickRowAction } from '../../support/row-menu';
 import { campaignRecipients } from '../../support/seed';
 import {
   HIDDEN,
@@ -1117,11 +1118,13 @@ test('INTEG-106 view-as cannot import, sync or delete cohorts', async ({ page, b
   const row = page.getByRole('row').filter({ hasText: 'Loyal buyers' });
   await expect(row).toBeVisible();
 
-  await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}/sync`, 'POST', () => row.getByRole('button').nth(0).click());
+  await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}/sync`, 'POST', () => pickRowAction(row, 'Sync'));
   await expect(toast(page, 'Error').filter({ hasText: 'Failed to sync cohort' })).toBeVisible();
 
-  page.once('dialog', (d) => d.accept());
-  await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}`, 'DELETE', () => row.getByRole('button').nth(2).click());
+  await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}`, 'DELETE', async () => {
+    await pickRowAction(row, 'Delete');
+    await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
+  });
   await expect(toast(page, 'Error').filter({ hasText: 'Failed to delete cohort' })).toBeVisible();
 
   await page.getByRole('combobox').click();

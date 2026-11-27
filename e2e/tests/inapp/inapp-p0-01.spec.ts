@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { confirmDialog } from '../../support/row-menu';
 import { expect, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
@@ -122,16 +123,13 @@ test('INAPP-025 delete a draft from the list', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
-  const prompts: string[] = [];
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.accept();
-  });
   const deleted = page.waitForResponse((r) => r.url().endsWith(`/in-app-messages/${message.id}`) && r.request().method() === 'DELETE');
   await rowMenuItem(page, 'Old promo', 'Delete');
+  const prompt = confirmDialog(page, 'Are you sure you want to delete this campaign?');
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: 'Delete campaign' }).click();
   const response = await deleted;
 
-  expect(prompts).toEqual(['Are you sure you want to delete this campaign?']);
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual({ deleted: true });
   await expect(toastTitled(page, 'Campaign deleted')).toBeVisible();

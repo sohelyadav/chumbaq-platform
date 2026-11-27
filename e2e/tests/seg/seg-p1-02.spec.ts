@@ -715,9 +715,9 @@ test('SEG-102 a failed journeys list shows an error card after one retry', async
   await signIn(page, p.owner);
   await openJourneys(page, pid);
 
-  await expect(page.getByText('Could not load journeys. Try refreshing the page.', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Could not load journeys.', { exact: true })).toBeVisible({ timeout: 15_000 });
   expect(attempts).toBe(2);
-  await expect(page.locator('div.border-destructive\\/40').filter({ hasText: 'Could not load journeys.' })).toHaveCount(1);
+  await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load journeys.' })).toHaveCount(1);
   await expect(page.getByText('No journeys yet', { exact: true })).toHaveCount(0);
   await expect(page.getByText('SEG-102 hidden')).toHaveCount(0);
 });

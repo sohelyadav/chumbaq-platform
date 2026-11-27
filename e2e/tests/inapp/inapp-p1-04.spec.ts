@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'crypto';
 import type { Browser, Page } from '@playwright/test';
+import { confirmDialog } from '../../support/row-menu';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { newClientIp } from '../../support/api';
 import {
@@ -39,6 +40,7 @@ import {
   widgetItemCard,
   widgetItemRow,
   widgetItemRows,
+  toggleWidgetRow,
   widgetListRow,
   widgetRow,
   widgetRows,
@@ -173,7 +175,7 @@ test('INAPP-203 a new banner is a draft that serve refuses', async ({ page }) =>
   await page.goto(`/projects/${p.project.id}/widgets/banners`);
   const row = widgetListRow(page, 'Draft banner');
   await expect(row.getByText('Draft', { exact: true })).toBeVisible();
-  await row.click();
+  await toggleWidgetRow(row);
   await expect(page.getByText(`Widget ID: ${widget.id}`)).toBeVisible();
   await expect(page.getByRole('combobox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^(Activate|Active)$/ })).toHaveCount(0);
@@ -1380,10 +1382,10 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
     expect((await widgetItemRows(id)).map((r) => r.title), label).toEqual([`${label} two`, `${label} one`]);
 
     await page.goto(`/projects/${p.project.id}/widgets/carousels`);
-    await widgetListRow(page, name).click();
-    page.once('dialog', (dialog) => void dialog.accept());
+    await toggleWidgetRow(widgetListRow(page, name));
     const deleted = apiResponse(page, 'DELETE', `/api/banner-categories/${id}`);
     await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await confirmDialog(page).getByRole('button', { name: 'Delete', exact: true }).click();
     expect((await deleted).status(), label).toBe(200);
     await expect(widgetListRow(page, name)).toHaveCount(0);
     expect(await widgetRow(id), label).toBeUndefined();

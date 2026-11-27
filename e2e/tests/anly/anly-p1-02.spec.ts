@@ -317,26 +317,22 @@ test('ANLY-099 expand and collapse event properties', async ({ page }) => {
   await expect(rowB.locator('td').first().locator('svg')).toHaveCount(0);
   await expect(log.locator('pre')).toHaveCount(0);
 
-  await rowA.click();
+  await rowA.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveText(JSON.stringify(props, null, 2));
   await expect(log.locator('tbody tr')).toHaveCount(3);
   await expect(log.locator('pre').locator('xpath=ancestor::td[1]')).toHaveAttribute('colspan', '5');
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-down')).toHaveCount(1);
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-right')).toHaveCount(0);
 
-  // One row open at a time; B has nothing to open.
-  await rowB.click();
+  // A toggles closed and open again; B has nothing to open, so it has no button.
+  await rowA.getByRole('button', { name: 'Hide properties' }).click();
   await expect(log.locator('pre')).toHaveCount(0);
   await expect(log.locator('tbody tr')).toHaveCount(2);
   await expect(rowA.locator('td').first().locator('svg.lucide-chevron-right')).toHaveCount(1);
-  await rowB.click();
-  await expect(log.locator('pre')).toHaveCount(0);
-  await expect(log.locator('tbody tr')).toHaveCount(2);
-
-  // A toggles open and closed.
-  await rowA.click();
+  await expect(rowB.getByRole('button')).toHaveCount(0);
+  await rowA.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveCount(1);
-  await rowA.click();
+  await rowA.getByRole('button', { name: 'Hide properties' }).click();
   await expect(log.locator('pre')).toHaveCount(0);
 });
 
@@ -437,14 +433,14 @@ test('ANLY-106 event explorer range buttons', async ({ page }) => {
   expect(await topEvents(page)).toHaveLength(2);
 
   const weekVolume = page.waitForRequest((request) => new URL(request.url()).pathname === `${base}/volume` && queryOf(request.url()).granularity === 'day' && request.url() !== volume[0]);
-  await page.getByRole('button', { name: '7d', exact: true }).click();
+  await page.getByRole('tab', { name: '7d', exact: true }).click();
   await weekVolume;
   await expect(log.locator('tbody tr')).toHaveCount(1);
   expect(await logEventNames(page)).toEqual(['two_days']);
   await expect.poll(() => topEvents(page)).toEqual([['two_days', '1']]);
 
   const quarterVolume = page.waitForRequest((request) => new URL(request.url()).pathname === `${base}/volume` && queryOf(request.url()).granularity === 'week');
-  await page.getByRole('button', { name: '90d', exact: true }).click();
+  await page.getByRole('tab', { name: '90d', exact: true }).click();
   await quarterVolume;
   await expect(log.locator('tbody tr')).toHaveCount(3);
   expect(await logEventNames(page)).toEqual(['two_days', 'twenty_days', 'sixty_days']);

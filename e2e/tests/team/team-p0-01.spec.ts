@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto';
 import type { Browser, Page, Response } from '@playwright/test';
 import { createProject } from '../../support/api';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDate } from '../../support/format';
 import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   ADMIN_PERMISSIONS,
@@ -17,7 +18,6 @@ import {
   cardTitled,
   chooseRole,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRow,
   membersOf,
@@ -132,7 +132,7 @@ test('TEAM-001 owner opens the Members page', async ({ page }) => {
     await expect(row.getByRole('combobox')).toHaveText(role);
     await expect(row.getByRole('button', { name: `Remove ${person.name}` })).toBeVisible();
   }
-  const today = joinedLabel(new Date());
+  const today = shownDate(new Date());
   for (let index = 0; index < 4; index++) await expect(rows.nth(index).locator('td').nth(2)).toHaveText(today);
 
   await expect(cardTitled(page, 'Pending invites').getByText('No pending invites.')).toBeVisible();
@@ -248,7 +248,7 @@ test('TEAM-005 member view of the Members page is read-only', async ({ page }) =
 
   await signIn(page, member);
   await openMembers(page, project.id);
-  const today = joinedLabel(new Date());
+  const today = shownDate(new Date());
   for (const [person, role] of [
     [owner, 'Owner'],
     [admin, 'Admin'],
@@ -768,13 +768,13 @@ test('TEAM-038 member leaves a project', async ({ page, browser, baseURL }) => {
 
   await expect(toastTitled(page, 'You left the project')).toBeVisible();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByRole('dialog', { name: 'Confirm it is you' })).toHaveCount(0);
 
   // The settings page was replaced in history: Back does not return to it.
   await page.goBack();
   await expect(page).not.toHaveURL(/\/settings/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText('Team project')).toHaveCount(0);
   await expect(page).not.toHaveURL(/\/settings/);
 

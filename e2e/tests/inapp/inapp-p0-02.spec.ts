@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Page, Response } from '@playwright/test';
 import { expect, signIn, test } from '../../support/fixtures';
+import { confirmDialog } from '../../support/row-menu';
 import {
   activityRows,
   ANDROID_CHROME_UA,
@@ -53,6 +54,7 @@ import {
   widgetItemCard,
   widgetItemRow,
   widgetItemRows,
+  toggleWidgetRow,
   widgetListRow,
   widgetRow,
   widgetRows,
@@ -117,18 +119,15 @@ test('INAPP-195 delete a widget from the list', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
   const row = widgetListRow(page, 'Home hero');
   await expect(row.getByText('2 slides', { exact: true })).toBeVisible();
-  await row.click();
+  await toggleWidgetRow(row);
 
-  const prompts: string[] = [];
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.accept();
-  });
   const deleted = waitFor(page, 'DELETE', `/api/banner-categories/${widget.id}`);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const dialog = confirmDialog(page, 'Delete this slide and all its data?');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   const response = await deleted;
 
-  expect(prompts).toEqual(['Delete this slide and all its data?']);
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual({ message: 'Banner category deleted successfully' });
   await expect(row).toHaveCount(0);
@@ -551,8 +550,8 @@ test('INAPP-283 member can create, activate, trigger and delete messages', async
   await expect(toastWithTitle(page, 'Campaign paused')).toBeVisible();
   await expect(campaignRow(page, 'Member promo').getByText('Paused', { exact: true })).toBeVisible();
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await rowMenuItem(page, 'Member promo', 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete campaign' }).click();
   await expect(toastWithTitle(page, 'Campaign deleted')).toBeVisible();
   await expect(campaignRow(page, 'Member promo')).toHaveCount(0);
   expect(await messageRows(p.project.id)).toEqual([]);
@@ -681,9 +680,9 @@ test('INAPP-290 view-as cannot change messages', async ({ page, browser, baseURL
   await refused(await answered, 'Failed to duplicate');
 
   await clearToasts(page);
-  page.once('dialog', (dialog) => void dialog.accept());
   answered = waitFor(page, 'DELETE', `/in-app-messages/${draft.id}`);
   await rowMenuItem(page, 'VA draft', 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete campaign' }).click();
   await refused(await answered, 'Request failed with status code 403');
 
   await clearToasts(page);
@@ -794,11 +793,12 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
 
   // The list: delete the category.
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
-  await widgetListRow(page, 'VA carousel').click();
+  await toggleWidgetRow(widgetListRow(page, 'VA carousel'));
   answered = waitFor(page, 'DELETE', `/api/banner-categories/${widget.id}`);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await confirmDialog(page).getByRole('button', { name: 'Delete', exact: true }).click();
   await refused(await answered, null);
-  expect(dialogs).toEqual(['Delete this item? This cannot be undone.', 'Delete this slide and all its data?']);
+  expect(dialogs).toEqual(['Delete this item? This cannot be undone.']);
 
   expect(await widgetSnapshot(p.project.id)).toEqual(before);
   expect(await widgetRows(p.project.id)).toHaveLength(1);
@@ -879,7 +879,7 @@ test('INAPP-294 widget names, headings, UTM values and URLs render as text', asy
   const nameText = page.getByText(name, { exact: true });
   await expect(nameText).toBeVisible();
   await nameText.hover();
-  await widgetListRow(page, name).click();
+  await toggleWidgetRow(widgetListRow(page, name));
   await expect(page.getByText(`Widget ID: ${widget.id}`)).toBeVisible();
   await noMarkup();
 

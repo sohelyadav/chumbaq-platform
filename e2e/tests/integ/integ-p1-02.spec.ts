@@ -3,7 +3,9 @@ import type { Page, Response } from '@playwright/test';
 import { api, newClientIp } from '../../support/api';
 import { seedFcmConfig } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
+import { shownDateTime } from '../../support/format';
 import { mailsTo } from '../../support/mailbox';
+import { confirmDialog, pickRowAction, rowActions, rowMenuEntry } from '../../support/row-menu';
 import { campaignRecipients } from '../../support/seed';
 import { stubCalls } from '../../support/provider-stub';
 import {
@@ -253,30 +255,32 @@ test('INTEG-099 the imported cohorts table', async ({ page }) => {
     '1,500',
     '1,200',
     '300',
-    await localDateTime(page, synced.lastSyncedAt),
+    shownDateTime(new Date(synced.lastSyncedAt)),
     '',
   ]);
-  const badges: Array<[string, string, RegExp]> = [
-    ['Synced one', 'Synced', /bg-green-500/],
-    ['In progress', 'Syncing', /bg-yellow-500/],
-    ['Broken', 'Error', /bg-red-500/],
-    ['Fresh', 'Pending', /bg-gray-400/],
+  const badges: Array<[string, string, string]> = [
+    ['Synced one', 'Synced', 'success'],
+    ['In progress', 'Syncing', 'info'],
+    ['Broken', 'Failed', 'destructive'],
+    ['Fresh', 'Pending', 'secondary'],
   ];
-  for (const [name, label, colour] of badges) {
+  for (const [name, label, variant] of badges) {
     const badge = cohortRow(page, name).locator('[data-slot="badge"]');
     await expect(badge).toHaveText(label);
-    await expect(badge).toHaveClass(colour);
+    await expect(badge).toHaveAttribute('data-variant', variant);
   }
   for (const name of ['In progress', 'Broken', 'Fresh']) {
     await expect(cohortRow(page, name).locator('td').nth(5)).toHaveText('—');
   }
   for (const name of ['Synced one', 'Broken', 'Fresh', 'In progress']) {
-    const buttons = cohortRow(page, name).getByRole('button');
-    await expect(buttons).toHaveCount(3);
-    if (name === 'In progress') await expect(buttons.nth(0)).toBeDisabled();
-    else await expect(buttons.nth(0)).toBeEnabled();
-    await expect(buttons.nth(1)).toBeEnabled();
-    await expect(buttons.nth(2)).toBeEnabled();
+    const row = cohortRow(page, name);
+    await expect(row.getByRole('button')).toHaveCount(1);
+    const sync = await rowMenuEntry(row, 'Sync');
+    if (name === 'In progress') await expect(sync).toHaveAttribute('aria-disabled', 'true');
+    else await expect(sync).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('menuitem', { name: 'View', exact: true })).toBeEnabled();
+    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeEnabled();
+    await page.keyboard.press('Escape');
   }
   expect(await page.content()).not.toContain(errorText);
 });
@@ -296,14 +300,18 @@ test('INTEG-100 cohort names are shown as text', async ({ page }) => {
   await expect(row.locator('td').first()).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 
-  await row.getByRole('button').nth(1).click();
+  await pickRowAction(row, 'View');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 
   await openCohorts(page, p.project.id);
-  await cohortRow(page, name).getByRole('button').nth(2).click();
-  await expect.poll(() => dialogs).toEqual([`confirm: Delete cohort "${name}"?`]);
+  await pickRowAction(cohortRow(page, name), 'Delete');
+  const confirm = confirmDialog(page, `Delete cohort "${name}"?`);
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  expect(dialogs).toEqual([]);
   await expect(cohortRow(page, name)).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect((await cohortSnapshot(cohort.id)).cohort).toBeDefined();
@@ -343,7 +351,7 @@ test('INTEG-101 sync a cohort from the list', async ({ page }) => {
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   const started = page.waitForResponse((r) => isApi(r, 'POST', `/mixpanel/cohorts/${cohort.id}/sync`));
-  await cohortRow(page, 'Weekly buyers').getByRole('button').nth(0).click();
+  await pickRowAction(cohortRow(page, 'Weekly buyers'), 'Sync');
   const startedResponse = await started;
   expect(startedResponse.status()).toBe(201);
   expect((await startedResponse.json()).data.status).toBe('syncing');
@@ -366,7 +374,7 @@ test('INTEG-101 sync a cohort from the list', async ({ page }) => {
   // 2. Mixpanel refuses the credentials: an error toast, and the cohort as it was.
   await refuseMixpanelCredentials(mixpanelProjectId);
   const refused = page.waitForResponse((r) => isApi(r, 'POST', `/mixpanel/cohorts/${cohort.id}/sync`));
-  await cohortRow(page, 'Weekly buyers').getByRole('button').nth(0).click();
+  await pickRowAction(cohortRow(page, 'Weekly buyers'), 'Sync');
   expect((await refused).status()).toBe(500);
   await expect(toast(page, 'Error').filter({ hasText: 'Failed to sync cohort' })).toBeVisible();
   await expect(cohortRow(page, 'Weekly buyers').locator('td').nth(1)).toHaveText('Synced');
@@ -391,20 +399,16 @@ test('INTEG-103 delete a cohort', async ({ page }) => {
     if (r.method() === 'DELETE' && r.url().includes('/mixpanel/cohorts/')) deletes.push(r.url());
   });
 
-  let message = '';
-  page.once('dialog', async (d) => {
-    message = d.message();
-    await d.dismiss();
-  });
-  await row.getByRole('button').nth(2).click();
-  await expect.poll(() => message).toBe('Delete cohort "Lapsed"?');
+  await pickRowAction(row, 'Delete');
+  await expect(confirmDialog(page, 'Delete cohort "Lapsed"?')).toBeVisible();
+  await confirmDialog(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(row).toBeVisible();
   expect(deletes).toHaveLength(0);
   expect((await cohortSnapshot(cohort.id)).members).toHaveLength(3);
 
-  page.once('dialog', (d) => d.accept());
   const deleted = page.waitForResponse((r) => isApi(r, 'DELETE', `/mixpanel/cohorts/${cohort.id}`));
-  await row.getByRole('button').nth(2).click();
+  await pickRowAction(row, 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   const response = await deleted;
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ data: { message: 'Cohort deleted successfully' } });
@@ -454,8 +458,8 @@ test('INTEG-104 delete: edge cases', async ({ page }) => {
         : route.fallback(),
   );
   await openCohorts(page, p.project.id);
-  page.once('dialog', (d) => d.accept());
-  await cohortRow(page, 'Server says no').getByRole('button').nth(2).click();
+  await pickRowAction(cohortRow(page, 'Server says no'), 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   await expect(toast(page, 'Error').filter({ hasText: 'Failed to delete cohort' })).toBeVisible();
   await expect(cohortRow(page, 'Server says no')).toBeVisible();
   expect((await cohortSnapshot(kept.id)).cohort).toBeDefined();
@@ -479,11 +483,15 @@ test('INTEG-105 a member can import, sync and delete cohorts', async ({ page }) 
   await expect(cardTitled(page, 'Import Cohort').getByRole('combobox')).toBeVisible();
   await expect(cardTitled(page, 'Import Cohort').getByRole('button', { name: 'Import', exact: true })).toBeVisible();
   const row = cohortRow(page, 'Member managed');
-  await expect(row.getByRole('button')).toHaveCount(3);
-  for (const i of [0, 1, 2]) await expect(row.getByRole('button').nth(i)).toBeEnabled();
+  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(rowActions(row)).toBeEnabled();
+  for (const item of ['Sync', 'View', 'Delete']) {
+    await expect(await rowMenuEntry(row, item)).not.toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
+  }
 
-  page.once('dialog', (d) => d.accept());
-  await row.getByRole('button').nth(2).click();
+  await pickRowAction(row, 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   await expect(toast(page, 'Cohort deleted')).toBeVisible();
   await expect(row).toHaveCount(0);
   const [entry] = await activityRows(p.project.id, 'content.deleted');
@@ -532,7 +540,7 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
       await route.fallback();
     },
   );
-  await cohortRow(page, 'Buyers').getByRole('button').nth(1).click();
+  await pickRowAction(cohortRow(page, 'Buyers'), 'View');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}$`));
   await expect(page.locator('main .animate-pulse, .animate-pulse').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Buyers', exact: true })).toBeVisible();

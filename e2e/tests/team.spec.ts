@@ -80,6 +80,6 @@ test('owner invites a member, who accepts, sees no owner-only pages, and is remo
 
   // Teammate: the project is no longer theirs.
   await matePage.goto('/projects');
-  await expect(matePage.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(matePage.getByText('No projects yet', { exact: true })).toBeVisible();
   await mateContext.close();
 });

@@ -1,5 +1,6 @@
 import { randomBytes } from 'crypto';
 import { format, subDays } from 'date-fns';
+import { shownDate } from '../../support/format';
 import type { Page } from '@playwright/test';
 import { api, createAccount, createProject } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
@@ -29,6 +30,7 @@ import {
   seedPushToken,
   seedTouchpoint,
   sql,
+  statLabels,
   statValue,
   trackEvent,
   userHash,
@@ -117,7 +119,7 @@ test('PPL-001 People list loads with heading, stats and table', async ({ page, c
 
   await expect(page.getByRole('heading', { name: 'Users', exact: true, level: 1 })).toBeVisible();
   await expect(page.getByText('Users identified in your project via the SDK.')).toBeVisible();
-  await expect(page.locator('[data-slot="card-title"]')).toHaveText(STAT_TITLES);
+  await expect(statLabels(page)).toHaveText(STAT_TITLES);
   await expect(page.getByRole('columnheader')).toHaveText(['User', 'Platform', 'Location', 'Status', 'Sessions', 'Events', 'Revenue', 'Source', 'Last Seen']);
   await expect(page.getByRole('row')).toHaveCount(21);
   // Newest first: the first 20 of the 22, in last-seen order.
@@ -168,7 +170,7 @@ test('PPL-003 Stat values match the device rows of the project', async ({ page, 
   await expect(statValue(page, 'Identified')).toHaveText('3');
   await expect(statValue(page, 'Push-Enabled')).toHaveText('1');
   await expect(statValue(page, 'With Revenue')).toHaveText('2');
-  await expect(statValue(page, 'Total Revenue')).toHaveText('$1,249.5');
+  await expect(statValue(page, 'Total Revenue')).toHaveText('$1,249.50');
 });
 
 test('PPL-006 Empty project shows the empty state', async ({ page, clientIp }) => {
@@ -177,7 +179,7 @@ test('PPL-006 Empty project shows the empty state', async ({ page, clientIp }) =
   await signIn(page, p.owner);
   await openList(page, p);
   for (const title of STAT_TITLES.slice(0, 5)) await expect(statValue(page, title)).toHaveText('0');
-  await expect(statValue(page, 'Total Revenue')).toHaveText('$0');
+  await expect(statValue(page, 'Total Revenue')).toHaveText('$0.00');
   await expect(page.getByText(EMPTY_LIST)).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByText(/^Showing /)).toHaveCount(0);
@@ -199,14 +201,14 @@ test('PPL-008 Row rendering: name, email, platform, location, status, numbers, s
   const anon = await identify(p, clientIp, { deviceFingerprint: anonFp });
   await sql(`UPDATE device_identities SET country = NULL, city = NULL WHERE id = $1`, [anon.id]);
   await ageDevice(anon.id, '40 days');
-  const today = format(new Date(), 'MMM d, yyyy');
+  const today = shownDate(new Date());
 
   await signIn(page, p.owner);
   await openList(page, p);
   const cells = (row: ReturnType<typeof bodyRows>) => row.locator('[data-slot="table-cell"]');
 
   const ashaIos = bodyRows(page).filter({ hasText: 'Asha Rao' }).filter({ hasText: 'ios' });
-  await expect(cells(ashaIos)).toHaveText(['AAsha Raoasha@example.com', 'iosiOS', 'IndiaMumbai', 'active', '1', '2', '-', 'newsletter', today]);
+  await expect(cells(ashaIos)).toHaveText(['AAsha Raoasha@example.com', 'iOSiOS', 'IndiaMumbai', 'Active', '1', '2', '-', 'Newsletter', today]);
   await expect(cells(ashaIos).nth(3).locator('svg.lucide-bell')).toHaveCount(1);
   // The other device of the same person shares the distinct id, so the same events.
   const ashaWeb = bodyRows(page).filter({ hasText: 'Asha Rao' }).filter({ hasText: 'web' });
@@ -215,15 +217,15 @@ test('PPL-008 Row rendering: name, email, platform, location, status, numbers, s
   await expect(cells(ashaWeb).nth(7)).toHaveText('organic');
 
   const ravi = bodyRows(page).filter({ hasText: 'Ravi Kumar' });
-  await expect(cells(ravi)).toHaveText(['RRavi Kumar+919800000002', 'android', 'IndiaMumbai', 'active', '1', '0', '$49.50', 'organic', today]);
-  await expect(cells(ravi).nth(6).locator('span.text-green-600')).toHaveText('$49.50');
+  await expect(cells(ravi)).toHaveText(['RRavi Kumar+919800000002', 'Android', 'IndiaMumbai', 'Active', '1', '0', '$49.50', 'organic', today]);
+  await expect(cells(ravi).nth(6).locator('span.font-medium')).toHaveText('$49.50');
 
   const mira = bodyRows(page).filter({ hasText: 'Mira Shah' });
   await expect(cells(mira).first()).toHaveText(`MMira Shah${miraDistinct.slice(0, 16)}...`);
 
   // The fingerprint is both name and distinct id, so no second line; no location.
   const anonRow = bodyRows(page).filter({ hasText: anonFp });
-  await expect(cells(anonRow)).toHaveText([`F${anonFp}`, 'web', '-', 'inactive', '1', '0', '-', 'organic', format(subDays(new Date(), 40), 'MMM d, yyyy')]);
+  await expect(cells(anonRow)).toHaveText([`F${anonFp}`, 'Web', '-', 'Inactive', '1', '0', '-', 'organic', shownDate(subDays(new Date(), 40))]);
 });
 
 test('PPL-011 Search by name, email, phone, external id, distinct id and fingerprint', async ({ page, clientIp }) => {

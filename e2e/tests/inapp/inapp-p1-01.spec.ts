@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
@@ -114,10 +115,9 @@ test('INAPP-002 empty list shows the empty state and its button', async ({ page 
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
 
-  const bodyRows = page.locator('tbody tr');
-  await expect(bodyRows).toHaveCount(1);
-  await expect(bodyRows.first().getByText('No campaigns yet', { exact: true })).toBeVisible();
-  await bodyRows.first().getByRole('button', { name: 'Create your first campaign' }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(0);
+  await expect(page.getByText('No campaigns yet', { exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Create your first campaign' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/new$`));
   await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
@@ -142,7 +142,7 @@ test('INAPP-004 rows show name, title, type, trigger, status, counters and CTR',
   const cells = campaignRow(page, 'Welcome modal').getByRole('cell');
   await expect(cells.nth(0).getByText('Welcome modal', { exact: true })).toBeVisible();
   await expect(cells.nth(0).getByText('Welcome', { exact: true })).toBeVisible();
-  await expect(cells.nth(1)).toHaveText('💬 Modal');
+  await expect(cells.nth(1)).toHaveText('Modal');
   await expect(cells.nth(2)).toHaveText('App Open');
   await expect(cells.nth(3)).toHaveText('Active');
   await expect(cells.nth(4)).toHaveText('4');
@@ -166,7 +166,7 @@ test('INAPP-008 stat cards sum the loaded rows', async ({ page }) => {
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
   await expect(campaignRow(page, 'Stats C')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveClass(FILLED);
+  await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('data-state', 'active');
   await expect(statValue(page, 'Total Campaigns')).toHaveText('3');
   await expect(statValue(page, 'Active')).toHaveText('2');
   await expect(statValue(page, 'Total Impressions')).toHaveText('15');
@@ -191,21 +191,21 @@ test('INAPP-009 status filter buttons query the API', async ({ page }) => {
   for (const status of ['active', 'draft', 'paused', 'scheduled', 'completed'] as const) {
     const label = STATUS_LABEL[status];
     const requested = page.waitForRequest((r) => r.method() === 'GET' && new URL(r.url()).searchParams.get('status') === status);
-    await page.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('tab', { name: label, exact: true }).click();
     await requested;
     await expect(campaignRow(page, `S-${status}`), status).toBeVisible();
     await expect(page.locator('tbody tr'), status).toHaveCount(1);
     await expect(campaignRow(page, `S-${status}`).getByText(label, { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: label, exact: true })).toHaveClass(FILLED);
-    await expect(page.getByRole('button', { name: 'All', exact: true })).not.toHaveClass(FILLED);
+    await expect(page.getByRole('tab', { name: label, exact: true })).toHaveAttribute('data-state', 'active');
+    await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('data-state', 'inactive');
   }
 
-  await page.getByRole('button', { name: 'All', exact: true }).click();
+  await page.getByRole('tab', { name: 'All', exact: true }).click();
   await expect(page.locator('tbody tr')).toHaveCount(6);
-  await expect(page.getByRole('button', { name: 'All', exact: true })).toHaveClass(FILLED);
+  await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('data-state', 'active');
   // Every request the filters sent carried exactly the status clicked, and All none.
   expect(listRequests.every((q) => q === '' || /^\?status=(active|draft|paused|scheduled|completed)$/.test(q))).toBe(true);
-  await expect(page.getByRole('button', { name: 'Archived', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'Archived', exact: true })).toHaveCount(0);
 });
 
 test('INAPP-011 search filters by name, case-insensitively, in the browser', async ({ page }) => {
@@ -227,7 +227,7 @@ test('INAPP-011 search filters by name, case-insensitively, in the browser', asy
   expect(requests).toEqual([]);
 
   // Positive control: a filter click is a list request the same recorder sees.
-  await page.getByRole('button', { name: 'Draft', exact: true }).click();
+  await page.getByRole('tab', { name: 'Draft', exact: true }).click();
   await expect.poll(() => requests.length).toBe(1);
 });
 
@@ -349,20 +349,18 @@ test('INAPP-026 cancelling the delete prompt keeps the campaign', async ({ page 
   await openInAppList(page, p.project.id);
 
   const deletes = recordRequests(page, 'DELETE', `/in-app-messages/${message.id}`);
-  const prompts: string[] = [];
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.dismiss();
-  });
   await rowMenuItem(page, 'Keep me', 'Delete');
-  await expect.poll(() => prompts).toEqual(['Are you sure you want to delete this campaign?']);
+  const prompt = confirmDialog(page, 'Are you sure you want to delete this campaign?');
+  await expect(prompt).toBeVisible();
   await expect(page.getByRole('menu')).toHaveCount(0);
+  await prompt.getByRole('button', { name: 'Cancel' }).click();
+  await expect(prompt).toHaveCount(0);
 
   // A request the page sends after the prompt is answered: any DELETE the prompt had let
   // through would have been sent, and recorded, before it.
   const listed = recordRequests(page, 'GET', MESSAGES(p.project.id));
   const filtered = page.waitForResponse((r) => new URL(r.url()).searchParams.get('status') === 'draft');
-  await page.getByRole('button', { name: 'Draft', exact: true }).click();
+  await page.getByRole('tab', { name: 'Draft', exact: true }).click();
   expect((await filtered).status()).toBe(200);
   expect(listed).toHaveLength(1);
 
@@ -378,9 +376,9 @@ test('INAPP-027 deleting an active campaign is refused', async ({ page }) => {
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
 
-  page.once('dialog', (dialog) => dialog.accept());
   const deleted = page.waitForResponse((r) => r.url().endsWith(`/in-app-messages/${message.id}`) && r.request().method() === 'DELETE');
   await rowMenuItem(page, 'Live one', 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete campaign' }).click();
   const response = await deleted;
   expect(response.status()).toBe(400);
   expect((await response.json()).message).toBe('Cannot delete an active message. Pause it first.');

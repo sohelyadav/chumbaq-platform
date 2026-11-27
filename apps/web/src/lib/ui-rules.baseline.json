@@ -70,12 +70,6 @@
     "raw-h1": 3,
     "no-error-state": 1
   },
-  "pages/events/event-explorer.tsx": {
-    "hand-skeleton": 2,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/in-app-banners/banner-detail.tsx": {
     "palette": 17,
     "tiny-text": 3,
@@ -89,14 +83,6 @@
   "pages/in-app-banners/banner-editor.tsx": {
     "palette": 1,
     "tiny-text": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/in-app-banners/banners-list.tsx": {
-    "palette": 2,
-    "browser-confirm": 1,
-    "hand-skeleton": 1,
-    "raw-date": 8,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -122,15 +108,6 @@
     "uppercase": 5,
     "emoji": 8,
     "raw-control": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/in-app-messages/campaign-list.tsx": {
-    "palette": 9,
-    "browser-confirm": 1,
-    "hand-skeleton": 1,
-    "raw-date": 4,
-    "emoji": 5,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -173,15 +150,6 @@
     "raw-h1": 2,
     "no-error-state": 1
   },
-  "pages/mixpanel/mixpanel-cohorts-list.tsx": {
-    "palette": 4,
-    "browser-confirm": 1,
-    "hand-skeleton": 1,
-    "raw-date": 5,
-    "raw-table": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/mixpanel/mixpanel-configure.tsx": {
     "palette": 1,
     "raw-date": 1,
@@ -200,19 +168,6 @@
   },
   "pages/projects/journey-editor.tsx": {
     "raw-h1": 1
-  },
-  "pages/projects/journeys-list.tsx": {
-    "palette": 1,
-    "hand-skeleton": 2,
-    "title-tooltip": 1,
-    "raw-h1": 1
-  },
-  "pages/projects/project-activity.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 1,
-    "raw-control": 2,
-    "raw-h1": 2,
-    "no-error-state": 1
   },
   "pages/projects/project-analytics.tsx": {
     "hand-skeleton": 5,
@@ -238,21 +193,10 @@
     "raw-h1": 1,
     "no-error-state": 1
   },
-  "pages/projects/project-members.tsx": {
-    "hand-skeleton": 1,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/projects/project-push-notifications.tsx": {
     "palette": 7,
     "hand-skeleton": 1,
     "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/project-selector.tsx": {
-    "hand-skeleton": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -312,12 +256,6 @@
     "raw-h1": 1,
     "no-error-state": 1
   },
-  "pages/projects/segments-list.tsx": {
-    "raw-date": 1,
-    "title-tooltip": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/projects/sms-campaign-composer.tsx": {
     "palette": 1,
     "raw-h1": 1,
@@ -356,13 +294,5 @@
     "hand-skeleton": 9,
     "raw-date": 7,
     "raw-h1": 1
-  },
-  "pages/users/users-list.tsx": {
-    "palette": 2,
-    "tiny-text": 2,
-    "hand-skeleton": 2,
-    "raw-date": 4,
-    "raw-h1": 1,
-    "no-error-state": 1
   }
 }

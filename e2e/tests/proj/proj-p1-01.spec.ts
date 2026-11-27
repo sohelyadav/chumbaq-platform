@@ -92,7 +92,7 @@ test('PROJ-011 empty state for an account with no projects', async ({ page, clie
   await signIn(page, fresh);
 
   await expect(page.getByText(`0 of ${meta.projectLimit} projects`)).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText('Create your first project to start managing dynamic links.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create Project' })).toBeEnabled();
   await expect(page.locator('span', { hasText: /^New Project$/ })).toHaveCount(0);

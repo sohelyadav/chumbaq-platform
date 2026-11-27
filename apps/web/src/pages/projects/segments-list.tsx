@@ -1,44 +1,30 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
 import {
   Users2, Plus, Pencil, Trash2, AlertTriangle, Zap, Clock,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  Card, CardContent, CardHeader, CardTitle, CardDescription,
-} from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
+} from '@/components/ui/dialog';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
 import {
-  Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
-} from '@/components/ui/dialog';
-import {
-  Tooltip, TooltipContent, TooltipProvider, TooltipTrigger,
+  Tooltip, TooltipContent, TooltipTrigger,
 } from '@/components/ui/tooltip';
 import {
-  useSegments, useDeleteSegment, type Segment, type SegmentStatus,
+  useSegments, useDeleteSegment, type Segment,
 } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
-
-const statusConfig: Record<
-  SegmentStatus,
-  { label: string; variant: 'default' | 'secondary' | 'outline'; className?: string }
-> = {
-  draft: { label: 'Draft', variant: 'secondary' },
-  active: { label: 'Active', variant: 'default' },
-  error: { label: 'Error', variant: 'outline', className: 'text-destructive' },
-};
-
-function errorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const message = err.response?.data?.message;
-    if (typeof message === 'string') return message;
-  }
-  return 'Unknown error';
-}
+import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { errorMessage } from '@/lib/api-error';
+import { formatNumber } from '@/lib/format';
 
 /** Summarises a definition in one line, without pretending to be the editor. */
 function ruleSummary(segment: Segment): string {
@@ -70,9 +56,12 @@ function MemberCount({ segment }: { segment: Segment }) {
     // A live segment holds no stored count — reporting the last materialised
     // figure, or a zero, would both be inventions.
     return (
-      <span className="text-muted-foreground" title="Counted on demand">
-        counted live
-      </span>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <span className="text-muted-foreground">counted live</span>
+        </TooltipTrigger>
+        <TooltipContent>Counted on demand</TooltipContent>
+      </Tooltip>
     );
   }
   if (segment.lastMemberCount === null) {
@@ -80,14 +69,14 @@ function MemberCount({ segment }: { segment: Segment }) {
   }
   return (
     <span className="font-medium tabular-nums">
-      {segment.lastMemberCount.toLocaleString()}
+      {formatNumber(segment.lastMemberCount)}
     </span>
   );
 }
 
 export default function SegmentsListPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { data: segments, isLoading } = useSegments(projectId);
+  const { data: segments, isLoading, error, refetch } = useSegments(projectId);
   const deleteSegment = useDeleteSegment(projectId!);
   const [pendingDelete, setPendingDelete] = useState<Segment | null>(null);
 
@@ -107,142 +96,135 @@ export default function SegmentsListPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold">Audiences</h1>
-          <p className="text-muted-foreground mt-1">
-            Saved groups of people, built from what they have done and who they
-            are. Target a campaign, a message or a journey with one.
-          </p>
-        </div>
-        <Button asChild>
-          <Link to={`/projects/${projectId}/segments/new`}>
-            <Plus className="mr-2 h-4 w-4" /> New audience
-          </Link>
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title="Audiences"
+        description="Saved groups of people, built from what they have done and who they are. Target a campaign, a message or a journey with one."
+        actions={
+          <Button asChild>
+            <Link to={`/projects/${projectId}/segments/new`}>
+              <Plus /> New audience
+            </Link>
+          </Button>
+        }
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users2 className="h-5 w-5" /> All audiences
-          </CardTitle>
-          <CardDescription>
-            {segments ? `${segments.length} defined` : 'Loading…'}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>
-          ) : !segments || segments.length === 0 ? (
-            <div className="py-12 text-center">
-              <Users2 className="mx-auto h-10 w-10 text-muted-foreground/40" />
-              <p className="mt-4 font-medium">No audiences yet</p>
-              <p className="mx-auto mt-1 max-w-md text-sm text-muted-foreground">
-                An audience answers &ldquo;who should get this?&rdquo; once, and
-                every campaign after it can reuse the answer. Start with
-                something like &ldquo;bought in the last 30 days&rdquo;.
-              </p>
-              <Button asChild className="mt-4">
+      <TableCard
+        title="All audiences"
+        description={segments ? `${segments.length} defined` : undefined}
+      >
+        {isLoading ? (
+          <TableLoading columns={6} />
+        ) : error ? (
+          <div className="p-4">
+            <QueryError error={error} onRetry={() => refetch()} what="audiences" />
+          </div>
+        ) : !segments || segments.length === 0 ? (
+          <EmptyState
+            icon={Users2}
+            title="No audiences yet"
+            description={'An audience answers \u201cwho should get this?\u201d once, and every campaign after it can reuse the answer. Start with something like \u201cbought in the last 30 days\u201d.'}
+            action={
+              <Button asChild>
                 <Link to={`/projects/${projectId}/segments/new`}>
-                  <Plus className="mr-2 h-4 w-4" /> Create one
+                  <Plus /> Create one
                 </Link>
               </Button>
-            </div>
-          ) : (
-            <TooltipProvider>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Rules</TableHead>
-                    <TableHead>Evaluation</TableHead>
-                    <TableHead>Members</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="w-[100px]" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {segments.map((segment) => {
-                    const status = statusConfig[segment.status];
-                    return (
-                      <TableRow key={segment.id}>
-                        <TableCell>
-                          <Link
-                            to={`/projects/${projectId}/segments/${segment.id}`}
-                            className="font-medium hover:underline"
-                          >
-                            {segment.name}
-                          </Link>
-                          {segment.description && (
-                            <p className="text-xs text-muted-foreground">
-                              {segment.description}
-                            </p>
-                          )}
-                        </TableCell>
-                        <TableCell className="text-sm text-muted-foreground">
-                          {ruleSummary(segment)}
-                        </TableCell>
-                        <TableCell>
-                          <span className="flex items-center gap-1.5 text-sm">
-                            {segment.evaluationMode === 'live' ? (
-                              <>
-                                <Zap className="h-3.5 w-3.5 text-muted-foreground" /> Live
-                              </>
-                            ) : (
-                              <>
-                                <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-                                Every {segment.refreshIntervalMinutes}m
-                              </>
-                            )}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-sm">
-                          <MemberCount segment={segment} />
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-1.5">
-                            <Badge variant={status.variant} className={status.className}>
-                              {status.label}
-                            </Badge>
-                            {segment.errorMessage && (
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <AlertTriangle className="h-3.5 w-3.5 text-destructive" />
-                                </TooltipTrigger>
-                                <TooltipContent className="max-w-xs">
-                                  {segment.errorMessage}
-                                </TooltipContent>
-                              </Tooltip>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex justify-end gap-1">
-                            <Button variant="ghost" size="icon" asChild>
-                              <Link to={`/projects/${projectId}/segments/${segment.id}`}>
-                                <Pencil className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setPendingDelete(segment)}
+            }
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Rules</TableHead>
+                <TableHead>Evaluation</TableHead>
+                <TableHead>Members</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="w-24" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {segments.map((segment) => (
+                <TableRow key={segment.id}>
+                  <TableCell>
+                    <Link
+                      to={`/projects/${projectId}/segments/${segment.id}`}
+                      className="font-medium hover:underline"
+                    >
+                      {segment.name}
+                    </Link>
+                    {segment.description && (
+                      <p className="text-xs text-muted-foreground">{segment.description}</p>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{ruleSummary(segment)}</TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5 text-sm">
+                      {segment.evaluationMode === 'live' ? (
+                        <>
+                          <Zap className="size-4 text-muted-foreground" /> Live
+                        </>
+                      ) : (
+                        <>
+                          <Clock className="size-4 text-muted-foreground" />
+                          Every {segment.refreshIntervalMinutes}m
+                        </>
+                      )}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-sm">
+                    <MemberCount segment={segment} />
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-1.5">
+                      <StatusBadge kind="audience" status={segment.status} />
+                      {segment.errorMessage && (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <AlertTriangle className="size-4 text-destructive" aria-label="Error details" />
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-xs">{segment.errorMessage}</TooltipContent>
+                        </Tooltip>
+                      )}
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-1">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon" asChild>
+                            <Link
+                              to={`/projects/${projectId}/segments/${segment.id}`}
+                              aria-label={`Edit ${segment.name}`}
                             >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </TooltipProvider>
-          )}
-        </CardContent>
-      </Card>
+                              <Pencil />
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Edit</TooltipContent>
+                      </Tooltip>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Delete ${segment.name}`}
+                            onClick={() => setPendingDelete(segment)}
+                          >
+                            <Trash2 />
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Delete</TooltipContent>
+                      </Tooltip>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
       <Dialog
         open={!!pendingDelete}
@@ -272,6 +254,6 @@ export default function SegmentsListPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

@@ -440,8 +440,13 @@ export async function ageDevice(id: string, age: string): Promise<void> {
 export function statValue(page: Page, title: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]').getByText(title, { exact: true }) })
-    .locator('[data-slot="card-content"]');
+    .filter({ has: page.locator('p.truncate').getByText(title, { exact: true }) })
+    .locator('.text-2xl');
+}
+
+/** The labels of the stat tiles, in page order. */
+export function statLabels(page: Page): Locator {
+  return page.locator('[data-slot="card-content"] p.truncate');
 }
 
 /** The people list's filter bar: the search box and the three selects, in order. */

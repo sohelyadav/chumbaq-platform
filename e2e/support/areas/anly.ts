@@ -6,6 +6,7 @@ import { Client } from 'pg';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { newPersonContext } from '../fixtures';
+import { shownDateTime } from '../format';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
 
 /**
@@ -403,9 +404,9 @@ export async function scriptsContaining(page: Page, needle: string): Promise<num
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** date-fns `MMM d, HH:mm:ss` in this machine's zone (the browser's, here). */
+/** The Event Log's time column: `27 Nov 2026, 09:16` in this machine's zone (the browser's, here). */
 export function eventTimeLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+  return shownDateTime(at);
 }
 
 /** Waits for a page response whose URL path is exactly `path` (query ignored). */
