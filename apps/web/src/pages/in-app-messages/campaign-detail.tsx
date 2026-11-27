@@ -104,9 +104,9 @@ export default function CampaignDetailPage() {
 
   // Funnel data for chart
   const funnelData = analytics ? [
-    { name: 'Delivered', value: analytics.totalDelivered, fill: 'var(--chart-3)' },
+    { name: 'Delivered', value: analytics.totalDelivered, fill: 'var(--chart-1)' },
     { name: 'Impressions', value: analytics.totalImpressions, fill: 'var(--chart-2)' },
-    { name: 'Clicks', value: analytics.totalClicks + analytics.totalCtaClicks, fill: 'var(--chart-1)' },
+    { name: 'Clicks', value: analytics.totalClicks + analytics.totalCtaClicks, fill: 'var(--chart-3)' },
     { name: 'Dismissed', value: analytics.totalDismissals, fill: 'var(--destructive)' },
   ] : [];
 
@@ -238,7 +238,7 @@ export default function CampaignDetailPage() {
                         labelFormatter={(d) => new Date(d).toLocaleDateString()}
                       />
                       <Bar dataKey="impressions" fill="var(--chart-2)" radius={[4, 4, 0, 0]} name="Impressions" />
-                      <Bar dataKey="clicks" fill="var(--chart-1)" radius={[4, 4, 0, 0]} name="Clicks" />
+                      <Bar dataKey="clicks" fill="var(--chart-3)" radius={[4, 4, 0, 0]} name="Clicks" />
                       <Bar dataKey="dismissals" fill="var(--destructive)" radius={[4, 4, 0, 0]} name="Dismissals" />
                     </BarChart>
                   </ResponsiveContainer>

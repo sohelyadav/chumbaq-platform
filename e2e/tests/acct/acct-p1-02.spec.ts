@@ -704,17 +704,8 @@ test('ACCT-135 the account menu for a tenant', async ({ page, clientIp }) => {
   await expect(menu.getByText('M', { exact: true })).toBeVisible();
   await expect(menu.getByRole('menuitem')).toHaveText(['LightActive', 'Dark', 'System', 'Billing', 'Account Settings', 'Log out']);
   await expect(menu.getByRole('menuitem', { name: 'Light' })).toContainText('Active');
-  await expect(menu.getByText('Accent', { exact: true })).toBeVisible();
-  const swatches = menu.locator('button[title]');
-  await expect(swatches).toHaveCount(6);
-  expect(await swatches.evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title')))).toEqual([
-    'Zinc',
-    'Blue',
-    'Green',
-    'Orange',
-    'Red',
-    'Violet',
-  ]);
+  await expect(menu.getByText('Accent', { exact: true })).toHaveCount(0);
+  await expect(menu.locator('button[title]')).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
 });
 

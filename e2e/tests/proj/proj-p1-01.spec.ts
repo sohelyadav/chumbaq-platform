@@ -673,9 +673,8 @@ test('PROJ-055 the selector header and account menu', async ({ page, clientIp })
   await expect(menu.getByRole('menuitem')).toHaveText(['Light Active', 'Dark', 'System', ...(billingOn ? ['Billing'] : []), 'Log out'], {
     useInnerText: true,
   });
-  await expect(menu.getByText('Accent', { exact: true })).toBeVisible();
-  const swatches = await menu.locator('button[title]').evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title')));
-  expect(swatches).toEqual(['Zinc', 'Blue', 'Green', 'Orange', 'Red', 'Violet']);
+  await expect(menu.getByText('Accent', { exact: true })).toHaveCount(0);
+  await expect(menu.locator('button[title]')).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
   await expect(menu.getByText('Account Settings')).toHaveCount(0);
 
@@ -685,18 +684,10 @@ test('PROJ-055 the selector header and account menu', async ({ page, clientIp })
   await expect(page.getByRole('menuitem', { name: /^Dark/ })).toContainText('Active');
   await page.getByRole('menuitem', { name: /^System/ }).click();
   await expect(page.locator('html')).not.toHaveClass(/\bdark\b/);
-  await trigger.click();
-  await page.getByRole('menu').locator('button[title="Blue"]').click();
-  const primary = () => page.evaluate(() => document.documentElement.style.getPropertyValue('--primary'));
-  await expect.poll(primary).toBe('hsl(221.2 83.2% 53.3%)');
 
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
-  expect(await page.evaluate(() => [localStorage.getItem('chumbaq_theme'), localStorage.getItem('chumbaq_accent')])).toEqual([
-    'system',
-    'blue',
-  ]);
-  await expect.poll(primary).toBe('hsl(221.2 83.2% 53.3%)');
+  expect(await page.evaluate(() => localStorage.getItem('chumbaq_theme'))).toBe('system');
   await page.locator('header').getByRole('button', { name: /Mira Shell/ }).click();
   await expect(page.getByRole('menuitem', { name: /^System/ })).toContainText('Active');
   await expect(page.getByRole('menuitem', { name: /^Light/ })).not.toContainText('Active');

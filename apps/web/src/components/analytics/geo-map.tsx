@@ -24,7 +24,7 @@ const SAMPLE_POINTS: GeoPoint[] = [
 ];
 
 function GeoMapInner({ points }: GeoMapProps) {
-  const { accent, theme } = useTheme();
+  const { theme } = useTheme();
   const mapRef = useRef<HTMLDivElement>(null);
   const leafletMap = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
@@ -75,20 +75,12 @@ function GeoMapInner({ points }: GeoMapProps) {
     markers.clearLayers();
 
     const maxCount = Math.max(...displayPoints.map((p) => p.count));
-    const style = getComputedStyle(document.documentElement);
-    const heatColors = [
-      style.getPropertyValue('--chart-5').trim() || '#a3a3a3',
-      style.getPropertyValue('--chart-4').trim() || '#737373',
-      style.getPropertyValue('--chart-3').trim() || '#525252',
-      style.getPropertyValue('--chart-2').trim() || '#404040',
-      style.getPropertyValue('--chart-1').trim() || '#171717',
-    ];
+    // One hue: size and opacity already carry the count.
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--chart-1').trim() || '#2563eb';
 
     displayPoints.forEach((point) => {
       const normalized = Math.max(0.2, point.count / maxCount);
       const radius = 6 + normalized * 18;
-      const heatIdx = Math.min(heatColors.length - 1, Math.floor(normalized * (heatColors.length - 1)));
-      const color = heatColors[heatIdx];
 
       // Pulsing circle marker
       const marker = L.circleMarker([point.lat, point.lng], {
@@ -118,7 +110,7 @@ function GeoMapInner({ points }: GeoMapProps) {
       const bounds = L.latLngBounds(displayPoints.map((p) => [p.lat, p.lng]));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
     }
-  }, [displayPoints, accent, theme]);
+  }, [displayPoints, theme]);
 
   return (
     <div className="relative w-full overflow-hidden rounded-lg">

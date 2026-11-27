@@ -8,11 +8,10 @@ interface DeviceBreakdownProps {
 
 const CONTRAST_COLORS = [
   'var(--chart-1)',
-  '#0ea5e9',
-  '#16a34a',
-  '#f97316',
-  '#dc2626',
-  '#7c3aed',
+  'var(--chart-2)',
+  'var(--chart-3)',
+  'var(--chart-4)',
+  'var(--chart-5)',
 ];
 
 function getOsIcon(name: string) {

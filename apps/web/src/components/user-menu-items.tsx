@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { useAuth } from '@/hooks/use-auth';
 import { useBillingEnabled } from '@/hooks/use-billing';
-import { useTheme, accentOptions } from '@/hooks/use-theme';
+import { useTheme } from '@/hooks/use-theme';
 import { ADMIN_APP_URL } from '@/lib/admin-app';
 import { getImpersonation } from '@/lib/auth';
 import { BILLING_PATH, showBillingNav } from '@/lib/billing-route';
@@ -21,7 +21,7 @@ const THEMES = [
 /** The account menu's entries; each layout supplies its own trigger and header. */
 export function UserMenuItems() {
   const { user, logout } = useAuth();
-  const { theme, setTheme, accent, setAccent } = useTheme();
+  const { theme, setTheme } = useTheme();
   const navigate = useNavigate();
   const { billingEnabled } = useBillingEnabled(Boolean(user));
 
@@ -36,25 +36,6 @@ export function UserMenuItems() {
           </DropdownMenuItem>
         ))}
       </DropdownMenuGroup>
-      <DropdownMenuSeparator />
-      <div className="px-2 py-1.5">
-        <span className="text-xs font-medium text-muted-foreground">Accent</span>
-        <div className="flex gap-1.5 mt-1.5">
-          {accentOptions.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setAccent(opt.value)}
-              className="size-5 rounded-full ring-offset-background transition-all hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-              style={{
-                backgroundColor: opt.color,
-                outline: accent === opt.value ? '2px solid currentColor' : 'none',
-                outlineOffset: '2px',
-              }}
-              title={opt.label}
-            />
-          ))}
-        </div>
-      </div>
       <DropdownMenuSeparator />
       {user?.isSuperAdmin && (
         // A separate site with its own staff sign-in, so a plain link, not a route.

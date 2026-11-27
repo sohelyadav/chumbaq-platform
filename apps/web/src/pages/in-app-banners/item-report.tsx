@@ -189,8 +189,8 @@ export default function ItemReportPage() {
                     }}
                     labelFormatter={(d) => new Date(d).toLocaleDateString()}
                   />
-                  <Bar dataKey="impressions" fill="var(--chart-4)" fillOpacity={0.75} radius={[4, 4, 0, 0]} name="Impressions" />
-                  <Bar dataKey="clicks" fill="var(--chart-1)" fillOpacity={1} radius={[4, 4, 0, 0]} name="Clicks" />
+                  <Bar dataKey="impressions" fill="var(--chart-2)" fillOpacity={0.75} radius={[4, 4, 0, 0]} name="Impressions" />
+                  <Bar dataKey="clicks" fill="var(--chart-3)" fillOpacity={1} radius={[4, 4, 0, 0]} name="Clicks" />
                 </BarChart>
               </ResponsiveContainer>
             ) : (
