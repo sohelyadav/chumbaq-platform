@@ -468,7 +468,7 @@ test('EMAIL-101 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email$`));
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Launch', exact: true }) });
   await expect(row).toContainText('Scheduled');
-  await expect(row.locator('span.text-info')).toHaveText(whenLabel(expected));
+  await expect(row.locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored).toMatchObject({

@@ -938,14 +938,14 @@ test('EMAIL-206 child campaigns appear in the list next to their parent, newest 
     const cells = await cellTexts(rows.nth(i));
     expect([cells[0], cells[1]], `row ${i}`).toEqual([subject, status]);
   }
-  await expect(rows.nth(6).locator('span.text-info')).toHaveText(whenLabel(nextMonday));
-  await expect(rows.nth(10).locator('span.text-info')).toHaveText(whenLabel(nextMonth));
+  await expect(rows.nth(6).locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(nextMonday));
+  await expect(rows.nth(10).locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(nextMonth));
 
   await rows.nth(1).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${newestWave}$`));
 });
 
-test('EMAIL-216 settings that fail to load look like "not set up"', async ({ page, browser, baseURL }) => {
+test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ page, browser, baseURL }) => {
   const p = await emailProject('email-216', { provider: 'brevo', requireOptIn: false });
   const member = await teammate(p.project.id, 'member', p.owner);
   let attempts = 0;
@@ -959,9 +959,9 @@ test('EMAIL-216 settings that fail to load look like "not set up"', async ({ pag
   await signIn(page, p.owner);
   await failSettings(page);
   await page.goto(`/projects/${p.project.id}/email`);
-  await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
-  // Retried once before the page treats it as failed.
-  expect(attempts).toBeGreaterThanOrEqual(2);
+  // Retried once before the page treats it as failed; a failed load is not "not set up", so no warning.
+  await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
+  await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
   await expect(toasts(page)).toHaveCount(0);
@@ -996,7 +996,8 @@ test('EMAIL-216 settings that fail to load look like "not set up"', async ({ pag
     await signIn(memberPage, member);
     await failSettings(memberPage);
     await memberPage.goto(`/projects/${p.project.id}/email`);
-    await expect(memberPage.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
+    await expect(memberPage.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(memberPage.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
     await memberPage.getByRole('tab', { name: 'Settings', exact: true }).click();
     await expect(card(memberPage, 'Provider')).toContainText('Not set up yet. An owner or admin connects a provider.');
   } finally {
@@ -1037,7 +1038,7 @@ test("EMAIL-222 schedule for later together with each recipient's timezone", asy
   expect(String(row.local_send_time)).toMatch(/^18:45/);
   const listed = campaignRow(page, 'Both');
   await expect(listed.getByRole('cell').nth(1)).toHaveText('Scheduled');
-  await expect(listed.locator('span.text-info')).toHaveText(whenLabel(picked));
+  await expect(listed.locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(picked));
 });
 
 test('EMAIL-223 A/B test with a schedule or with local time', async ({ page }) => {

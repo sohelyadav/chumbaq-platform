@@ -420,7 +420,7 @@ test('SMSWA-086 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms$`));
   const row = page.getByRole('row').filter({ hasText: 'Weekend offer' });
   await expect(row).toContainText('Scheduled');
-  await expect(row.locator('span.text-info')).toHaveText(shownDateTime(expected));
+  await expect(row.locator('span.text-info:not([data-slot="badge"])')).toHaveText(shownDateTime(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored.status).toBe('scheduled');
@@ -698,7 +698,8 @@ test('SMSWA-115 dead-number codes suppress the number', async ({ page }) => {
   await openSms(page, p.project.id, 'Suppressions');
   const cell = page.getByRole('row').filter({ hasText: numbers['21211'] }).getByRole('cell').nth(1);
   await expect(cell).toHaveText('Number not reachable');
-  await expect(cell).toHaveAttribute('title', 'Twilio error 21211');
+  await cell.getByText('Number not reachable').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Twilio error 21211');
 });
 
 test('SMSWA-116 error 21610 in a status report records an unsubscribe', async () => {

@@ -327,7 +327,8 @@ test('EMAIL-021 empty suppression list', async ({ page }) => {
   );
   await expect(list.getByPlaceholder('someone@example.com')).toBeVisible();
   await expect(list.getByRole('button', { name: 'Suppress' })).toBeDisabled();
-  await expect(list.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
+  // The empty state sits in the table card under the form card.
+  await expect(page.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-030 invalid address: toast and nothing stored', async ({ page }) => {
