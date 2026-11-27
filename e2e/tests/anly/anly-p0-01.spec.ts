@@ -445,7 +445,7 @@ test('ANLY-110 event names and properties with markup are shown as text', async 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('option')).toHaveCount(0);
 
-  await log.getByText(name, { exact: true }).click();
+  await log.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveText(JSON.stringify({ note }, null, 2));
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(await scriptsContaining(page, 'alert(2)')).toBe(0);

@@ -673,7 +673,7 @@ test('ANLY-135 view-as reads all four pages', async ({ page, browser, baseURL })
 
   await page.goto(`/projects/${p.project.id}/events`);
   const log = cardTitled(page, 'Event Log');
-  await log.getByText('viewed_plan', { exact: true }).click();
+  await log.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveText(JSON.stringify(props, null, 2));
 
   await expect(page.getByRole('region', { name: 'Impersonation session' })).toBeVisible();
