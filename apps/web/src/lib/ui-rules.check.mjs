@@ -37,7 +37,8 @@ const LINE_RULES = {
   hex: (l) => (l.match(HEX_ATTR) ?? []).some((m) => HEX.test(m)),
   'tiny-text': (l) => /text-\[[0-9.]+(?:px|rem)\]/.test(l),
   uppercase: (l) => /\buppercase\b/.test(l),
-  'browser-confirm': (l) => /\b(?:window\.)?(?:confirm|alert)\(/.test(l),
+  // useConfirm's `await confirm({...})` is the replacement, and the browser's confirm is never awaited
+  'browser-confirm': (l) => /(?<!await\s)\b(?:window\.)?(?:confirm|alert)\(/.test(l),
   'hand-skeleton': (l) => /animate-pulse/.test(l),
   // format( not preceded by "." so Intl formatters (count.format(n)) are left alone
   'raw-date': (l) => /toLocale(?:Date|Time)?String\(|(?<![.\w])format\(|\bformatDistanceToNow\(/.test(l),

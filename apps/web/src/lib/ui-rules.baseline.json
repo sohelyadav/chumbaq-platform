@@ -164,12 +164,6 @@
     "raw-h1": 3,
     "no-error-state": 1
   },
-  "pages/links/links-list.tsx": {
-    "palette": 1,
-    "raw-date": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/mixpanel/mixpanel-cohort-detail.tsx": {
     "palette": 4,
     "hand-skeleton": 3,

@@ -67,7 +67,7 @@ test('LINK-004 empty state links to creating the first link', async ({ page, cli
   const { owner, project } = await ownerWithProject(clientIp);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await expect(page.getByText('No links found.')).toContainText('No links found. Create your first link');
+  await expect(page.getByText('No links found.')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await page.getByRole('link', { name: 'Create your first link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/new$`));
@@ -85,13 +85,13 @@ test('LINK-005 Create Link button opens the create page', async ({ page, clientI
   await expect(page.getByRole('heading', { name: 'Create Link' })).toBeVisible();
 });
 
-test('LINK-006 row click opens the link detail page', async ({ page, clientIp }) => {
+test('LINK-006 the title link opens the link detail page', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/other', title: 'Other link' });
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/l1', title: 'L1 title' });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await page.getByRole('row', { name: /L1 title/ }).getByRole('cell').first().click();
+  await page.getByRole('row', { name: /L1 title/ }).getByRole('link', { name: 'L1 title' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
 });
@@ -109,11 +109,11 @@ test('LINK-008 copy short URL from a list row', async ({ page, clientIp }) => {
   await expect(button.locator('svg.lucide-copy')).toBeVisible();
 
   await button.click();
-  await expect(button.locator('svg.text-green-600')).toBeVisible();
+  await expect(button.locator('svg.text-success')).toBeVisible();
   expect(await readClipboard(page)).toBe(`${new URL(page.url()).origin}/${code}`);
   expect(page.url()).toBe(listUrl);
   // The check mark goes back to the copy icon after about two seconds.
-  await expect(button.locator('svg.text-green-600')).toHaveCount(0, { timeout: 5000 });
+  await expect(button.locator('svg.text-success')).toHaveCount(0, { timeout: 5000 });
   await expect(button.locator('svg.lucide-copy')).toBeVisible();
   expect(page.url()).toBe(listUrl);
 });
@@ -175,8 +175,7 @@ test('LINK-013 search today: the API refuses the search parameter', async ({ pag
     }
   });
   await page.getByPlaceholder('Search links...').fill('summer');
-  await expect(page.getByText('Failed to load links.')).toBeVisible();
-  await expect(page.getByText('Failed to load links.')).toHaveClass(/text-destructive/);
+  await expect(page.getByRole('alert')).toContainText('Could not load links.');
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
   // The first request and the query's one retry, both refused.
@@ -227,7 +226,7 @@ test('LINK-016 tag filter today: the API refuses the tags parameter', async ({ p
   const full = page.waitForResponse((r) => isListRequest(r.url(), project.id) && new URL(r.url()).searchParams.get('tags') === 'marketing,summer');
   await page.getByPlaceholder('Filter by tags (comma-separated)').pressSequentially('marketing, summer');
   expect((await full).status()).toBe(400);
-  await expect(page.getByText('Failed to load links.')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Could not load links.');
   await expect(page.getByRole('table')).toHaveCount(0);
   // Refused from the first character typed, and the page sends the tags trimmed.
   expect(tagged.map((answer) => answer.tags)).toContain('m');
@@ -261,21 +260,21 @@ test('LINK-018 pagination: 20 per page, Previous and Next', async ({ page, clien
   const next = page.getByRole('button', { name: 'Next' });
 
   await expect(linkRows(page)).toHaveCount(20);
-  await expect(page.getByText('Showing 1-20 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 1–20 of 25')).toBeVisible();
   await expect(previous).toBeDisabled();
   await expect(next).toBeEnabled();
   await expect(linkRows(page).first()).toContainText('Paged 25');
 
   await next.click();
   await expect(linkRows(page)).toHaveCount(5);
-  await expect(page.getByText('Showing 21-25 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 21–25 of 25')).toBeVisible();
   await expect(next).toBeDisabled();
   await expect(previous).toBeEnabled();
   await expect(linkRows(page).last()).toContainText('Paged 1');
 
   await previous.click();
   await expect(linkRows(page)).toHaveCount(20);
-  await expect(page.getByText('Showing 1-20 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 1–20 of 25')).toBeVisible();
 
   // With 20 links or fewer there is no pagination bar.
   for (const link of links.slice(0, 5)) {

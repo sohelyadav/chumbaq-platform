@@ -41,6 +41,12 @@ function shortDate(date: Date): string {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+/** The list's Created column ("27 Nov 2026", the dashboard's formatDate), in the browser's zone. */
+function listDate(date: Date): string {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+}
+
 /** Holds matching requests for a moment, so the button's sending state can be seen. */
 async function slowDown(page: import('@playwright/test').Page, pattern: string, method: string, ms = 800): Promise<void> {
   await page.route(pattern, async (route) => {
@@ -71,7 +77,7 @@ test('LINK-001 links list shows the project links newest first', async ({ page, 
 
   const rows = page.getByRole('table').locator('tbody').getByRole('row');
   await expect(rows).toHaveCount(3);
-  const today = shortDate(new Date());
+  const today = listDate(new Date());
   const expected = [
     { title: 'Third', code: codes[2] },
     { title: 'Second', code: codes[1] },
@@ -505,7 +511,7 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await page.getByRole('row', { name: /Launch/ }).click();
+  await page.getByRole('row', { name: /Launch/ }).getByRole('link', { name: /Launch/ }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
 
   await expect(page.getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & Conversions', 'A/B Testing']);
