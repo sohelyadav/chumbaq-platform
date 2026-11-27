@@ -123,11 +123,10 @@ async function addProfileRule(page: Page): Promise<Locator> {
 // ---- Navigation and shell
 
 test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type: 'issue', description: 'SEG-001' } }, async ({ page, clientIp }) => {
-  test.fail();
   const p = await segProject(clientIp, 'seg001');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  // The group itself opens: its other entries are there.
+  // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
   await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
   await sidebarLink(page, 'Audiences').click({ timeout: 5000 });
 
@@ -142,11 +141,10 @@ test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type:
 });
 
 test('SEG-002 sidebar Journeys opens the journeys list', { annotation: { type: 'issue', description: 'SEG-002' } }, async ({ page, clientIp }) => {
-  test.fail();
   const p = await segProject(clientIp, 'seg002');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  // The group itself opens: its other entries are there.
+  // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
   await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
   await sidebarLink(page, 'Journeys').click({ timeout: 5000 });
 

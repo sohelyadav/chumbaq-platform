@@ -57,16 +57,15 @@ test(
   'EMAIL-001 Email in the sidebar opens the Email page',
   { annotation: { type: 'issue', description: 'EMAIL-001' } },
   async ({ page }) => {
-    test.fail();
     const p = await emailProject('email-001', { provider: 'brevo' });
     await signIn(page, p.owner);
     await page.goto(`/projects/${p.project.id}`);
 
     const group = page
-      .locator('[data-sidebar="menu-item"]')
-      .filter({ has: page.getByRole('button', { name: 'Engagement', exact: true }) });
+      .locator('[data-sidebar="group"]')
+      .filter({ has: page.locator('[data-sidebar="group-label"]', { hasText: /^Engage$/ }) });
     await expect(group.getByRole('link')).toHaveText(
-      ['Audiences', 'In-App Messages', 'Push Notifications', 'Email', 'SMS', 'WhatsApp', 'Journeys'],
+      ['Push Notifications', 'In-App Messages', 'Email', 'SMS', 'WhatsApp', 'Journeys', 'Audiences'],
       { timeout: 5_000 },
     );
 

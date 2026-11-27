@@ -232,7 +232,8 @@ export function linkActionsButton(page: Page) {
 
 /** The value next to a label on the link detail page ("Total Clicks", "Platforms", ...). */
 export function labelledBlock(page: Page, label: string) {
-  return page.getByText(label, { exact: true }).locator('xpath=..');
+  // Scoped to the page content: "Project" and "Links" are also sidebar group labels.
+  return page.locator('main').getByText(label, { exact: true }).locator('xpath=..');
 }
 
 // ---- Routes

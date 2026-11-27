@@ -670,13 +670,12 @@ test('PROJ-055 the selector header and account menu', async ({ page, clientIp })
   const menu = page.getByRole('menu');
   await expect(menu.getByText('Mira Shell', { exact: true })).toBeVisible();
   await expect(menu.getByText(owner.email, { exact: true })).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveText(['Light Active', 'Dark', 'System', ...(billingOn ? ['Billing'] : []), 'Log out'], {
+  await expect(menu.getByRole('menuitem')).toHaveText(['Light Active', 'Dark', 'System', ...(billingOn ? ['Billing'] : []), 'Account Settings', 'Log out'], {
     useInnerText: true,
   });
   await expect(menu.getByText('Accent', { exact: true })).toHaveCount(0);
   await expect(menu.locator('button[title]')).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
-  await expect(menu.getByText('Account Settings')).toHaveCount(0);
 
   await menu.getByRole('menuitem', { name: /^Dark/ }).click();
   await expect(page.locator('html')).toHaveClass(/\bdark\b/);

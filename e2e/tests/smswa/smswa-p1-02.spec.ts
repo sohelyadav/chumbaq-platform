@@ -589,7 +589,6 @@ test("SMSWA-122 every STOP keyword and Twilio's matching rule", async () => {
 
 test('SMSWA-128 open the WhatsApp page from the sidebar', async ({ page }) => {
   test.info().annotations.push({ type: 'issue', description: 'SMSWA-128' });
-  test.fail();
   const p = await waProject('smswa-128', 'interakt');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);

@@ -61,7 +61,6 @@ const fakeSid = () => `AC${hex(16)}`;
 
 test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   test.info().annotations.push({ type: 'issue', description: 'SMSWA-001' });
-  test.fail();
   const p = await smsProject('smswa-001', { twilio: true });
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);

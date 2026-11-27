@@ -641,8 +641,8 @@ test('ACCT-130 the banner on every page when sign-in could not cancel', async ({
   await page.goto(`/projects/${project.id}`);
   await expect(banner).toBeVisible();
   await expect(banner.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  const main = await page.locator('main').boundingBox();
-  expect((await banner.boundingBox())!.y).toBeLessThan(main!.y);
+  const title = await page.getByRole('heading', { level: 1 }).first().boundingBox();
+  expect((await banner.boundingBox())!.y).toBeLessThan(title!.y);
 
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
