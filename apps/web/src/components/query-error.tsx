@@ -11,7 +11,7 @@ export function QueryError({ error, onRetry, what }: { error: unknown; onRetry?:
       <AlertTitle>Could not load {what ?? 'this'}.</AlertTitle>
       {message !== 'Unknown error' && <AlertDescription>{message}</AlertDescription>}
       {onRetry && (
-        <div className="mt-2">
+        <div className="col-start-2 mt-2">
           <Button variant="outline" size="sm" onClick={onRetry}>
             Retry
           </Button>

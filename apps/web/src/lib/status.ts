@@ -96,5 +96,6 @@ const TABLE: Record<StatusKind, Record<string, Entry>> = {
 };
 
 export function statusOf(kind: StatusKind, status: string): Entry {
-  return TABLE[kind][status] ?? { label: humanise(status), tone: 'neutral' };
+  const table = TABLE[kind];
+  return Object.prototype.hasOwnProperty.call(table, status) ? table[status] : { label: humanise(status), tone: 'neutral' };
 }

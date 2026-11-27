@@ -114,13 +114,14 @@ export default function LinksListPage() {
               {data.data.map((link) => (
                 <TableRow key={link.id}>
                   <TableCell className="max-w-xs font-medium">
-                    <Link
-                      to={`/projects/${projectId}/links/${link.id}`}
-                      className="block truncate hover:underline"
-                      title={link.title || link.shortCode}
-                    >
-                      {link.title || link.shortCode}
-                    </Link>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Link to={`/projects/${projectId}/links/${link.id}`} className="block truncate hover:underline">
+                          {link.title || link.shortCode}
+                        </Link>
+                      </TooltipTrigger>
+                      <TooltipContent>{link.title || link.shortCode}</TooltipContent>
+                    </Tooltip>
                     {link.tags && link.tags.length > 0 && (
                       <div className="mt-1 flex gap-1">
                         {link.tags.slice(0, 3).map((tag) => (

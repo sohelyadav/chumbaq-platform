@@ -36,6 +36,8 @@ check('formatDate null', formatDate(null), '—');
 check('formatDate undefined', formatDate(undefined), '—');
 check('formatDate invalid', formatDate('not a date'), '—');
 check('formatDateTime invalid', formatDateTime('nope'), '—');
+check('september', formatDate('2026-09-05T03:46:00Z'), '5 Sep 2026');
+check('september day', formatDay('2026-09-05T03:46:00Z'), '5 Sep');
 check('formatDay null', formatDay(null), '—');
 
 const now = new Date(T);
@@ -59,6 +61,7 @@ const money = formatMoney(480.83, 'INR');
 checkTrue('money amount', money.includes('480.83'), money);
 checkTrue('money symbol', money.includes('₹'), money);
 check('money null', formatMoney(null, 'INR'), '—');
+check('money bad code', formatMoney(10, 'not-a-code'), '—');
 check('number null', formatNumber(null), '—');
 check('number grouping', formatNumber(1234567), new Intl.NumberFormat().format(1234567));
 
@@ -67,6 +70,8 @@ check('humanise ios', humanise('ios'), 'iOS');
 check('humanise push', humanise('push_notification'), 'Push notification');
 check('humanise empty', humanise(''), '');
 check('humanise whatsapp', humanise('whatsapp'), 'WhatsApp');
+check('humanise API_KEY', humanise('API_KEY'), 'API key');
+check('humanise IOS_APP', humanise('IOS_APP'), 'iOS app');
 check('humanise mid word', humanise('send_sms_now'), 'Send SMS now');
 
 check('status partial', statusOf('campaign', 'partial'), { label: 'Partial', tone: 'warning' });
@@ -75,6 +80,7 @@ check('status unknown', statusOf('inApp', 'something_new'), { label: 'Something 
 check('status link expired', statusOf('link', 'expired'), { label: 'Expired', tone: 'warning' });
 check('status cohort failed', statusOf('cohort', 'failed'), { label: 'Failed', tone: 'danger' });
 check('status cohort error', statusOf('cohort', 'error'), { label: 'Failed', tone: 'danger' });
+check('status prototype key', statusOf('link', 'constructor'), { label: 'Constructor', tone: 'neutral' });
 check('status audience error', statusOf('audience', 'error'), { label: 'Error', tone: 'danger' });
 
 if (failures.length) {

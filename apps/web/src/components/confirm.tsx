@@ -22,11 +22,13 @@ const ConfirmContext = createContext<Confirm | null>(null);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
+  const [open, setOpen] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
 
   const confirm = useCallback<Confirm>((next) => {
     resolver.current?.(false); // a second request settles the first as cancelled
     setOpts(next);
+    setOpen(true);
     return new Promise<boolean>((resolve) => {
       resolver.current = resolve;
     });
@@ -35,14 +37,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const settle = (ok: boolean) => {
     resolver.current?.(ok);
     resolver.current = null;
-    setOpts(null);
+    setOpen(false); // options stay so the text holds through the close animation
   };
 
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <AlertDialog open={opts !== null} onOpenChange={(open) => !open && settle(false)}>
-        <AlertDialogContent>
+      <AlertDialog open={open} onOpenChange={(open) => !open && settle(false)}>
+        <AlertDialogContent {...(opts?.description ? {} : { 'aria-describedby': undefined })}>
           <AlertDialogHeader>
             <AlertDialogTitle>{opts?.title}</AlertDialogTitle>
             {opts?.description && <AlertDialogDescription>{opts.description}</AlertDialogDescription>}

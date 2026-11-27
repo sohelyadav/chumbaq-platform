@@ -8,39 +8,26 @@ function toDate(value: string | Date | null | undefined): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-// Parts are joined by hand so the order and the comma do not depend on the browser's locale data.
-function parts(date: Date, options: Intl.DateTimeFormatOptions): Record<string, string> {
-  const out: Record<string, string> = {};
-  for (const p of new Intl.DateTimeFormat('en-GB', options).formatToParts(date)) out[p.type] = p.value;
-  return out;
-}
+// Month names are fixed: en-GB spells September "Sept" in newer ICU data.
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const pad = (n: number) => String(n).padStart(2, '0');
 
 export function formatDay(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return NONE;
-  const p = parts(date, { day: 'numeric', month: 'short' });
-  return `${p.day} ${p.month}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
 }
 
 export function formatDate(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return NONE;
-  const p = parts(date, { day: 'numeric', month: 'short', year: 'numeric' });
-  return `${p.day} ${p.month} ${p.year}`;
+  return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function formatDateTime(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return NONE;
-  const p = parts(date, {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-  });
-  return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute}`;
+  return `${formatDate(date)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 const MINUTE = 60_000;
@@ -75,5 +62,9 @@ export function formatPercent(part: number, whole: number, digits = 1): string {
 
 export function formatMoney(amount: number | null | undefined, currency: string): string {
   if (amount == null || !Number.isFinite(amount)) return NONE;
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
+  try {
+    return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
+  } catch {
+    return NONE; // an invalid currency code throws RangeError
+  }
 }
