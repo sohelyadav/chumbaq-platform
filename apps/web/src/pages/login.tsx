@@ -1,4 +1,5 @@
 import { useSearchParams } from "react-router-dom";
+import { Logo } from "@/components/logo";
 import { LoginForm } from "@/components/login-form";
 import { sessionLimitNotice } from "@/lib/session-limit";
 
@@ -12,22 +13,8 @@ export default function LoginPage() {
     <div className="grid min-h-svh lg:grid-cols-2">
       <div className="flex flex-col gap-4 p-6 md:p-10">
         <div className="flex justify-center gap-2 md:justify-start">
-          <a href="/" className="flex items-center gap-2 font-medium">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="size-4"
-              >
-                <path d="M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3" />
-              </svg>
-            </div>
-            Chumbaq
+          <a href="/">
+            <Logo />
           </a>
         </div>
         <div className="flex flex-1 items-center justify-center">

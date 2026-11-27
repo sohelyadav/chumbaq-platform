@@ -34,7 +34,6 @@
     "palette": 2
   },
   "components/layout/app-layout.tsx": {
-    "palette": 1,
     "tiny-text": 1
   },
   "components/login-form.tsx": {
@@ -58,7 +57,7 @@
     "hand-skeleton": 1,
     "raw-date": 1,
     "card-padding": 1,
-    "raw-h1": 3
+    "raw-h1": 2
   },
   "pages/attribution/attribution-dashboard.tsx": {
     "hand-skeleton": 3,

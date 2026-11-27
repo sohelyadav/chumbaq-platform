@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { stubCalls } from '../../support/provider-stub';
 import { publicApiUrl } from '../../support/signing';
 import { smsWebhookPath } from '../../support/channels';
@@ -593,7 +593,6 @@ test('SMSWA-128 open the WhatsApp page from the sidebar', async ({ page }) => {
   const p = await waProject('smswa-128', 'interakt');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
   await expect(sidebarLink(page, 'WhatsApp')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'WhatsApp').click();

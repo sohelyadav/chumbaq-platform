@@ -1,6 +1,6 @@
 import type { Locator, Page, Request } from '@playwright/test';
 import { api } from '../../support/api';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addDevice,
@@ -127,7 +127,6 @@ test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type:
   const p = await segProject(clientIp, 'seg001');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   // The group itself opens: its other entries are there.
   await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
   await sidebarLink(page, 'Audiences').click({ timeout: 5000 });
@@ -147,7 +146,6 @@ test('SEG-002 sidebar Journeys opens the journeys list', { annotation: { type: '
   const p = await segProject(clientIp, 'seg002');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   // The group itself opens: its other entries are there.
   await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
   await sidebarLink(page, 'Journeys').click({ timeout: 5000 });

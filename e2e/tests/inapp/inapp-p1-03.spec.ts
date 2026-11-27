@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { expect, openSidebarGroup, signIn, sidebarLink, test } from '../../support/fixtures';
+import { expect, signIn, sidebarLink, test } from '../../support/fixtures';
 import { newClientIp } from '../../support/api';
 import {
   call,
@@ -502,7 +502,6 @@ test('INAPP-182 open each widget type from the sidebar', async ({ page }) => {
   const p = await inAppProject('inapp-182');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Widgets');
 
   for (const [link, path, description] of [
     ['Banners', 'banners', 'Full-width or section-width promotional images with CTA'],

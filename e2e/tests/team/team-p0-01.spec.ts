@@ -2,7 +2,7 @@ import { randomUUID } from 'crypto';
 import type { Browser, Page, Response } from '@playwright/test';
 import { createProject } from '../../support/api';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   ADMIN_PERMISSIONS,
   INVITE_GONE,
@@ -566,7 +566,6 @@ test('TEAM-024 role change takes effect on the person\'s next request', async ({
   await signIn(page, admin);
   await openMembers(page, project.id);
   await expect(memberRow(page, member.email).getByRole('combobox')).toBeVisible();
-  await openSidebarGroup(page, 'Configure');
   await expect(sidebarLink(page, 'Activity')).toBeVisible();
 
   const demoted = await call('PATCH', `/api/projects/${project.id}/members/${admin.userId}`, {
@@ -588,7 +587,6 @@ test('TEAM-024 role change takes effect on the person\'s next request', async ({
   await expect(cardTitled(page, 'Invite')).toHaveCount(0);
   await expect(cardTitled(page, 'Pending invites')).toHaveCount(0);
   await expect(membersTable(page).getByRole('combobox')).toHaveCount(0);
-  await openSidebarGroup(page, 'Configure');
   await expect(sidebarLink(page, 'Members')).toBeVisible();
   await expect(sidebarLink(page, 'Activity')).toHaveCount(0);
 });

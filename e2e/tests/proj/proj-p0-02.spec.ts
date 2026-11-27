@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import type { Page } from '@playwright/test';
 import { createAccount, createApiKey, createProject, type Account } from '../../support/api';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addMember,
@@ -786,7 +786,6 @@ test('PROJ-110 a suspended account is signed out of its projects', async ({ page
     }
     await route.fulfill({ response });
   });
-  await openSidebarGroup(page, 'Main');
   await sidebarLink(page, 'Links').click();
   await expect(page).toHaveURL(/\/login\?suspended=1$/);
   expect(refusals.length).toBeGreaterThan(0);

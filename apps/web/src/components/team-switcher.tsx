@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, FolderOpen, Link2 } from "lucide-react"
+import { Check, ChevronsUpDown, FolderOpen, LayoutGrid } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import {
@@ -75,7 +75,7 @@ export function ProjectSwitcher() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate("/projects")} className="gap-2 p-2">
               <div className="flex size-6 items-center justify-center rounded-md border bg-background">
-                <Link2 className="size-3" />
+                <LayoutGrid className="size-3" />
               </div>
               <span className="text-sm font-medium text-muted-foreground">All Projects</span>
             </DropdownMenuItem>

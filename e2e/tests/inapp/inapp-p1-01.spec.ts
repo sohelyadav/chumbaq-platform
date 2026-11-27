@@ -1,4 +1,4 @@
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   blankToggle,
@@ -98,7 +98,6 @@ test('INAPP-001 open In-App Messages from the sidebar', async ({ page }) => {
   const p = await inAppProject('inapp-001');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   await sidebarLink(page, 'In-App Messages').click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages$`));

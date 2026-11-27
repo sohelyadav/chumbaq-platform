@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { publicApiUrl } from '../../support/signing';
 import {
   activityOf,
@@ -65,7 +65,6 @@ test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   const p = await smsProject('smswa-001', { twilio: true });
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
   await expect(sidebarLink(page, 'SMS')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'SMS').click();

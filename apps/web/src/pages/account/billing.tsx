@@ -5,6 +5,7 @@ import type { BillingInterval, BillingOverview, BillingPlanOption } from '@chumb
 import { BillingDetailsForm, billingErrorMessage } from '@/components/billing/billing-details-form';
 import { InvoicesTable } from '@/components/billing/invoices-table';
 import { IntervalToggle, PlanCards } from '@/components/billing/plan-cards';
+import { NotFound } from '@/components/route-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -155,15 +156,7 @@ export default function BillingPage() {
   }
   if (!checked) return null;
   if (billingEnabled !== true) {
-    return (
-      <div className="container mx-auto max-w-3xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-semibold">Not found</h1>
-        <p className="mt-2 text-muted-foreground">There is no page here.</p>
-        <Link to="/projects" className="mt-4 inline-block text-sm underline underline-offset-4">
-          Go to your projects
-        </Link>
-      </div>
-    );
+    return <NotFound />;
   }
 
   const start = async (pick: PlanPick) => {

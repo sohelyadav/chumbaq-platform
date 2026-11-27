@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import type { Page } from '@playwright/test';
 import { fakeServiceAccount, seedFcmConfig, seedUnreadableFcmConfig } from '../../support/channels';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addDevice,
@@ -118,7 +118,6 @@ test('PUSH-001 open the push page from the sidebar', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
   await sidebarLink(page, 'Push Notifications').click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));

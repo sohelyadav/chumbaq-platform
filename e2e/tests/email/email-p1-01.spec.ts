@@ -1,6 +1,6 @@
 import { DEFAULT_EMAIL_SENDER, emailWebhookPath, seedEmailCredentials } from '../../support/channels';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { stubCalls } from '../../support/provider-stub';
 import { publicApiUrl } from '../../support/signing';
 import {
@@ -62,7 +62,6 @@ test(
     await signIn(page, p.owner);
     await page.goto(`/projects/${p.project.id}`);
 
-    await openSidebarGroup(page, 'Engagement');
     const group = page
       .locator('[data-sidebar="menu-item"]')
       .filter({ has: page.getByRole('button', { name: 'Engagement', exact: true }) });

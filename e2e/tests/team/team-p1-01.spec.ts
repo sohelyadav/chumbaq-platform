@@ -3,7 +3,7 @@ import type { Browser, Page, Request, Response } from '@playwright/test';
 import { PASSWORD, createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import { extractLink, waitForMail } from '../../support/mailbox';
 import {
   ALREADY_MEMBER,
@@ -367,7 +367,6 @@ test('TEAM-036 removed member\'s open tab loses the project', async ({ page }) =
   const refused = page.waitForResponse(
     (r) => new URL(r.url()).pathname.startsWith(`/api/projects/${project.id}`) && r.status() === 404,
   );
-  await openSidebarGroup(page, 'Main');
   await sidebarLink(page, 'Analytics').click();
   expect((await (await refused).json()).message).toBe(PROJECT_NOT_FOUND);
 

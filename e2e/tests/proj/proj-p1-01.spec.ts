@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import type { Page } from '@playwright/test';
 import { createAccount, createProject } from '../../support/api';
 import { adminApi } from '../../support/admin';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   addMember,
   billingEnabled,
@@ -518,54 +518,49 @@ test('PROJ-040 a deep link into a project page loads the shell around it', async
   await tab.reload();
   await expect(tab).toHaveURL(new RegExp(`/projects/${project.id}/links$`));
   await expect(switcherTrigger(tab)).toContainText(project.name);
-  const mainGroup = tab.locator('[data-sidebar="sidebar"]').getByRole('button', { name: 'Main', exact: true });
-  await expect(mainGroup).toHaveAttribute('aria-expanded', 'true');
   await expect(sidebarLink(tab, 'Links')).toHaveAttribute('data-active', 'true');
   await expect(settingsItem).toHaveAttribute('data-active', 'false');
-  // Groups without the active page stay collapsed.
-  await expect(tab.locator('[data-sidebar="sidebar"]').getByRole('button', { name: 'Configure', exact: true })).toHaveAttribute(
-    'aria-expanded',
-    'false',
-  );
 });
 
 // ---------------------------------------------------------------------------
 // E. App shell
 // ---------------------------------------------------------------------------
 
-const SIDEBAR_GROUPS = ['Main', 'Widgets', 'Engagement', 'Configure', 'Project Settings'];
-
 function ownerSidebarItems(base: string): [string, string][] {
   return [
     ['Dashboard', base],
-    ['Analytics', `${base}/analytics`],
-    ['Attribution', `${base}/attribution`],
-    ['Touchpoints', `${base}/touchpoints`],
+    ['Push Notifications', `${base}/push-notifications`],
+    ['In-App Messages', `${base}/in-app-messages`],
+    ['Email', `${base}/email`],
+    ['SMS', `${base}/sms`],
+    ['WhatsApp', `${base}/whatsapp`],
+    ['Journeys', `${base}/journeys`],
+    ['Audiences', `${base}/segments`],
     ['Users', `${base}/users`],
     ['Events', `${base}/events`],
-    ['Links', `${base}/links`],
+    ['Analytics', `${base}/analytics`],
     ['Banners', `${base}/widgets/banners`],
     ['Carousels', `${base}/widgets/carousels`],
     ['Stories', `${base}/widgets/stories`],
     ['Grids', `${base}/widgets/grids`],
     ['Swipe Strips', `${base}/widgets/swipe-strips`],
-    ['In-App Messages', `${base}/in-app-messages`],
-    ['Push Notifications', `${base}/push-notifications`],
+    ['Links', `${base}/links`],
+    ['Attribution', `${base}/attribution`],
+    ['Touchpoints', `${base}/touchpoints`],
     ['Mixpanel Cohorts', `${base}/mixpanel/cohorts`],
     ['API Keys', `${base}/api-keys`],
     ['Webhooks', `${base}/webhooks`],
     ['Members', `${base}/team`],
     ['Activity', `${base}/activity`],
+    ['Project Settings', `${base}/settings`],
   ];
 }
 
 async function expectOwnerSidebar(page: Page, projectId: string): Promise<void> {
   const base = `/projects/${projectId}`;
   const content = page.locator('[data-sidebar="content"]');
-  await expect(content.locator('[data-sidebar="menu-button"]')).toHaveText(SIDEBAR_GROUPS);
-  for (const group of SIDEBAR_GROUPS.slice(0, 4)) await openSidebarGroup(page, group);
-  const items = content.locator('[data-sidebar="menu-sub-button"]');
-  await expect(items).toHaveCount(19);
+  const items = content.locator('[data-sidebar="menu-button"]');
+  await expect(items).toHaveCount(25);
   const seen = await items.evaluateAll((links) => links.map((link) => [link.textContent?.trim(), link.getAttribute('href')]));
   expect(seen).toEqual(ownerSidebarItems(base));
   await expect(sidebarLink(page, 'Project Settings')).toHaveAttribute('href', `${base}/settings`);

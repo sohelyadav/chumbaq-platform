@@ -3,7 +3,7 @@ import { randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
 import { api, createApiKey } from '../../support/api';
 import { readClipboard, allowClipboard } from '../../support/browser-tools';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   MIXPANEL_ACCOUNT,
   PUBLIC_ADDRESS,
@@ -224,7 +224,6 @@ test('INTEG-020 a member sees no keys', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Create Key' })).toHaveCount(0);
   await expect(page.getByText('Identity verification')).toHaveCount(0);
   await expect(page.getByText('E2E SDK key')).toHaveCount(0);
-  await openSidebarGroup(page, 'Configure');
   await expect(sidebarLink(page, 'API Keys')).toBeVisible();
 
   await page.waitForTimeout(500);
@@ -421,7 +420,6 @@ test('INTEG-041 Webhooks page for an owner with none', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Configure');
   await sidebarLink(page, 'Webhooks').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/webhooks$`));
   await expect(page.getByRole('heading', { name: 'Webhooks', exact: true })).toBeVisible();

@@ -60,6 +60,7 @@ import CampaignDetailPage from '@/pages/in-app-messages/campaign-detail';
 import ShortRedirectPage from '@/pages/short-redirect';
 import UserSettingsPage from '@/pages/settings/user-settings';
 import ImpersonatePage from '@/pages/impersonate';
+import { NotFound, RouteError } from '@/components/route-error';
 import { HANDOFF_PATH } from '@/lib/impersonation-handoff';
 
 function ProtectedRoute() {
@@ -112,6 +113,7 @@ function PublicRoute() {
 export const router = createBrowserRouter([
   {
     element: <PublicRoute />,
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
@@ -137,6 +139,7 @@ export const router = createBrowserRouter([
   { path: '/invite', element: <InvitePage /> },
   {
     element: <ProtectedRoute />,
+    errorElement: <RouteError />,
     children: [
       // Project selector and global user settings (no sidebar)
       {
@@ -204,6 +207,7 @@ export const router = createBrowserRouter([
           { path: 'team', element: <ProjectMembersPage /> },
           { path: 'activity', element: <ProjectActivityPage /> },
           { path: 'settings', element: <ProjectSettingsPage /> },
+          { path: '*', element: <NotFound /> },
         ],
       },
     ],
@@ -211,5 +215,6 @@ export const router = createBrowserRouter([
   {
     path: '/:shortCode',
     element: <ShortRedirectPage />,
+    errorElement: <RouteError />,
   },
 ]);

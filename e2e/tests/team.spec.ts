@@ -1,5 +1,5 @@
 import { createAccount, createProject } from '../support/api';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../support/fixtures';
 import { extractLink, waitForMail } from '../support/mailbox';
 
 /**
@@ -52,7 +52,6 @@ test('owner invites a member, who accepts, sees no owner-only pages, and is remo
   await expect(matePage).toHaveURL(new RegExp(`/projects/${project.id}$`));
 
   // As a member: no keys, no inviting, no activity log.
-  await openSidebarGroup(matePage, 'Configure');
   await expect(sidebarLink(matePage, 'Members')).toBeVisible();
   await expect(sidebarLink(matePage, 'Activity')).toHaveCount(0);
   await sidebarLink(matePage, 'API Keys').click();

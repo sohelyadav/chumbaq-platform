@@ -1,7 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
 import { api, createAccount, createApiKey, createProject } from '../../support/api';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { adminApi } from '../../support/admin';
 import { stackEnv } from '../../support/stack';
 import {
@@ -540,7 +540,6 @@ test('PROJ-043 the sidebar hides Activity from a member', async ({ page, clientI
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
   const base = `/projects/${project.id}`;
 
-  await openSidebarGroup(page, 'Configure');
   for (const [name, href] of [
     ['Mixpanel Cohorts', `${base}/mixpanel/cohorts`],
     ['API Keys', `${base}/api-keys`],
@@ -552,13 +551,10 @@ test('PROJ-043 the sidebar hides Activity from a member', async ({ page, clientI
   await expect(sidebarLink(page, 'Activity')).toHaveCount(0);
 
   // Everything else as an owner has it.
-  await openSidebarGroup(page, 'Main');
   for (const name of ['Dashboard', 'Analytics', 'Attribution', 'Touchpoints', 'Users', 'Events', 'Links']) {
     await expect(sidebarLink(page, name)).toBeVisible();
   }
-  await openSidebarGroup(page, 'Widgets');
   for (const name of ['Banners', 'Carousels', 'Stories', 'Grids', 'Swipe Strips']) await expect(sidebarLink(page, name)).toBeVisible();
-  await openSidebarGroup(page, 'Engagement');
   for (const name of ['In-App Messages', 'Push Notifications']) await expect(sidebarLink(page, name)).toBeVisible();
   await expect(sidebarLink(page, 'Project Settings')).toHaveAttribute('href', `${base}/settings`);
 

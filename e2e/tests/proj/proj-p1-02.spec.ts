@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import type { BrowserContext, Page } from '@playwright/test';
 import { api, createAccount, createApiKey, createProject } from '../../support/api';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addMember,
@@ -623,7 +623,6 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   await expect(statCard(page, 'Last 7 days')).toHaveText(new RegExp(`Clicks \\(7d\\)\\s*${own.clicks7d}\\s*Last 7 days`));
   await expect(statCard(page, 'Total conversions')).toHaveText(new RegExp(`Conversions\\s*${own.totalConversions}\\s*Total conversions`));
 
-  await openSidebarGroup(page, 'Configure');
   await expect(sidebarLink(page, 'Activity')).toHaveAttribute('href', `/projects/${project.id}/activity`);
 
   await openSettings(page, project.id);

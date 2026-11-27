@@ -3,7 +3,7 @@ import type { Browser, Page, Request, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { allowClipboard, readDownload } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   ACTIVITY_CSV_HEADER,
   INVALID_ACTIVITY_FILTER,
@@ -187,7 +187,6 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
 
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}`);
-  await openSidebarGroup(page, 'Configure');
   await sidebarLink(page, 'Activity').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/activity$`));
   await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
