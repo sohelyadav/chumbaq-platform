@@ -133,10 +133,9 @@ test('INTEG-094 cohorts page before Mixpanel is connected', async ({ page }) => 
   await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   await expect(page.getByRole('combobox')).toHaveCount(0);
 
-  // Nothing on the page says what went wrong.
+  // Only the alert says what went wrong: no toast, and the message is not repeated elsewhere.
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
-  await expect(page.getByText(NOT_CONFIGURED)).toHaveCount(0);
-  await expect(page.getByText(/not configured|connect/i)).toHaveCount(0);
+  await expect(page.getByText(NOT_CONFIGURED)).toHaveCount(1);
 });
 
 test('INTEG-095 the cohort select', async ({ page }) => {
