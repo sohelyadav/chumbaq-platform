@@ -759,9 +759,9 @@ test('SEG-105 status badges and actions per journey status', async ({ page, clie
   const draftRow = rowNamed(page, 'SEG-105 draft');
   await expect(draftRow.getByText('Draft', { exact: true })).toBeVisible();
   const enabled = async (menu: Locator, name: string | RegExp) =>
-    expect(menu.getByRole('menuitem', { name })).not.toHaveAttribute('aria-disabled', 'true');
+    expect(menu.getByRole('menuitem', { name, exact: typeof name === 'string' })).not.toHaveAttribute('aria-disabled', 'true');
   const disabled = async (menu: Locator, name: string | RegExp) =>
-    expect(menu.getByRole('menuitem', { name })).toHaveAttribute('aria-disabled', 'true');
+    expect(menu.getByRole('menuitem', { name, exact: typeof name === 'string' })).toHaveAttribute('aria-disabled', 'true');
   await withRowMenu(draftRow, async (menu) => {
     await enabled(menu, 'Activate');
     await expect(menu.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', `/projects/${pid}/journeys/${draft.id}`);
@@ -825,7 +825,7 @@ test('SEG-107 first activation sets the watermark and logs it', async ({ page, c
   await expect(dialog).toHaveCount(0);
   await expect(row.getByText('Active', { exact: true })).toBeVisible();
   await withRowMenu(row, async (menu) => {
-    await expect(menu.getByRole('menuitem', { name: 'Pause' })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Pause', exact: true })).toBeVisible();
     await expect(menu.getByRole('menuitem', { name: /^Edit/ })).toHaveAttribute('aria-disabled', 'true');
     await expect(menu.getByRole('menuitem', { name: /^Delete/ })).toHaveAttribute('aria-disabled', 'true');
   });

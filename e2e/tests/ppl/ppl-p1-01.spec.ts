@@ -346,7 +346,7 @@ test('PPL-017 Platform filter', async ({ page, clientIp }) => {
   for (const [option, platform] of [['Web', 'web'], ['iOS', 'ios'], ['Android', 'android']] as const) {
     await Promise.all([waitForList(page, p.project.id, { platform, page: '1' }), chooseFilter(page, 2, option)]);
     await expect.poll(() => rowNames(page)).toEqual([fps[platform]]);
-    await expect(bodyRows(page).locator('[data-slot="table-cell"]').nth(1)).toHaveText(platform);
+    await expect(bodyRows(page).locator('[data-slot="table-cell"]').nth(1)).toHaveText(option);
   }
   // A search every row matches makes "All platforms" a query not loaded yet, so its
   // request (no platform) can be seen.

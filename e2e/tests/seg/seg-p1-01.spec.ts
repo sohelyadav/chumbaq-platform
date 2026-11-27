@@ -1,5 +1,5 @@
 import type { Locator, Page, Request } from '@playwright/test';
-import { pickRowAction } from '../../support/row-menu';
+import { pickRowAction, rowMenuEntry } from '../../support/row-menu';
 import { api } from '../../support/api';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
@@ -293,7 +293,7 @@ test('SEG-010 an audience in error shows a badge and its stored error in a toolt
   await expect(page.getByRole('tooltip')).toHaveText(ERROR);
 });
 
-test('SEG-012 the name and the pencil open the editor', async ({ page, clientIp }) => {
+test('SEG-012 the name and the Edit menu item open the editor', async ({ page, clientIp }) => {
   const p = await segProject(clientIp, 'seg012');
   const pid = p.project.id;
   const vip = await createSegment(p.owner, pid, clientIp, { name: 'VIP', definition: KNOWN_COUNTRY, evaluationMode: 'live' });
@@ -306,9 +306,9 @@ test('SEG-012 the name and the pencil open the editor', async ({ page, clientIp 
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments$`));
-  const pencil = rowNamed(page, 'VIP').getByRole('cell').last().getByRole('link');
-  await expect(pencil).toHaveCount(1);
-  await pencil.click();
+  const edit = await rowMenuEntry(rowNamed(page, 'VIP'), 'Edit');
+  await expect(edit).toHaveAttribute('href', `/projects/${pid}/segments/${vip.id}`);
+  await edit.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments/${vip.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'VIP', exact: true })).toBeVisible();
   await page.goBack();

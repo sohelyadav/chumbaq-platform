@@ -414,7 +414,7 @@ test('PROJ-031 billing on: the limit wording and the "See plans" link', async ({
   await createProject(owner, clientIp, `PROJ-031 two ${hex()}`);
 
   await signIn(page, owner);
-  const countLine = page.locator('p', { hasText: /^2 of 2 projects/ });
+  const countLine = page.locator('span', { hasText: /^2 of 2 projects/ });
   await expect(countLine).toHaveText('2 of 2 projects See plans');
   const status = page.getByRole('status').filter({ hasText: 'You can have up to' });
   await expect(status).toHaveText('You can have up to 2 projects on your plan. Upgrade your plan or delete one. See plans');
