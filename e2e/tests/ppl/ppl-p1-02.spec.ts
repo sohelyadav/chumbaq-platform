@@ -61,7 +61,7 @@ const ROLE_REFUSAL = 'Your role in this project does not allow this.';
 const REAUTH_REQUIRED = 'Confirm it is you to continue.';
 const ONE_OF = 'Send exactly one of externalUserId or deviceFingerprint';
 const UUID_EXPECTED = 'Validation failed (uuid is expected)';
-const ERROR_SCREEN = 'Unexpected Application Error!';
+const ERROR_SCREEN = 'Something went wrong';
 const LOG_KEYS = ['actorId', 'actorType', 'counts', 'createdAt', 'id', 'kind', 'result', 'subjectType'];
 
 function uniqueId(label: string): string {

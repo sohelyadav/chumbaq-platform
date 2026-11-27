@@ -883,8 +883,9 @@ test('PUSH-279 free-form values that are not text break the detail page', async 
   // Current behaviour: the page does not render.
   for (const id of [dataOf(priority).id, dataOf(translated).id]) {
     await page.goto(`/projects/${p.project.id}/push-notifications/${id}`);
-    await expect(page.getByText('Unexpected Application Error!')).toBeVisible();
-    await expect(page.getByText(/Objects are not valid as a React child/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Object (priority|translation)/ })).toHaveCount(0);
   }
   await openPush(page, p.project.id);
   await expect(listRow(page, 'Object priority')).toBeVisible();

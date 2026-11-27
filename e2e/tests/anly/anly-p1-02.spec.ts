@@ -471,7 +471,7 @@ test('ANLY-112 an event named with an empty string', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
   const options = await eventSelectOptions(page);
   expect(options).toContain('named (1)');
-  await expect(page.getByText('Unexpected Application Error!')).toHaveCount(0);
+  await expect(page.getByText('Something went wrong')).toHaveCount(0);
 });
 
 test('ANLY-116 events list parameters', async () => {

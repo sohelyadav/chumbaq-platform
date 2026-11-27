@@ -700,9 +700,9 @@ test('INAPP-107 detail loading and not-found states', async ({ page }) => {
     await route.continue();
   });
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  const pulsing = page.locator('main main .animate-pulse');
+  const pulsing = page.locator('main .animate-pulse');
   await expect(pulsing).toHaveCount(5);
-  await expect(page.locator('main main [data-slot="card"] .animate-pulse')).toHaveCount(4);
+  await expect(page.locator('main [data-slot="card"] .animate-pulse')).toHaveCount(4);
   expect(released).toBe(false);
   await expect(page.getByRole('heading', { level: 1, name: 'Slow to load', exact: true })).toBeVisible();
   await expect(pulsing).toHaveCount(0);

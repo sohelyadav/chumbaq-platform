@@ -714,7 +714,7 @@ test('INTEG-082 the configure page before Mixpanel is connected', async ({ page 
   await signIn(page, p.owner);
   await openMixpanel(page, p.project.id);
   await expect(page.locator('button:has(svg.lucide-arrow-left)')).toBeVisible();
-  await expect(breadcrumb(page).getByText('Mixpanel', { exact: true })).toBeVisible();
+  await expect(breadcrumb(page).getByText('Mixpanel Cohorts', { exact: true })).toBeVisible();
 
   const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
   await expect(status.getByText('Status:', { exact: true })).toBeVisible();
