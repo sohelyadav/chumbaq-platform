@@ -92,7 +92,7 @@ export default function ProjectPushNotificationsPage() {
         <TabsContent value="campaigns" className="space-y-4 pt-4">
           {!configLoading && !isConfigured && (
             <Card className="border-destructive/40">
-              <CardContent className="flex items-center gap-2 pt-6 text-sm">
+              <CardContent className="flex items-center gap-2 text-sm">
                 <XCircle className="h-4 w-4 text-destructive" />
                 Push is not set up, so nothing can be sent. Add your Firebase
                 or Apple credentials under Settings.

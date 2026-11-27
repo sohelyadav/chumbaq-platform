@@ -179,7 +179,7 @@ export default function PushCampaignDetailPage() {
           </Link>
         </Button>
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
+          <CardContent className="text-center text-muted-foreground">
             <p className="text-sm">
               Campaign not found. It may have been deleted, or it may simply be
               older than the most recent campaigns shown on the list page.
@@ -392,7 +392,7 @@ export default function PushCampaignDetailPage() {
 
       {campaign.errorMessage && (
         <Card className="border-destructive/40">
-          <CardContent className="flex items-center gap-2 pt-6 text-sm">
+          <CardContent className="flex items-center gap-2 text-sm">
             <XCircle className="h-4 w-4 shrink-0 text-destructive" />
             {campaign.errorMessage}
           </CardContent>

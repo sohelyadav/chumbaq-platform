@@ -246,7 +246,7 @@ export default function LinkDetailPage() {
 
             <div className="lg:col-span-2">
               <Card>
-                <CardContent className="p-5 space-y-3">
+                <CardContent className="space-y-3">
                   {/* Short URL */}
                   <div>
                     <div className="mb-1 flex items-center justify-between">
@@ -321,7 +321,7 @@ export default function LinkDetailPage() {
               <CardTitle className="text-base">Geographic Distribution</CardTitle>
               <CardDescription className="text-xs">Where your clicks are coming from</CardDescription>
             </CardHeader>
-            <CardContent className="pb-0">
+            <CardContent>
               <GeoTable linkId={linkId!} />
             </CardContent>
           </Card>

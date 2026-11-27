@@ -163,7 +163,7 @@ export default function JourneysListPage() {
 
       {isError && (
         <Card className="border-destructive/40">
-          <CardContent className="flex items-center gap-2 pt-6 text-sm">
+          <CardContent className="flex items-center gap-2 text-sm">
             <XCircle className="h-4 w-4 text-destructive" />
             Could not load journeys. Try refreshing the page.
           </CardContent>

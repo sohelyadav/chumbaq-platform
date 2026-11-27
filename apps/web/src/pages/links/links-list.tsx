@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
 import { useLinks } from '@/hooks/use-links';
+import { TableCard } from '@/components/table-card';
 
 export default function LinksListPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -53,8 +54,8 @@ export default function LinksListPage() {
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent className="p-4">
+      <Card size="sm">
+        <CardContent>
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -82,8 +83,7 @@ export default function LinksListPage() {
       </Card>
 
       {/* Table */}
-      <Card>
-        <CardContent className="p-0">
+      <TableCard>
           {isLoading ? (
             <div className="p-8 text-center text-muted-foreground">Loading links...</div>
           ) : error ? (
@@ -196,8 +196,7 @@ export default function LinksListPage() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+      </TableCard>
     </div>
   );
 }

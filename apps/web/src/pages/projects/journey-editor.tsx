@@ -707,7 +707,7 @@ export default function JourneyEditorPage() {
           <ArrowLeft className="mr-1 h-4 w-4" /> Back to journeys
         </Button>
         <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
+          <CardContent className="text-center text-muted-foreground">
             <p className="text-sm">
               Journey not found. It may have been deleted.
             </p>

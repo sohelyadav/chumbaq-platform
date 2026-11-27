@@ -691,8 +691,8 @@ export default function CampaignEditorPage() {
               </div>
 
               {/* Message Content */}
-              <Card className="border-dashed">
-                <CardContent className="p-4 space-y-3">
+              <Card size="sm" className="border-dashed">
+                <CardContent className="space-y-3">
                   <div className="space-y-1.5">
                     <Label className="text-sm">Title *</Label>
                     <Input
@@ -736,8 +736,8 @@ export default function CampaignEditorPage() {
               </Card>
 
               {/* CTA Buttons */}
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
+              <Card size="sm" className="border-dashed">
+                <CardHeader>
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-sm">CTA Buttons</CardTitle>
                     <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={addButton} disabled={form.buttons.length >= 3}>
@@ -745,7 +745,7 @@ export default function CampaignEditorPage() {
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-2">
+                <CardContent className="space-y-2">
                   {form.buttons.map((btn, i) => (
                     <div key={btn.id} className="flex items-start gap-2 rounded-md border bg-muted/30 p-2.5">
                       <div className="flex-1 grid grid-cols-3 gap-2">
@@ -787,11 +787,11 @@ export default function CampaignEditorPage() {
               </Card>
 
               {/* Appearance */}
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
+              <Card size="sm" className="border-dashed">
+                <CardHeader>
                   <CardTitle className="text-sm">Appearance</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
+                <CardContent className="space-y-3">
                   <div className="grid grid-cols-3 gap-3">
                     {[
                       { key: 'backgroundColor', label: 'Background' },
@@ -908,8 +908,8 @@ export default function CampaignEditorPage() {
               </div>
 
               {form.triggerType === 'on_event' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
+                <Card size="sm" className="border-dashed">
+                  <CardContent className="space-y-2">
                     <Label className="text-sm">Event Name</Label>
                     <Input
                       value={form.triggerEvent}
@@ -922,8 +922,8 @@ export default function CampaignEditorPage() {
               )}
 
               {form.triggerType === 'on_screen' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
+                <Card size="sm" className="border-dashed">
+                  <CardContent className="space-y-2">
                     <Label className="text-sm">Screen Name</Label>
                     <Input
                       value={form.triggerScreen}
@@ -935,8 +935,8 @@ export default function CampaignEditorPage() {
                 </Card>
               )}
 
-              <Card className="border-dashed">
-                <CardContent className="p-4 space-y-3">
+              <Card size="sm" className="border-dashed">
+                <CardContent className="space-y-3">
                   <div className="space-y-1.5">
                     <Label className="text-sm">Delay before showing (seconds)</Label>
                     <Input
@@ -985,8 +985,8 @@ export default function CampaignEditorPage() {
               </div>
 
               {form.userType === 'cohort' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
+                <Card size="sm" className="border-dashed">
+                  <CardContent className="space-y-2">
                     <Label className="text-sm">Mixpanel Cohort ID</Label>
                     <Input
                       value={form.mixpanelCohortId}
@@ -1003,12 +1003,12 @@ export default function CampaignEditorPage() {
           {/* ── Step 4: Schedule & Limits ── */}
           {step === 'schedule' && (
             <>
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
+              <Card size="sm" className="border-dashed">
+                <CardHeader>
                   <CardTitle className="text-sm">Schedule Window</CardTitle>
                   <CardDescription className="text-xs">Optionally restrict when this message is shown</CardDescription>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
+                <CardContent className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-xs">Start Date</Label>
@@ -1032,11 +1032,11 @@ export default function CampaignEditorPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
+              <Card size="sm" className="border-dashed">
+                <CardHeader>
                   <CardTitle className="text-sm">Frequency Caps</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
+                <CardContent className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1.5">
                       <Label className="text-xs">Max shows per user</Label>
@@ -1062,11 +1062,11 @@ export default function CampaignEditorPage() {
                 </CardContent>
               </Card>
 
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
+              <Card size="sm" className="border-dashed">
+                <CardHeader>
                   <CardTitle className="text-sm">Tags</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0">
+                <CardContent>
                   <Input
                     value={form.tags.join(', ')}
                     onChange={(e) => setForm({ ...form, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })}

@@ -1531,7 +1531,7 @@ export default function PushCampaignComposerPage() {
 
       {!isConfigured && (
         <Card className="border-destructive/40">
-          <CardContent className="pt-6 text-sm">
+          <CardContent className="text-sm">
             Push is not set up for this project, so nothing can be sent yet.
             Add your Firebase or Apple credentials under Settings on the push
             notifications page.

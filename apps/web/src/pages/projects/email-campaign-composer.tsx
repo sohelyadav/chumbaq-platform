@@ -180,7 +180,7 @@ export default function EmailCampaignComposerPage() {
 
       {status && !status.readyToSend && (
         <Card className="border-destructive/40">
-          <CardContent className="pt-6 text-sm">
+          <CardContent className="text-sm">
             Email is not set up yet. <Link className="underline" to={backToList}>Finish setup</Link> first.
           </CardContent>
         </Card>

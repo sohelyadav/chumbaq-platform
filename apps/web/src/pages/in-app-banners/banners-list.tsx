@@ -206,7 +206,7 @@ export default function BannerCategoriesListPage() {
 
       {isLoading ? (
         <Card>
-          <CardContent className="p-6">
+          <CardContent>
             <div className="h-20 animate-pulse rounded bg-muted" />
           </CardContent>
         </Card>

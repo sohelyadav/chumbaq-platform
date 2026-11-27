@@ -73,17 +73,17 @@ export default function ProjectApiKeysPage() {
 
       {!managesKeys ? (
         <Card>
-          <CardContent className="p-8 text-center text-muted-foreground">
+          <CardContent className="text-center text-muted-foreground">
             Only owners and admins can see and manage API keys. Ask one of them for the key your app needs.
           </CardContent>
         </Card>
       ) : isLoading ? (
-        <Card><CardContent className="p-6"><div className="h-20 animate-pulse rounded bg-muted" /></CardContent></Card>
+        <Card><CardContent><div className="h-20 animate-pulse rounded bg-muted" /></CardContent></Card>
       ) : (
         <div className="space-y-3">
           {keys?.map((key) => (
-            <Card key={key.id}>
-              <CardContent className="p-4 flex items-center justify-between">
+            <Card size="sm" key={key.id}>
+              <CardContent className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Key className="h-5 w-5 text-muted-foreground" />
                   <div>
@@ -114,7 +114,7 @@ export default function ProjectApiKeysPage() {
           ))}
           {keys?.length === 0 && (
             <Card>
-              <CardContent className="p-8 text-center text-muted-foreground">
+              <CardContent className="text-center text-muted-foreground">
                 No API keys yet. Create one to get started.
               </CardContent>
             </Card>

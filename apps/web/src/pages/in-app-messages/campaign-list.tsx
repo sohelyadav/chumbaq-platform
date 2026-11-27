@@ -128,8 +128,8 @@ export default function InAppMessagesCampaignListPage() {
 
       {/* Stats Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
+        <Card size="sm">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Total Campaigns</p>
@@ -141,8 +141,8 @@ export default function InAppMessagesCampaignListPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card size="sm">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Active</p>
@@ -156,8 +156,8 @@ export default function InAppMessagesCampaignListPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card size="sm">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Total Impressions</p>
@@ -171,8 +171,8 @@ export default function InAppMessagesCampaignListPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-4">
+        <Card size="sm">
+          <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-muted-foreground">Total Clicks</p>
@@ -217,7 +217,7 @@ export default function InAppMessagesCampaignListPage() {
       {/* Table */}
       {isLoading ? (
         <Card>
-          <CardContent className="p-6">
+          <CardContent>
             <div className="space-y-3">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-14 animate-pulse rounded bg-muted" />

@@ -245,7 +245,7 @@ export default function BillingPage() {
       {billing.isLoading && <div className="h-40 animate-pulse rounded bg-muted" />}
       {billing.isError && (
         <Card>
-          <CardContent className="p-6 text-center text-destructive">
+          <CardContent className="text-center text-destructive">
             {billingErrorMessage(billing.error, 'Could not load billing.')}
           </CardContent>
         </Card>

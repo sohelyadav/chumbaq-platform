@@ -16,6 +16,7 @@ import {
   MixpanelCohort,
 } from '@/hooks/use-mixpanel-cohorts';
 import { toast } from '@/components/ui/use-toast';
+import { TableCard } from '@/components/table-card';
 
 interface PushForm {
   title: string;
@@ -104,7 +105,7 @@ export default function MixpanelCohortDetailPage() {
       <div className="space-y-6 max-w-4xl">
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
         <Card>
-          <CardContent className="p-6">
+          <CardContent>
             <div className="h-40 animate-pulse rounded bg-muted" />
           </CardContent>
         </Card>
@@ -158,26 +159,26 @@ export default function MixpanelCohortDetailPage() {
       </div>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="pt-6">
+        <Card size="sm">
+          <CardContent>
             <p className="text-2xl font-bold">{cohort.mixpanelUserCount.toLocaleString()}</p>
             <p className="text-sm text-muted-foreground">Mixpanel Count</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
+        <Card size="sm">
+          <CardContent>
             <p className="text-2xl font-bold">{cohort.resolvedCount.toLocaleString()}</p>
             <p className="text-sm text-muted-foreground">Resolved</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
+        <Card size="sm">
+          <CardContent>
             <p className="text-2xl font-bold">{cohort.unresolvedCount.toLocaleString()}</p>
             <p className="text-sm text-muted-foreground">Unresolved</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="pt-6">
+        <Card size="sm">
+          <CardContent>
             <p className="text-2xl font-bold">
               {pushStats ? pushStats.pushEnabled.toLocaleString() : '—'}
             </p>
@@ -245,16 +246,11 @@ export default function MixpanelCohortDetailPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Members</CardTitle>
-              <CardDescription>
-                {meta ? `${meta.total.toLocaleString()} total members` : 'Loading...'}
-              </CardDescription>
-            </div>
-            <div className="flex items-center gap-2">
+      <TableCard
+        title="Members"
+        description={meta ? `${meta.total.toLocaleString()} total members` : 'Loading...'}
+        actions={
+          <div className="flex items-center gap-2">
               {(['all', 'resolved', 'unresolved'] as ResolvedFilter[]).map((f) => (
                 <Button
                   key={f}
@@ -267,9 +263,8 @@ export default function MixpanelCohortDetailPage() {
                 </Button>
               ))}
             </div>
-          </div>
-        </CardHeader>
-        <CardContent className="p-0">
+        }
+      >
           {membersLoading ? (
             <div className="p-6">
               <div className="h-40 animate-pulse rounded bg-muted" />
@@ -333,8 +328,7 @@ export default function MixpanelCohortDetailPage() {
               )}
             </>
           )}
-        </CardContent>
-      </Card>
+      </TableCard>
     </div>
   );
 }

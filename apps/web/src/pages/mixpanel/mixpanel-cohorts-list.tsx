@@ -20,6 +20,7 @@ import {
   MixpanelCohort,
 } from '@/hooks/use-mixpanel-cohorts';
 import { toast } from '@/components/ui/use-toast';
+import { TableCard } from '@/components/table-card';
 
 function StatusBadge({ status }: { status: MixpanelCohort['status'] }) {
   const variants: Record<MixpanelCohort['status'], { label: string; className: string }> = {
@@ -177,12 +178,7 @@ export default function MixpanelCohortsListPage() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Imported Cohorts</CardTitle>
-          <CardDescription>Cohorts synced from your Mixpanel project.</CardDescription>
-        </CardHeader>
-        <CardContent className="p-0">
+      <TableCard title="Imported Cohorts" description="Cohorts synced from your Mixpanel project.">
           {importedLoading ? (
             <div className="p-6">
               <div className="h-40 animate-pulse rounded bg-muted" />
@@ -218,8 +214,7 @@ export default function MixpanelCohortsListPage() {
               </table>
             </div>
           )}
-        </CardContent>
-      </Card>
+      </TableCard>
     </div>
   );
 }

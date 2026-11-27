@@ -314,7 +314,7 @@ export default function WhatsAppCampaignComposerPage() {
 
       {status && !ready && (
         <Card className="border-destructive/40">
-          <CardContent className="pt-6 text-sm">
+          <CardContent className="text-sm">
             WhatsApp is not set up yet. <Link className="underline" to={backToList}>Connect a provider</Link> first.
           </CardContent>
         </Card>

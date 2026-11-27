@@ -87,7 +87,7 @@ export default function CampaignDetailPage() {
         <div className="h-10 w-48 animate-pulse rounded bg-muted" />
         <div className="grid grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <Card key={i}><CardContent className="p-4"><div className="h-16 animate-pulse rounded bg-muted" /></CardContent></Card>
+            <Card size="sm" key={i}><CardContent><div className="h-16 animate-pulse rounded bg-muted" /></CardContent></Card>
           ))}
         </div>
       </div>
@@ -175,8 +175,8 @@ export default function CampaignDetailPage() {
           { label: 'Dismissed', value: analytics?.totalDismissals ?? 0, icon: XCircle, color: 'bg-red-100 text-red-600' },
           { label: 'Unique Users', value: analytics?.uniqueUsers ?? 0, icon: Users, color: 'bg-purple-100 text-purple-600' },
         ].map((stat) => (
-          <Card key={stat.label}>
-            <CardContent className="p-3">
+          <Card size="sm" key={stat.label}>
+            <CardContent>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{stat.label}</p>

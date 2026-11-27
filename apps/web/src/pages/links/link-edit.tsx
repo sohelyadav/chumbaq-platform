@@ -130,7 +130,7 @@ export default function LinkEditPage() {
       <div className="space-y-6 w-full max-w-7xl">
         <h1 className="text-3xl font-bold">Edit Link</h1>
         <Card>
-          <CardContent className="p-6">
+          <CardContent>
             <div className="h-40 animate-pulse rounded bg-muted" />
           </CardContent>
         </Card>

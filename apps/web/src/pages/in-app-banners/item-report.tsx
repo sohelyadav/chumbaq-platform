@@ -112,8 +112,8 @@ export default function ItemReportPage() {
 
       {/* Stat cards */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 p-4">
+        <Card size="sm">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">Impressions</p>
               <p className="text-2xl font-bold">{banner.impressions.toLocaleString()}</p>
@@ -123,8 +123,8 @@ export default function ItemReportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 p-4">
+        <Card size="sm">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">Clicks</p>
               <p className="text-2xl font-bold">{banner.clicks.toLocaleString()}</p>
@@ -134,8 +134,8 @@ export default function ItemReportPage() {
             </div>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="flex items-center justify-between gap-3 p-4">
+        <Card size="sm">
+          <CardContent className="flex items-center justify-between gap-3">
             <div>
               <p className="text-xs text-muted-foreground">CTR</p>
               <p className="text-2xl font-bold">{ctr}%</p>
@@ -225,8 +225,8 @@ export default function ItemReportPage() {
 
       {/* Schedule info */}
       {(banner.startsAt || banner.expiresAt) && (
-        <Card>
-          <CardContent className="p-4">
+        <Card size="sm">
+          <CardContent>
             <div className="flex gap-6 text-sm">
               {banner.startsAt && (
                 <div>

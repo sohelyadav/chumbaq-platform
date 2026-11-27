@@ -17,7 +17,7 @@ export default function DashboardPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           {[...Array(4)].map((_, i) => (
             <Card key={i}>
-              <CardContent className="p-6">
+              <CardContent>
                 <div className="h-20 animate-pulse rounded bg-muted" />
               </CardContent>
             </Card>
@@ -32,7 +32,7 @@ export default function DashboardPage() {
       <div className="space-y-6">
         <h1 className="text-3xl font-bold">Dashboard</h1>
         <Card>
-          <CardContent className="p-6 text-center text-muted-foreground">
+          <CardContent className="text-center text-muted-foreground">
             Failed to load dashboard stats. Make sure the API is running.
           </CardContent>
         </Card>

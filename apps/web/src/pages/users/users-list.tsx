@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/select';
 import { useUsers, useUserStats } from '@/hooks/use-users';
 import { format } from 'date-fns';
+import { TableCard } from '@/components/table-card';
 
 export default function UsersListPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -55,7 +56,7 @@ export default function UsersListPage() {
       {statsLoading ? (
         <div className="grid gap-4 md:grid-cols-4">
           {[...Array(4)].map((_, i) => (
-            <Card key={i}><CardContent className="p-6"><div className="h-14 animate-pulse rounded bg-muted" /></CardContent></Card>
+            <Card key={i}><CardContent><div className="h-14 animate-pulse rounded bg-muted" /></CardContent></Card>
           ))}
         </div>
       ) : (
@@ -119,8 +120,7 @@ export default function UsersListPage() {
       </div>
 
       {/* Table */}
-      <Card>
-        <CardContent className="p-0">
+      <TableCard>
           {isLoading ? (
             <div className="p-6 space-y-3">
               {[...Array(5)].map((_, i) => (
@@ -217,8 +217,7 @@ export default function UsersListPage() {
               </TableBody>
             </Table>
           )}
-        </CardContent>
-      </Card>
+      </TableCard>
 
       {/* Pagination */}
       {meta && meta.totalPages > 1 && (

@@ -56,7 +56,6 @@
     "palette": 1,
     "hand-skeleton": 1,
     "raw-date": 1,
-    "card-padding": 1,
     "raw-h1": 2
   },
   "pages/attribution/attribution-dashboard.tsx": {
@@ -68,14 +67,12 @@
   "pages/dashboard.tsx": {
     "hand-skeleton": 1,
     "raw-date": 3,
-    "card-padding": 2,
     "raw-h1": 3,
     "no-error-state": 1
   },
   "pages/events/event-explorer.tsx": {
     "hand-skeleton": 2,
     "raw-date": 2,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -85,7 +82,6 @@
     "browser-confirm": 1,
     "hand-skeleton": 2,
     "raw-date": 4,
-    "card-padding": 4,
     "title-tooltip": 3,
     "raw-h1": 1,
     "no-error-state": 1
@@ -101,14 +97,12 @@
     "browser-confirm": 1,
     "hand-skeleton": 1,
     "raw-date": 8,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/in-app-banners/item-report.tsx": {
     "hand-skeleton": 2,
     "raw-date": 6,
-    "card-padding": 4,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -119,7 +113,6 @@
     "hand-skeleton": 2,
     "raw-date": 4,
     "emoji": 5,
-    "card-padding": 2,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -129,7 +122,6 @@
     "uppercase": 5,
     "emoji": 8,
     "raw-control": 2,
-    "card-padding": 10,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -139,7 +131,6 @@
     "hand-skeleton": 1,
     "raw-date": 4,
     "emoji": 5,
-    "card-padding": 5,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -163,7 +154,6 @@
     "uppercase": 1,
     "hand-skeleton": 4,
     "raw-date": 3,
-    "card-padding": 2,
     "no-error-state": 1
   },
   "pages/links/link-edit.tsx": {
@@ -171,14 +161,12 @@
     "tiny-text": 14,
     "hand-skeleton": 1,
     "raw-control": 1,
-    "card-padding": 1,
     "raw-h1": 3,
     "no-error-state": 1
   },
   "pages/links/links-list.tsx": {
     "palette": 1,
     "raw-date": 2,
-    "card-padding": 2,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -188,7 +176,6 @@
     "raw-date": 7,
     "raw-table": 1,
     "raw-control": 2,
-    "card-padding": 6,
     "raw-h1": 2,
     "no-error-state": 1
   },
@@ -198,7 +185,6 @@
     "hand-skeleton": 1,
     "raw-date": 5,
     "raw-table": 1,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -210,7 +196,6 @@
   },
   "pages/projects/email-campaign-composer.tsx": {
     "palette": 1,
-    "card-padding": 1,
     "raw-h1": 2,
     "no-error-state": 1
   },
@@ -220,13 +205,11 @@
     "no-error-state": 1
   },
   "pages/projects/journey-editor.tsx": {
-    "card-padding": 1,
     "raw-h1": 1
   },
   "pages/projects/journeys-list.tsx": {
     "palette": 1,
     "hand-skeleton": 2,
-    "card-padding": 1,
     "title-tooltip": 1,
     "raw-h1": 1
   },
@@ -234,7 +217,6 @@
     "hand-skeleton": 1,
     "raw-date": 1,
     "raw-control": 2,
-    "card-padding": 1,
     "raw-h1": 2,
     "no-error-state": 1
   },
@@ -250,7 +232,6 @@
     "hand-skeleton": 1,
     "raw-date": 1,
     "raw-control": 1,
-    "card-padding": 4,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -259,7 +240,6 @@
     "browser-confirm": 1,
     "hand-skeleton": 2,
     "raw-date": 3,
-    "card-padding": 1,
     "title-tooltip": 2,
     "raw-h1": 1,
     "no-error-state": 1
@@ -274,20 +254,17 @@
     "palette": 7,
     "hand-skeleton": 1,
     "raw-date": 2,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/project-selector.tsx": {
     "hand-skeleton": 1,
-    "card-padding": 4,
     "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/project-settings.tsx": {
     "hand-skeleton": 2,
     "raw-date": 2,
-    "card-padding": 1,
     "raw-h1": 2,
     "no-error-state": 1
   },
@@ -296,7 +273,6 @@
     "browser-confirm": 1,
     "hand-skeleton": 2,
     "raw-date": 3,
-    "card-padding": 1,
     "title-tooltip": 1,
     "raw-h1": 1,
     "no-error-state": 1
@@ -305,7 +281,6 @@
     "palette": 1,
     "hand-skeleton": 1,
     "raw-date": 2,
-    "card-padding": 3,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -314,20 +289,17 @@
     "browser-confirm": 1,
     "hand-skeleton": 2,
     "raw-date": 3,
-    "card-padding": 1,
     "title-tooltip": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/push-campaign-composer.tsx": {
     "raw-date": 8,
-    "card-padding": 1,
     "raw-h1": 1
   },
   "pages/projects/push-campaign-detail.tsx": {
     "palette": 11,
     "raw-date": 4,
-    "card-padding": 2,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -354,7 +326,6 @@
   },
   "pages/projects/sms-campaign-composer.tsx": {
     "palette": 1,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -365,7 +336,6 @@
   "pages/projects/whatsapp-campaign-composer.tsx": {
     "palette": 1,
     "hex": 1,
-    "card-padding": 1,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -398,7 +368,6 @@
     "tiny-text": 2,
     "hand-skeleton": 2,
     "raw-date": 4,
-    "card-padding": 2,
     "raw-h1": 1,
     "no-error-state": 1
   }

@@ -119,7 +119,7 @@ export default function ProjectSelectorPage() {
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {[...Array(3)].map((_, i) => (
             <Card key={i}>
-              <CardContent className="p-6">
+              <CardContent>
                 <div className="h-24 animate-pulse rounded bg-muted" />
               </CardContent>
             </Card>
@@ -127,13 +127,13 @@ export default function ProjectSelectorPage() {
         </div>
       ) : error ? (
         <Card>
-          <CardContent className="p-6 text-center text-destructive">
+          <CardContent className="text-center text-destructive">
             Failed to load projects.
           </CardContent>
         </Card>
       ) : !projects || projects.length === 0 ? (
         <Card className="max-w-md mx-auto">
-          <CardContent className="p-12 text-center">
+          <CardContent className="text-center">
             <div className="flex aspect-square size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary mx-auto mb-4">
               <Plus className="size-8" />
             </div>
@@ -187,7 +187,7 @@ export default function ProjectSelectorPage() {
               className="cursor-pointer border-dashed hover:border-primary/50 transition-colors"
               onClick={openCreate}
             >
-              <CardContent className="p-6 flex flex-col items-center justify-center h-full min-h-[120px] text-muted-foreground">
+              <CardContent className="flex flex-col items-center justify-center h-full min-h-[120px] text-muted-foreground">
                 <Plus className="h-8 w-8 mb-2" />
                 <span className="text-sm font-medium">New Project</span>
               </CardContent>

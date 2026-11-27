@@ -358,7 +358,7 @@ export default function BannerCategoryDetailPage() {
             />
           ) : (
             <Card>
-              <CardContent className="p-8 text-center space-y-4">
+              <CardContent className="text-center space-y-4">
                 <Image className="h-12 w-12 mx-auto text-muted-foreground" />
                 <p className="text-muted-foreground">No banner set yet.</p>
                 <Button onClick={() => { setBannerForm(defaultBannerForm); setShowAddBanner(true); }}>
@@ -389,7 +389,7 @@ export default function BannerCategoryDetailPage() {
                 const ctr = banner.impressions > 0 ? ((banner.clicks / banner.impressions) * 100).toFixed(1) : '0.0';
                 return (
                   <div key={banner.id} className="space-y-0">
-                    <Card
+                    <Card size="sm"
                       draggable
                       onDragStart={() => setDragIndex(index)}
                       onDragOver={(e) => { e.preventDefault(); }}
@@ -397,7 +397,7 @@ export default function BannerCategoryDetailPage() {
                       onDragEnd={() => setDragIndex(null)}
                       className={cn('transition-opacity', dragIndex === index && 'opacity-50')}
                     >
-                      <CardContent className="p-4">
+                      <CardContent>
                         <div className="flex items-center gap-4">
                           <div className="flex flex-col items-center gap-0.5">
                             <Button variant="ghost" size="sm" className="h-5 w-5 p-0" disabled={index === 0} onClick={() => handleMove(index, 'up')} aria-label="Move up">
@@ -493,7 +493,7 @@ export default function BannerCategoryDetailPage() {
                 );
               })}
               {sortedBanners.length === 0 && (
-                <Card><CardContent className="p-8 text-center text-muted-foreground">No items yet. Add one to get started.</CardContent></Card>
+                <Card><CardContent className="text-center text-muted-foreground">No items yet. Add one to get started.</CardContent></Card>
               )}
             </div>
           </TabsContent>
@@ -596,7 +596,7 @@ function SingleBannerView({
 
   return (
     <Card>
-      <CardContent className="p-6">
+      <CardContent>
         <div className="flex gap-6">
           {/* Image preview */}
           <div className="h-32 w-48 rounded-lg bg-muted flex items-center justify-center overflow-hidden shrink-0">

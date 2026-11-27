@@ -13,6 +13,7 @@ import {
   SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { useProjectEvents, useEventNames, useEventVolume, useEventBreakdown } from '@/hooks/use-events';
+import { TableCard } from '@/components/table-card';
 
 const ranges = [
   { label: '7d', days: 7, granularity: 'day' as const },
@@ -147,12 +148,8 @@ export default function EventExplorerPage() {
         </Card>
 
         {/* Event Log */}
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Event Log</CardTitle>
-            <CardDescription className="text-xs">Raw events with properties</CardDescription>
-          </CardHeader>
-          <CardContent className="p-0">
+        <div className="lg:col-span-2">
+        <TableCard title="Event Log" description="Raw events with properties">
             {eventsLoading ? (
               <div className="p-6 space-y-3">
                 {[...Array(5)].map((_, i) => <div key={i} className="h-10 animate-pulse rounded bg-muted" />)}
@@ -215,8 +212,8 @@ export default function EventExplorerPage() {
                 </TableBody>
               </Table>
             )}
-          </CardContent>
-        </Card>
+        </TableCard>
+        </div>
       </div>
     </div>
   );

@@ -183,7 +183,7 @@ export default function ProjectSettingsPage() {
       <div className="space-y-6 max-w-3xl">
         <div className="h-8 w-48 animate-pulse rounded bg-muted" />
         <Card>
-          <CardContent className="p-6">
+          <CardContent>
             <div className="h-60 animate-pulse rounded bg-muted" />
           </CardContent>
         </Card>

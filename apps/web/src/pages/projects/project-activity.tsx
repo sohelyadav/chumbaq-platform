@@ -109,7 +109,7 @@ export default function ProjectActivityPage() {
       <div className="space-y-6">
         <h1 className="text-3xl font-bold">Activity</h1>
         <Card>
-          <CardContent className="p-8 text-center text-muted-foreground">
+          <CardContent className="text-center text-muted-foreground">
             Only owners and admins can see the activity log.
           </CardContent>
         </Card>

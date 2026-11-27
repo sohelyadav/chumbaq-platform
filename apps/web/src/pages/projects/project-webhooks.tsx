@@ -109,12 +109,12 @@ export default function ProjectWebhooksPage() {
       </div>
 
       {isLoading ? (
-        <Card><CardContent className="p-6"><div className="h-20 animate-pulse rounded bg-muted" /></CardContent></Card>
+        <Card><CardContent><div className="h-20 animate-pulse rounded bg-muted" /></CardContent></Card>
       ) : (
         <div className="space-y-3">
           {webhooks?.map((wh) => (
-            <Card key={wh.id}>
-              <CardContent className="p-4">
+            <Card size="sm" key={wh.id}>
+              <CardContent>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <Webhook className="h-5 w-5 text-muted-foreground" />
@@ -174,7 +174,7 @@ export default function ProjectWebhooksPage() {
           ))}
           {webhooks?.length === 0 && (
             <Card>
-              <CardContent className="p-8 text-center text-muted-foreground">
+              <CardContent className="text-center text-muted-foreground">
                 No webhooks configured. Add one to receive event notifications.
               </CardContent>
             </Card>
