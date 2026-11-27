@@ -123,7 +123,8 @@ export default function UsersListPage() {
         ) : !members || members.length === 0 ? (
           <EmptyState
             icon={Contact}
-            title="No users found. Users appear here once they interact via the SDK."
+            title="No users found."
+            description="Users appear here once they interact via the SDK."
           />
         ) : (
             <Table>

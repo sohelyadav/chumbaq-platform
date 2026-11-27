@@ -222,7 +222,7 @@ export default function JourneysListPage() {
                                 <MoreVertical />
                               </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="max-w-xs">
+                            <DropdownMenuContent align="end" className="w-72!">
                               {isActive ? (
                                 <DropdownMenuItem onClick={() => setPending({ journey, action: 'pause' })}>
                                   <Pause className="size-4" /> Pause

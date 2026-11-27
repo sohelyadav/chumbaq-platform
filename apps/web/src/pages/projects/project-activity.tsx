@@ -21,7 +21,7 @@ import { TableLoading } from '@/components/loading';
 import { formatDateTime } from '@/lib/format';
 
 const EMPTY_STATE =
-  'Nothing here yet. Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
+  'Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
 
 /** Radix Select has no empty value, so "no filter" is this. */
 const ANY = 'any';
@@ -237,7 +237,11 @@ export default function ProjectActivityPage() {
         ) : isLoading ? (
           <TableLoading columns={5} rows={4} />
         ) : entries.length === 0 ? (
-          <EmptyState icon={History} title={filtered ? 'No activity matches these filters.' : EMPTY_STATE} />
+          <EmptyState
+            icon={History}
+            title={filtered ? 'No activity matches these filters.' : 'Nothing here yet.'}
+            description={filtered ? undefined : EMPTY_STATE}
+          />
         ) : (
           <Table>
             <TableHeader>

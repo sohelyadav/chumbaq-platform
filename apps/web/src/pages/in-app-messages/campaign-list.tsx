@@ -132,7 +132,7 @@ export default function InAppMessagesCampaignListPage() {
       {isLoading ? (
         <StatLoading />
       ) : error ? (
-        <QueryError error={error} onRetry={() => refetch()} what="campaign stats" />
+        <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
       ) : (
         <StatGrid>
           <StatCard label="Total Campaigns" value={formatNumber(data?.total ?? 0)} icon={MessageSquare} />
@@ -178,13 +178,10 @@ export default function InAppMessagesCampaignListPage() {
         </Tabs>
       </div>
 
+      {!error && (
       <TableCard>
         {isLoading ? (
           <TableLoading columns={8} />
-        ) : error ? (
-          <div className="p-4">
-            <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
-          </div>
         ) : messages.length === 0 ? (
           <EmptyState
             icon={MessageSquare}
@@ -293,6 +290,7 @@ export default function InAppMessagesCampaignListPage() {
           </Table>
         )}
       </TableCard>
+      )}
     </Page>
   );
 }

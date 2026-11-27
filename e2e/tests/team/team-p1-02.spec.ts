@@ -75,8 +75,9 @@ import {
 
 test.describe.configure({ mode: 'parallel' });
 
+const EMPTY_LOG_TITLE = 'Nothing here yet.';
 const EMPTY_LOG =
-  'Nothing here yet. Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
+  'Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
 const NO_MATCH = 'No activity matches these filters.';
 const SEAT_LINE = /^\d+ (of \d+ )?seats?$/;
 const FULL_TITLE = 'Upgrade to invite teammates';
@@ -202,6 +203,7 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
   await expect(page.getByLabel('From', { exact: true })).toHaveText('Any date');
   await expect(page.getByLabel('To', { exact: true })).toHaveText('Any date');
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
+  await expect(card.getByText(EMPTY_LOG_TITLE, { exact: true })).toBeVisible();
   await expect(card.getByText(EMPTY_LOG, { exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
 });

@@ -52,7 +52,8 @@ const PROJECT_NOT_FOUND = 'Project not found';
 const PERSON_NOT_FOUND = 'Person not found';
 const USER_HASH_REQUIRED =
   'externalUserId needs a userHash: HMAC-SHA256 of the id under the project identity secret, made on your server.';
-const EMPTY_LIST = 'No users found. Users appear here once they interact via the SDK.';
+const EMPTY_LIST = 'No users found.';
+const EMPTY_LIST_HINT = 'Users appear here once they interact via the SDK.';
 const STAT_TITLES = ['Total Users', 'Active (30d)', 'Identified', 'Push-Enabled', 'With Revenue', 'Total Revenue'];
 
 function uniqueId(label: string): string {
@@ -180,7 +181,8 @@ test('PPL-006 Empty project shows the empty state', async ({ page, clientIp }) =
   await openList(page, p);
   for (const title of STAT_TITLES.slice(0, 5)) await expect(statValue(page, title)).toHaveText('0');
   await expect(statValue(page, 'Total Revenue')).toHaveText('$0.00');
-  await expect(page.getByText(EMPTY_LIST)).toBeVisible();
+  await expect(page.getByText(EMPTY_LIST, { exact: true })).toBeVisible();
+  await expect(page.getByText(EMPTY_LIST_HINT, { exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByText(/^Showing /)).toHaveCount(0);
 });

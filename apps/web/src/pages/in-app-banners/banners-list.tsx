@@ -29,7 +29,7 @@ import { StatGrid, StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
-import { TableLoading } from '@/components/loading';
+import { StatLoading, TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
 import { useQueryClient } from '@tanstack/react-query';
@@ -215,7 +215,8 @@ export default function BannerCategoriesListPage() {
         ) : categories.length === 0 ? (
           <EmptyState
             icon={widgetType.icon}
-            title={`No ${widgetType.label.toLowerCase()} yet. Create one to get started.`}
+            title={`No ${widgetType.label.toLowerCase()} yet.`}
+            description="Create one to get started."
           />
         ) : (
           <Table>
@@ -419,7 +420,7 @@ function ExpandableBannerRow({
   const { data: bannerItems } = useInAppBanners(category.id);
   const thumbnailUrl = bannerItems?.[0]?.imageUrl;
 
-  const { data: summary } = useWidgetAnalyticsSummary(isExpanded ? category.id : undefined);
+  const { data: summary, isLoading: summaryLoading, error: summaryError, refetch: refetchSummary } = useWidgetAnalyticsSummary(isExpanded ? category.id : undefined);
   const { data: timeseries } = useWidgetAnalyticsTimeseries(
     isExpanded ? category.id : undefined,
     start,
@@ -493,12 +494,18 @@ function ExpandableBannerRow({
         <TableRow>
           <TableCell colSpan={7} className="bg-muted/30 p-0">
             <div className="space-y-6 p-6">
-              <StatGrid>
-                <StatCard label="Impressions" value={formatNumber(totalImpressions)} icon={Eye} />
-                <StatCard label="Clicks" value={formatNumber(totalClicks)} icon={MousePointer} />
-                <StatCard label="CTR" value={ctr} icon={TrendingUp} />
-                <StatCard label="Unique Visitors" value={formatNumber(summary?.uniqueVisitors ?? 0)} icon={Users} />
-              </StatGrid>
+              {summaryLoading ? (
+                <StatLoading />
+              ) : summaryError || !summary ? (
+                <QueryError error={summaryError} onRetry={() => refetchSummary()} what="the statistics" />
+              ) : (
+                <StatGrid>
+                  <StatCard label="Impressions" value={formatNumber(totalImpressions)} icon={Eye} />
+                  <StatCard label="Clicks" value={formatNumber(totalClicks)} icon={MousePointer} />
+                  <StatCard label="CTR" value={ctr} icon={TrendingUp} />
+                  <StatCard label="Unique Visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
+                </StatGrid>
+              )}
 
               {/* Interval selector + Chart */}
               <div className="space-y-3">

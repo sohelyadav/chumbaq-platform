@@ -200,7 +200,8 @@ export default function MixpanelCohortsListPage() {
         ) : !importedCohorts || importedCohorts.length === 0 ? (
           <EmptyState
             icon={Users}
-            title="No cohorts imported yet. Use the import panel above to get started."
+            title="No cohorts imported yet."
+            description="Use the import panel above to get started."
           />
         ) : (
           <Table>

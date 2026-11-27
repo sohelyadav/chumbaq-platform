@@ -120,7 +120,8 @@ test('INTEG-094 cohorts page before Mixpanel is connected', async ({ page }) => 
   await expect(importCard.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
   const imported = cardTitled(page, 'Imported Cohorts');
   await expect(imported).toContainText('Cohorts synced from your Mixpanel project.');
-  await expect(imported.getByText('No cohorts imported yet. Use the import panel above to get started.', { exact: true })).toBeVisible();
+  await expect(imported.getByText('No cohorts imported yet.', { exact: true })).toBeVisible();
+  await expect(imported.getByText('Use the import panel above to get started.', { exact: true })).toBeVisible();
 
   await expect.poll(() => available.length).toBeGreaterThan(0);
   expect(available[0]).toEqual({ status: 400, message: NOT_CONFIGURED });
@@ -181,7 +182,8 @@ test('INTEG-097 import fails when Mixpanel refuses the credentials', async ({ pa
   expect(response.status()).toBe(500);
   expect((await response.json()).message).toBe('Internal server error');
   await expect(toast(page, 'Error').filter({ hasText: 'Failed to import cohort' })).toBeVisible();
-  await expect(page.getByText('No cohorts imported yet. Use the import panel above to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No cohorts imported yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Use the import panel above to get started.', { exact: true })).toBeVisible();
 
   expect(await sql(`SELECT id FROM mixpanel_cohorts WHERE "projectId" = $1`, [p.project.id])).toHaveLength(0);
   const calls = (await stubCalls('mixpanel')).filter((c) => c.path === `/api/2.0/cohorts/list?project_id=${mixpanelProjectId}`);

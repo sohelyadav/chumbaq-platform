@@ -131,7 +131,8 @@ test('INAPP-195 delete a widget from the list', async ({ page }) => {
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual({ message: 'Banner category deleted successfully' });
   await expect(row).toHaveCount(0);
-  await expect(page.getByText('No carousels yet. Create one to get started.')).toBeVisible();
+  await expect(page.getByText('No carousels yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Create one to get started.', { exact: true })).toBeVisible();
   expect(await toastTitles(page)).toEqual([]);
 
   expect(await widgetRow(widget.id)).toBeUndefined();
