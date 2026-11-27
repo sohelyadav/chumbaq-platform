@@ -892,7 +892,7 @@ test('PUSH-279 free-form values that are not text break the detail page', async 
   await expect(listRow(page, 'Object translation')).toBeVisible();
 });
 
-test('PUSH-286 a failed campaign list looks like an empty list', async ({ page }) => {
+test('PUSH-286 a failed campaign list says it could not load', async ({ page }) => {
   const p = await pushProject('push-286', { fcm: true });
   await seedSentCampaign(p.project.id, 'Exists but unseen');
   let refused = 0;
@@ -906,11 +906,13 @@ test('PUSH-286 a failed campaign list looks like an empty list', async ({ page }
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
-  // Current behaviour: after the retry the card reads as if there were no campaigns.
-  await expect(card(page, 'Campaigns').getByText('No campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toBeVisible();
+  // After the retry the card says the list failed, with Retry, instead of reading as an empty list.
+  const failed = card(page, 'Campaigns').getByRole('alert');
+  await expect(failed).toContainText('Could not load campaigns.');
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   expect(refused).toBeGreaterThanOrEqual(2);
-  await expect(card(page, 'Campaigns').getByText(/error|could not|unable/i)).toHaveCount(0);
+  await expect(card(page, 'Campaigns').getByText('No campaigns yet.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
   await expect(page.getByText('Exists but unseen')).toHaveCount(0);
 });
 

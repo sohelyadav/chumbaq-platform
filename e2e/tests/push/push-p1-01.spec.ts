@@ -63,7 +63,8 @@ function campaignsCard(page: Page) {
 }
 
 function filterTab(page: Page, name: string) {
-  return campaignsCard(page).getByRole('tab', { name, exact: true });
+  // The status tabs sit above the Campaigns card, straight under the page tabs.
+  return page.getByRole('tab', { name, exact: true });
 }
 
 /** Titles of the campaign rows shown, top to bottom. */
