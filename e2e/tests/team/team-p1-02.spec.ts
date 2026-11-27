@@ -468,7 +468,7 @@ test('TEAM-148 malformed URL filters', async ({ page, browser, baseURL }) => {
     const failure = cardTitled(page, 'Activity log').getByRole('alert');
     await expect(failure).toContainText('Could not load the activity log.');
     await expect(failure.getByText(INVALID_ACTIVITY_FILTER, { exact: true })).toBeVisible();
-    await expect(failure).toHaveAttribute('data-variant', 'destructive');
+    await expect(failure).toHaveClass(/text-destructive/);
     await expect(page.getByRole('table')).toHaveCount(0);
   }
 });
