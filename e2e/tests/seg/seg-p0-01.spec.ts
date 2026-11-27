@@ -774,7 +774,7 @@ test('SEG-105 status badges and actions per journey status', async ({ page, clie
     await enabled(menu, 'Pause');
     await disabled(menu, /^Edit/);
     await disabled(menu, /^Delete/);
-    await expect(menu.getByRole('menuitem', { name: 'Edit' })).toHaveCount(0);
+    await expect(menu.getByRole('menuitem', { name: /^Edit/ })).not.toHaveAttribute('href');
     await expect(menu.getByRole('menuitem', { name: /^Edit/ })).toContainText(EDIT_BLOCKED);
     await expect(menu.getByRole('menuitem', { name: /^Delete/ })).toContainText(DELETE_BLOCKED);
   });
