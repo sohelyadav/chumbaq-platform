@@ -599,7 +599,7 @@ test('TEAM-136 entries show when, who, what and where', async ({ page }) => {
   await expect(cells.nth(4).locator('p')).toHaveText([ip]);
 
   await expect(row).toHaveAttribute('aria-expanded', 'false');
-  await row.click();
+  await row.getByRole('button', { name: 'Show details' }).click();
   await expect(row).toHaveAttribute('aria-expanded', 'true');
   const details = page.locator('dl');
   await expect(details.locator('dt')).toHaveText(['Time (UTC)', 'Target', 'Target id', 'role', 'email', 'Browser', 'Action']);
@@ -612,7 +612,7 @@ test('TEAM-136 entries show when, who, what and where', async ({ page }) => {
     userAgent,
     'member.invited',
   ]);
-  await row.click();
+  await row.getByRole('button', { name: 'Hide details' }).click();
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('dl')).toHaveCount(0);
 });
@@ -776,7 +776,7 @@ test('TEAM-155 staff view-as appears as Chumbaq support', async ({ page, browser
   await expect(cells.nth(2).locator('p')).toHaveText(['Chumbaq support']);
   await expect(cells.nth(3)).toHaveText(STAFF_SENTENCE);
   await expect(cells.nth(4)).toHaveText('—');
-  await row.click();
+  await row.getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dt')).toHaveText(['Time (UTC)', 'Action']);
   await expect(page.locator('dl dd').nth(1)).toHaveText('staff.viewed_as');
 

@@ -360,7 +360,8 @@ export function toastTitled(page: Page, title: string): Locator {
  */
 export async function setActivityDate(page: Page, label: 'From' | 'To', day: string | null): Promise<void> {
   await page.getByLabel(label, { exact: true }).click();
-  const popover = page.locator('[data-slot="popover-content"]');
+  // The previous picker's popover can still be fading out; only the open one counts.
+  const popover = page.locator('[data-slot="popover-content"][data-state="open"]');
   if (day === null) {
     await popover.getByRole('button', { name: 'Clear' }).click();
     return;

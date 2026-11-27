@@ -465,9 +465,10 @@ test('TEAM-148 malformed URL filters', async ({ page, browser, baseURL }) => {
     );
     await openActivity(page, project.id, query);
     expect((await (await listed).json()).message, query).toBe(INVALID_ACTIVITY_FILTER);
-    const shown = cardTitled(page, 'Activity log').getByText(INVALID_ACTIVITY_FILTER, { exact: true });
-    await expect(shown).toBeVisible();
-    await expect(shown).toHaveClass(/text-destructive/);
+    const failure = cardTitled(page, 'Activity log').getByRole('alert');
+    await expect(failure).toContainText('Could not load the activity log.');
+    await expect(failure.getByText(INVALID_ACTIVITY_FILTER, { exact: true })).toBeVisible();
+    await expect(failure).toHaveAttribute('data-variant', 'destructive');
     await expect(page.getByRole('table')).toHaveCount(0);
   }
 });
@@ -556,9 +557,9 @@ test('TEAM-154 labels and details render as text', async ({ page }) => {
     `${payload} admin invited ${invitee} as a member`,
   ]);
   await expect(activityRowsOnPage(page).nth(1).locator('td:nth-child(3) p')).toHaveText([`${payload} admin`, admin.email]);
-  await activityRowsOnPage(page).first().click();
+  await activityRowsOnPage(page).first().getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dd').nth(1)).toHaveText(`member: ${payload} (${member.email})`);
-  await activityRowsOnPage(page).nth(1).click();
+  await activityRowsOnPage(page).nth(1).getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dd').nth(1)).toHaveText(`invitation: ${invitee}`);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(dialogs).toEqual([]);
