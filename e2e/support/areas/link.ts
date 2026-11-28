@@ -717,22 +717,20 @@ export async function pickExpiry(page: Page, value: string): Promise<void> {
   await expect(popover).toHaveCount(0);
 }
 
-/** Empties a picked expiry: the selected day, clicked again, clears it (the calendar opens on its month). */
+/** Empties a picked expiry with the picker's Clear button. */
 export async function clearExpiry(page: Page): Promise<void> {
   await expiryPicker(page).click();
   const popover = page.locator('[data-slot="popover-content"]');
-  await popover.locator('button[data-selected-single="true"]').click();
-  await page.keyboard.press('Escape');
+  await popover.getByRole('button', { name: 'Clear' }).click();
   await expect(popover).toHaveCount(0);
 }
 
-/** The picker's label for a `datetime-local` value, as date-fns writes `PPP HH:mm` ("November 28th, 2026 10:00"). */
+/** The picker's label for a `datetime-local` value, as the dashboard writes a date-time ("28 Nov 2026, 10:00"). */
 export function expiryLabel(value: string): string {
   const [datePart, time] = value.split('T');
   const [y, m, d] = datePart.split('-').map(Number);
-  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
-  const suffix = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[d % 10] ?? 'th';
-  return `${month} ${d}${suffix}, ${y} ${time}`;
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  return `${d} ${month} ${y}, ${time}`;
 }
 
 // ---- Redirect edges, deferred match races, suspension and expiry zones (link-p1-03)

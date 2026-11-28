@@ -927,16 +927,11 @@ export async function insertDevices(projectId: string, count: number): Promise<s
   return rows.map((row) => row.device_fingerprint);
 }
 
-/**
- * Empties a date-and-time picker that holds a date: opens it and clicks the selected
- * day, which a single-date calendar takes as clearing it. The calendar opens on the
- * current month, so the stored date has to be in it.
- */
+/** Empties a date-and-time picker that holds a date, with the popover's Clear button. */
 export async function clearPickedDate(page: Page, trigger: Locator): Promise<void> {
   await trigger.click();
   const popover = page.locator('[data-slot="popover-content"]');
-  await popover.locator('button[data-selected-single="true"]').click();
-  await page.keyboard.press('Escape');
+  await popover.getByRole('button', { name: 'Clear' }).click();
   await expect(popover).toHaveCount(0);
 }
 
