@@ -1,10 +1,11 @@
 import { expect, signIn, test } from '../../support/fixtures';
-import { shownDate } from '../../support/format';
+import { shownDate, shownDateTime, shownDateTimeIn } from '../../support/format';
 import { headerMenuNames, pickHeaderAction } from '../../support/row-menu';
 import {
   activityRows,
   call,
   campaignRow,
+  clearPickedDate,
   cardTitled,
   checkMessages,
   chooseOption,
@@ -39,6 +40,7 @@ import {
   updatePatched,
   type InAppProject,
 } from '../../support/areas/inapp';
+import { pickDateTime } from '../../support/areas/push';
 import type { Page } from '@playwright/test';
 
 /**
@@ -256,8 +258,8 @@ test.describe('schedule window in Asia/Kolkata', () => {
     await openNewEditor(page, p.project.id);
     await nameAndTitle(page, 'December window', 'In December');
     await stepPill(page, 4, 'Schedule & Limits').click();
-    await editorDate(page, 'Start Date').fill('2026-12-01T10:00');
-    await editorDate(page, 'End Date').fill('2026-12-31T18:00');
+    await pickDateTime(page, editorDate(page, 'Start Date'), new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata', '10:00');
+    await pickDateTime(page, editorDate(page, 'End Date'), new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata', '18:00');
 
     const posted = createPosted(page, p.project.id);
     await saveCampaign(page);
@@ -271,7 +273,7 @@ test.describe('schedule window in Asia/Kolkata', () => {
     expect(await getMessage(p, id)).toMatchObject({ startsAt: '2026-12-01T04:30:00.000Z', endsAt: '2026-12-31T12:30:00.000Z' });
   });
 
-  test('INAPP-079 reopening the editor shifts schedule times by the timezone offset', async ({ page }) => {
+  test('INAPP-079 reopening the editor shows schedule times on the page clock', async ({ page }) => {
     const p = await inAppProject('inapp-079');
     const message = await createInAppMessage(p.owner, p.project.id, {
       name: 'Shifted window',
@@ -283,10 +285,10 @@ test.describe('schedule window in Asia/Kolkata', () => {
     await expect(editorField(page, 'Campaign Name')).toHaveValue('Shifted window');
     await stepPill(page, 4, 'Schedule & Limits').click();
 
-    // Expected (current code): the UTC value cut to 16 characters, not the 10:00 entered.
+    // The stored instants are shown on the page's own clock (10:00 and 18:00 in Kolkata).
     const start = editorDate(page, 'Start Date');
-    await expect(start).toHaveValue('2026-12-01T04:30');
-    await expect(editorDate(page, 'End Date')).toHaveValue('2026-12-31T12:30');
+    await expect(start).toHaveText(shownDateTimeIn(new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata'));
+    await expect(editorDate(page, 'End Date')).toHaveText(shownDateTimeIn(new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata'));
 
     // Untouched, the stored value goes back as it was.
     let patched = updatePatched(page, p.project.id, message.id);
@@ -297,16 +299,15 @@ test.describe('schedule window in Asia/Kolkata', () => {
     await page.getByRole('button', { name: 'Update', exact: true }).click();
     expect((await patched).request().postDataJSON().startsAt).toBe('2026-12-01T04:30:00.000Z');
     await reloaded;
-    await expect(start).toHaveValue('2026-12-01T04:30');
+    await expect(start).toHaveText(shownDateTimeIn(new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata'));
     expect((await getMessage(p, message.id)).startsAt).toBe('2026-12-01T04:30:00.000Z');
 
-    // Touched, the shown value is read as local time and saved shifted.
-    await start.fill('2026-12-01T04:31');
-    await start.fill('2026-12-01T04:30');
+    // Touched, the picked day and time are read on the page's clock and saved as that instant.
+    await pickDateTime(page, start, new Date('2026-12-02T04:30:00.000Z'), 'Asia/Kolkata', '10:30');
     patched = updatePatched(page, p.project.id, message.id);
     await page.getByRole('button', { name: 'Update', exact: true }).click();
     expect((await patched).status()).toBe(200);
-    expect((await getMessage(p, message.id)).startsAt).toBe('2026-11-30T23:00:00.000Z');
+    expect((await getMessage(p, message.id)).startsAt).toBe('2026-12-02T05:00:00.000Z');
   });
 });
 
@@ -321,11 +322,11 @@ test('INAPP-081 clearing a saved schedule date does not clear it', async ({ page
   await openEditEditor(page, p.project.id, message.id);
   await expect(editorField(page, 'Campaign Name')).toHaveValue('Dated');
   await stepPill(page, 4, 'Schedule & Limits').click();
-  await expect(editorDate(page, 'Start Date')).toHaveValue('2026-12-01T00:00');
-  await editorDate(page, 'Start Date').fill('');
-  await editorDate(page, 'End Date').fill('');
-  await expect(editorDate(page, 'Start Date')).toHaveValue('');
-  await expect(editorDate(page, 'End Date')).toHaveValue('');
+  await expect(editorDate(page, 'Start Date')).toHaveText(shownDateTime(new Date('2026-12-01T00:00:00.000Z')));
+  await clearPickedDate(page, editorDate(page, 'Start Date'));
+  await clearPickedDate(page, editorDate(page, 'End Date'));
+  await expect(editorDate(page, 'Start Date')).toHaveText('Select start');
+  await expect(editorDate(page, 'End Date')).toHaveText('Select end');
 
   const patched = updatePatched(page, p.project.id, message.id);
   await page.getByRole('button', { name: 'Update', exact: true }).click();
@@ -458,12 +459,13 @@ test('INAPP-086 edit page loads the saved values', async ({ page }) => {
 
   // Step 4
   await stepPill(page, 4, 'Schedule & Limits').click();
-  await expect(editorDate(page, 'Start Date')).toHaveValue('2026-12-01T09:15');
-  await expect(editorDate(page, 'End Date')).toHaveValue('2026-12-20T17:45');
+  await expect(editorDate(page, 'Start Date')).toHaveText(shownDateTime(new Date('2026-12-01T09:15:00.000Z')));
+  await expect(editorDate(page, 'End Date')).toHaveText(shownDateTime(new Date('2026-12-20T17:45:00.000Z')));
   await expect(editorNumber(page, 'Max shows per user')).toHaveValue('4');
   await expect(editorNumber(page, 'Min interval (seconds)')).toHaveValue('900');
   await expect(page.getByPlaceholder('onboarding, promo, seasonal')).toHaveValue('onboarding, promo');
-  await expect(editorPanel(page).getByRole('button', { name: 'Save Campaign', exact: true })).toBeVisible();
+  // The last step has no Next; saving is the action bar's Update.
+  await expect(editorPanel(page).getByRole('button', { name: 'Next →', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
 });
 

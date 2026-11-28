@@ -1347,19 +1347,27 @@ test('SEG-144 a journey that is not found', async ({ page, clientIp }) => {
   const missingGets = recordRequests(page, 'GET', `/api/projects/${pid}/journeys/${missing}`);
   await page.goto(`/projects/${pid}/journeys/${missing}`);
   await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible();
-  await expect(page.getByText('Journey not found. It may have been deleted.')).toHaveCount(0);
+  await expect(page.getByText('Journey not found.', { exact: true })).toHaveCount(0);
   release();
   for (const id of [missing, foreign.id, 'not-a-uuid']) {
     const gets = id === missing ? missingGets : recordRequests(page, 'GET', `/api/projects/${pid}/journeys/${id}`);
     if (id !== missing) await page.goto(`/projects/${pid}/journeys/${id}`);
-    await expect(page.getByText('Journey not found. It may have been deleted.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Back to journeys' })).toBeVisible();
+    if (id === 'not-a-uuid') {
+      // The API answers a malformed id with a 500: a failed load with Retry, not a missing journey.
+      await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load this journey.' })).toHaveCount(1);
+      await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    } else {
+      await expect(page.getByText('Journey not found.', { exact: true })).toBeVisible();
+      await expect(page.getByText('It may have been deleted.', { exact: true })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Back to journeys' })).toBeVisible();
+    }
     await expect(page.getByText('SEG-144 foreign journey')).toHaveCount(0);
     // No retry: a query that retries stays loading until its last attempt fails, so
     // when the not-found page shows, every GET it would make has been made.
     expect(gets, id).toHaveLength(1);
   }
-  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await page.goto(`/projects/${pid}/journeys/${missing}`);
+  await page.getByRole('link', { name: 'Back to journeys' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/journeys$`));
   await expect(page.getByRole('heading', { name: 'Journeys', exact: true })).toBeVisible();
 });

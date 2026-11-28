@@ -397,13 +397,13 @@ export async function choose(trigger: Locator, option: string): Promise<void> {
   await trigger.page().getByRole('option', { name: option, exact: true }).click();
 }
 
-/** The live count in the editor's header: the number and the line under it. */
+/** The live count in the editor's action bar: the number, and the words beside it. */
 export function countFigure(page: Page): Locator {
-  return page.locator('div.min-w-\\[110px\\] > div').first();
+  return page.getByRole('group', { name: 'Matching people' }).locator('span').first();
 }
 
 export function countCaption(page: Page): Locator {
-  return page.locator('div.min-w-\\[110px\\] > div').nth(1);
+  return page.getByRole('group', { name: 'Matching people' }).locator('span').nth(1);
 }
 
 /** A table row of a list page, by the name link it holds. */

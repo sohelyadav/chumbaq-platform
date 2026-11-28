@@ -723,9 +723,9 @@ export function editorTypeBadge(page: Page): Locator {
   return page.getByRole('heading', { level: 1 }).locator('xpath=following-sibling::*[1]');
 }
 
-/** The editor's icon-only back arrow, left of the heading. */
+/** The editor's way back, the small link above the heading. */
 export function editorBackArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[2]/preceding-sibling::button[1]');
+  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[4]/a[1]');
 }
 
 /** The rows of the CTA Buttons card. */
@@ -755,12 +755,12 @@ export function createPosted(page: Page, projectId: string) {
 
 // ---- Editor steps 2 to 4, editing, detail page (P1)
 
-/** A date-and-time field of the editor's step 4 by its label (no htmlFor, no role). */
+/** The date-and-time picker of the editor's step 4 by its label: its trigger button, which shows the date. */
 export function editorDate(page: Page, label: string): Locator {
   return page
     .locator('label', { hasText: new RegExp(`^${escapeRegExp(label)}$`) })
     .locator('..')
-    .locator('input[type="datetime-local"]');
+    .getByRole('button');
 }
 
 /** One of the option cards of steps 2 and 3 ("On Event", "Mixpanel Cohort", ...), by its label. */
@@ -768,9 +768,9 @@ export function editorChoice(page: Page, label: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}(\\s|$)`) });
 }
 
-/** The editor's scrolling left panel (the steps' fields, not the top bar or the preview). */
+/** The editor's form column (the steps' fields, not the header, the action bar or the preview). */
 export function editorPanel(page: Page): Locator {
-  return page.locator('div.overflow-y-auto.p-5');
+  return page.getByRole('region', { name: 'Campaign form' });
 }
 
 /** The value of one of the detail page's stat cards, by its label. */

@@ -719,7 +719,7 @@ test('SEG-036 operators and value inputs per field type', async ({ page, clientI
   await choose(field, 'First seen');
   await expect(op).toHaveText('is greater than');
   expect(await optionsOf(op)).toEqual(ORDERED_OPS);
-  await expect(rule.locator('input[type="date"]')).toHaveCount(1);
+  await expect(rule.getByRole('button', { name: 'Pick a date' })).toHaveCount(1);
 
   await choose(field, 'Email opt-in');
   await expect(op).toHaveText('is');

@@ -323,7 +323,7 @@ test('SEG-142 an active journey is read-only until paused from the editor', asyn
 
   await signIn(page, p.owner);
   await openJourney(page, pid, journey.id, 'Welcome');
-  const card = page.locator('div.border-destructive\\/40').filter({ hasText: 'This journey is active' });
+  const card = page.locator('[data-slot="alert"]').filter({ hasText: 'This journey is active' });
   await expect(page.getByText('This journey is active', { exact: true })).toBeVisible();
   await expect(card).toContainText(
     'People are part-way through the steps as they stand, so editing is closed while it runs. Pausing stops anyone new entering and lets everyone already inside finish — then the steps can change.',

@@ -414,7 +414,7 @@ test('INAPP-030 new campaign editor opens with defaults', async ({ page }) => {
   await expect(page.getByText('Live Preview', { exact: true })).toBeVisible();
   await expect(page.getByText('Message Title', { exact: true })).toBeVisible();
   // The modal preview draws a close mark.
-  await expect(page.getByRole('button', { name: '✕', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   await expect(page.getByText('Start from a template', { exact: true })).toBeVisible();
   await expect(blankToggle(page)).toHaveText('Starting blank');
 });
