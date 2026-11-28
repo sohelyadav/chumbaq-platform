@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  Users, Send, CalendarClock, Bell, Smartphone, Link2, Loader2,
+  Send, CalendarClock, Smartphone, Link2, Loader2,
   ChevronDown, FlaskConical, Plus, Trash2, Languages, FileText,
-  MousePointerClick, X, Repeat, Images, Timer, ArrowUp, ArrowDown,
-  Check, ChevronRight, AlertCircle, ClipboardList, Globe,
-  LayoutTemplate, Info,
+  X, Repeat, Images, Timer, ArrowUp, ArrowDown,
+  Check, ChevronRight, AlertCircle, Globe,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
 import { Page, PageHeader } from '@/components/page';
 import { formatDate, formatDateTime } from '@/lib/format';
 import {
@@ -607,7 +609,7 @@ function Stepper({
               onClick={() => onSelect(step.key)}
               aria-current={isCurrent ? 'step' : undefined}
               className={[
-                'h-auto gap-2 px-3 py-2 text-left font-normal',
+                'h-auto min-w-0 shrink gap-2 whitespace-normal px-3 py-2 text-left font-normal',
                 isCurrent ? 'bg-muted' : '',
               ].join(' ')}
             >
@@ -624,9 +626,9 @@ function Stepper({
                 ].join(' ')}
               >
                 {problem ? (
-                  <AlertCircle className="h-3.5 w-3.5" />
+                  <AlertCircle className="size-3.5" />
                 ) : isPast ? (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="size-3.5" />
                 ) : (
                   index + 1
                 )}
@@ -663,7 +665,7 @@ export default function PushCampaignComposerPage() {
   const navigate = useNavigate();
   const backToList = `/projects/${projectId}/push-notifications`;
 
-  const { data: configStatus } = usePushConfigStatus(projectId);
+  const { data: configStatus, error: configError, refetch: refetchConfig } = usePushConfigStatus(projectId);
   const {
     data: segmentsData,
     isLoading: segmentsLoading,
@@ -1527,7 +1529,9 @@ export default function PushCampaignComposerPage() {
         }
       />
 
-      {!isConfigured && (
+      {configError && !configStatus ? (
+        <QueryError error={configError} onRetry={() => refetchConfig()} what="push status" />
+      ) : configStatus && !isConfigured && (
         <Alert variant="warning">
           <AlertDescription>
             Push is not set up for this project, so nothing can be sent yet.
@@ -1552,9 +1556,7 @@ export default function PushCampaignComposerPage() {
       {/* ── 1. Audience ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" /> Audience
-          </CardTitle>
+          <CardTitle>Audience</CardTitle>
           <CardDescription>Who receives this campaign.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1676,15 +1678,21 @@ export default function PushCampaignComposerPage() {
                         {!user.pushEnabled && (
                           <span className="text-destructive">no push token</span>
                         )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={`Remove ${user.displayName}`}
-                          onClick={() => removeDevice(user.id)}
-                        >
-                          <X />
-                        </Button>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              className="size-4"
+                              aria-label={`Remove ${user.displayName}`}
+                              onClick={() => removeDevice(user.id)}
+                            >
+                              <X />
+                            </Button>
+                          </TooltipTrigger>
+                          <TooltipContent>{`Remove ${user.displayName}`}</TooltipContent>
+                        </Tooltip>
                       </Badge>
                     ))}
                   </div>
@@ -1818,10 +1826,11 @@ export default function PushCampaignComposerPage() {
                 <Loader2 className="h-4 w-4 animate-spin" /> Counting devices…
               </p>
             ) : audiencePreview.isError ? (
-              <p className="text-sm text-destructive">
-                Couldn&rsquo;t calculate reach for this audience. Try changing the
-                audience or reloading the page.
-              </p>
+              <QueryError
+                error={audiencePreview.error}
+                onRetry={() => audiencePreview.variables && audiencePreview.mutate(audiencePreview.variables)}
+                what="reach for this audience"
+              />
             ) : audiencePreview.data ? (
               <div>
                 <p className="text-3xl font-semibold">
@@ -1853,9 +1862,7 @@ export default function PushCampaignComposerPage() {
               decision that comes first, not one offered halfway down. */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LayoutTemplate className="h-5 w-5" /> Template
-              </CardTitle>
+              <CardTitle>Template</CardTitle>
               <CardDescription>
                 Pick a shape to begin from, then edit everything below. A
                 preset is a starting point, not a constraint.
@@ -1891,9 +1898,7 @@ export default function PushCampaignComposerPage() {
       {/* ── 2. Message ──────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" /> Message
-          </CardTitle>
+          <CardTitle>Message</CardTitle>
           <CardDescription>
             {experimentMode
               ? 'Shared defaults, plus what each variant says.'
@@ -1937,15 +1942,21 @@ export default function PushCampaignComposerPage() {
                 {Object.entries(customData).map(([key, value]) => (
                   <Badge key={key} variant="secondary" className="gap-1 font-normal">
                     {key}: {value}
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon-xs"
-                      aria-label={`Remove ${key}`}
-                      onClick={() => removeDataKey(key)}
-                    >
-                      <X />
-                    </Button>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="size-4"
+                          aria-label={`Remove ${key}`}
+                          onClick={() => removeDataKey(key)}
+                        >
+                          <X />
+                        </Button>
+                      </TooltipTrigger>
+                      <TooltipContent>{`Remove ${key}`}</TooltipContent>
+                    </Tooltip>
                   </Badge>
                 ))}
               </div>
@@ -2375,9 +2386,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <MousePointerClick className="h-5 w-5" /> Action buttons
-                </CardTitle>
+                <CardTitle>Action buttons</CardTitle>
                 <CardDescription>
                   Optional buttons under the notification. Leave this alone for
                   a message that just opens the app when tapped.
@@ -2505,9 +2514,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Images className="h-5 w-5" /> Carousel &amp; countdown
-                </CardTitle>
+                <CardTitle>Carousel &amp; countdown</CardTitle>
                 <CardDescription>
                   Optional images to page through and a countdown to a
                   deadline. Leave this alone for an ordinary notification.
@@ -2820,9 +2827,7 @@ export default function PushCampaignComposerPage() {
             <aside className="h-fit lg:sticky lg:top-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Smartphone className="h-4 w-4" /> Preview
-                  </CardTitle>
+                  <CardTitle>Preview</CardTitle>
                   <CardDescription>
                     How this will be drawn. Personalisation tokens are shown
                     as written — each recipient sees their own value.
@@ -2849,9 +2854,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Smartphone className="h-5 w-5" /> Delivery options
-                </CardTitle>
+                <CardTitle>Delivery options</CardTitle>
                 <CardDescription>
                   Transport behaviour and per-platform settings. Sensible
                   defaults apply if you leave these alone.
@@ -2971,9 +2974,7 @@ export default function PushCampaignComposerPage() {
       {/* ── 6. Schedule ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5" /> Schedule
-          </CardTitle>
+          <CardTitle>Schedule</CardTitle>
           <CardDescription>When this campaign goes out.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -3205,9 +3206,7 @@ export default function PushCampaignComposerPage() {
       {step === 'review' && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardList className="h-5 w-5" /> Review
-            </CardTitle>
+            <CardTitle>Review</CardTitle>
             <CardDescription>
               Everything this campaign will do, in one place. Sending cannot be
               undone, so this restates the three decisions rather than trusting
@@ -3346,11 +3345,7 @@ export default function PushCampaignComposerPage() {
       {/* Sticky rather than fixed: a fixed bar sits outside the dashboard's
           scroll container, so no amount of page padding reliably reserves
           space for it and it covered the last field even at full scroll. */}
-      <div className="sticky bottom-0 -mx-6 border-t bg-background px-6">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 py-4">
-          {/* On the editing stages this says what is wrong with *this* stage;
-              only the review restates the whole send, because that is the only
-              place a send can happen from. */}
+      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
           <p
             className={`text-sm ${
               step !== 'review' && stepProblems[step]
@@ -3416,7 +3411,6 @@ export default function PushCampaignComposerPage() {
             </Button>
             )}
           </div>
-        </div>
       </div>
 
       {/* Applying a template or a preset overwrites every content field, so a

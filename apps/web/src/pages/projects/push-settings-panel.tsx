@@ -4,10 +4,7 @@ import {
   XCircle,
   AlertTriangle,
   Upload,
-  FlaskConical,
   KeyRound,
-  Radio,
-  Smartphone,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -45,6 +42,7 @@ import {
 } from '@/hooks/use-push-notifications';
 import { toast } from '@/components/ui/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import { QueryError } from '@/components/query-error';
 import { formatDay, formatDateTime, formatNumber } from '@/lib/format';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
@@ -128,13 +126,20 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
   const [quietEndTouched, setQuietEndTouched] = useState(false);
   const [maxSendsInput, setMaxSendsInput] = useState<string>('');
   const [maxSendsTouched, setMaxSendsTouched] = useState(false);
-  const { data: configStatus, isLoading: configLoading } = usePushConfigStatus(projectId);
+  const {
+    data: configStatus,
+    isLoading: configLoading,
+    error: configError,
+    refetch: refetchConfig,
+  } = usePushConfigStatus(projectId);
   const configurePush = useConfigurePush(projectId);
   const testSend = useTestSendPush(projectId);
   const {
     data: channels,
     isLoading: channelsLoading,
     isError: channelsIsError,
+    error: channelsError,
+    refetch: refetchChannels,
   } = useProjectChannels(projectId);
   const configureChannel = useConfigureChannel(projectId);
 
@@ -143,6 +148,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
     data: reachability,
     isLoading: reachabilityLoading,
     isError: reachabilityIsError,
+    error: reachabilityError,
+    refetch: refetchReachability,
   } = useReachabilityLosses(projectId, reachabilityDays);
 
   const [fcmJson, setFcmJson] = useState('');
@@ -396,6 +403,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         <CardContent>
           {configLoading ? (
             <Skeleton className="h-8 w-48" />
+          ) : configError && !configStatus ? (
+            <QueryError error={configError} onRetry={() => refetchConfig()} what="push status" />
           ) : isUnreadable ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-destructive">
@@ -459,10 +468,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           is how someone finds out an iOS app needs an APNs key and not Firebase. */}
       <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Radio className="h-5 w-5" />
-              Delivery channels
-            </CardTitle>
+            <CardTitle>Delivery channels</CardTitle>
             <CardDescription>
               Every provider this deployment can send push through, and
               whether this project has credentials for it.
@@ -472,10 +478,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             {channelsLoading ? (
               <Skeleton className="h-8 w-48" />
             ) : channelsIsError ? (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Could not load channel status. Try refreshing the page.</span>
-              </div>
+              <QueryError error={channelsError} onRetry={() => refetchChannels()} what="channel status" />
             ) : (
               <>
                 <ul className="space-y-2">
@@ -783,10 +786,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 <Skeleton className="h-40" />
               </div>
             ) : reachabilityIsError ? (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Could not load reachability data. Try refreshing the page.</span>
-              </div>
+              <QueryError error={reachabilityError} onRetry={() => refetchReachability()} what="reachability data" />
             ) : reachability ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-6">
@@ -877,10 +877,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       {manages && (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Firebase service account (Android and web)
-          </CardTitle>
+          <CardTitle>Firebase service account (Android and web)</CardTitle>
           <CardDescription>
             Paste the Firebase service account JSON from Project Settings &gt;
             Service Accounts &gt; Generate new private key. It is validated
@@ -925,10 +922,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       {manages && apnsSupported && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5" />
-              Apple Push key (iOS)
-            </CardTitle>
+            <CardTitle>Apple Push key (iOS)</CardTitle>
             <CardDescription>
               In Apple Developer, open Certificates, Identifiers &amp; Profiles &gt; Keys, create a
               key with Apple Push Notifications service enabled, and download its .p8 file. Apple
@@ -1047,10 +1041,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           result is rendered inline rather than only as a toast. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FlaskConical className="h-5 w-5" />
-            Test send
-          </CardTitle>
+          <CardTitle>Test send</CardTitle>
           <CardDescription>
             Check this project's push setup against one device without
             creating a campaign.
