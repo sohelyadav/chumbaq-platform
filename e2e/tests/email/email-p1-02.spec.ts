@@ -588,7 +588,7 @@ test('EMAIL-122 engagement cards for email', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/push-notifications/${id}`);
   const engagement = card(page, 'Engagement');
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText('Reported by your email provider through its delivery webhook.');
-  for (const [label, value] of [['Delivered', '4'], ['Opened', '3'], ['Clicks', '1'], ['Bounced', '1'], ['Click-through rate', '25%']]) {
+  for (const [label, value] of [['Delivered', '4'], ['Opened', '3'], ['Clicks', '1'], ['Bounced', '1'], ['Click-through rate', '25.0%']]) {
     await expect(statTile(engagement, label), label).toHaveText(value);
   }
   await expect(engagement.locator('[data-slot="card"]')).toHaveCount(5);
@@ -624,7 +624,10 @@ test('EMAIL-125 delivery card and failures for email', async ({ page }) => {
   await expect(delivery.getByRole('columnheader')).toHaveText(['Address', 'Provider error']);
   for (const failure of failures) {
     const cell = delivery.getByRole('cell', { name: `…${failure.token.slice(-10)}`, exact: true });
-    await expect(cell).toHaveAttribute('title', failure.token);
+    await cell.locator('span').hover();
+    await expect(page.getByRole('tooltip')).toHaveText(failure.token);
+    await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
   }
   await expect(delivery.getByRole('cell', { name: error, exact: true })).toHaveCount(2);
 

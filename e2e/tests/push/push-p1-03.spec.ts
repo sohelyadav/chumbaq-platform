@@ -523,8 +523,8 @@ test('PUSH-183 campaign not found', async ({ page }) => {
   await openCampaign(page, p.project.id, 'abc');
   await expect(page.getByText('Could not load this campaign.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to campaigns' }).click();
-  await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Push Notifications', exact: true }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
 });
 
 test('PUSH-184 header of a sent campaign', async ({ page }) => {
@@ -698,12 +698,14 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
     await cells.nth(0).locator('span').hover();
     await expect(page.getByRole('tooltip')).toHaveText(failures[i].token);
     await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
     await expect(cells.nth(1).locator('span.font-mono')).toHaveText(code);
     if (gloss) await expect(cells.nth(1).locator('span.text-muted-foreground')).toHaveText(gloss);
-    else await expect(cells.nth(1).locator('span')).toHaveCount(1);
+    else await expect(cells.nth(1).locator('span')).toHaveCount(2); // the tooltip trigger and the code
     await cells.nth(1).locator('span').first().hover();
     await expect(page.getByRole('tooltip')).toHaveText(failures[i].error);
     await page.keyboard.press('Escape');
+    await page.mouse.move(0, 0);
   }
   await expect(delivery.getByText('Showing 5 of 250 failures — the rest were not sampled.', { exact: true })).toBeVisible();
 });

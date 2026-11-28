@@ -454,7 +454,7 @@ test('PUSH-252 event for a device outside the campaign’s audience is counted',
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(figureTile(page, 'Engagement', 'Delivered')).toHaveText('1');
   await expect(figureTile(page, 'Engagement', 'Clicks')).toHaveText('1');
-  await expect(figureTile(page, 'Engagement', 'Click-through rate')).toHaveText('100%');
+  await expect(figureTile(page, 'Engagement', 'Click-through rate')).toHaveText('100.0%');
 });
 
 test('PUSH-253 event naming an email or SMS campaign is accepted', async ({ page }) => {
