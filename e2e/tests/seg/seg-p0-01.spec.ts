@@ -676,7 +676,7 @@ test('SEG-093 view-as can read audiences', async ({ page, browser, baseURL, clie
   await expect(audienceDescription(page)).toHaveValue('Known countries');
   await expect(countFigure(page)).toHaveText('—');
   await expect(countCaption(page)).toHaveText('could not count');
-  await expect(page.locator('p.text-destructive', { hasText: READ_ONLY })).toBeVisible();
+  await expect(page.locator('[data-slot="alert"]', { hasText: READ_ONLY })).toBeVisible();
   const toast = toastTitled(page, 'Read-only session');
   await expect(toast.first()).toBeVisible();
   await expect(toast.first()).toContainText(READ_ONLY);

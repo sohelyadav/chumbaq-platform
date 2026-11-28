@@ -22,6 +22,7 @@ import {
   journeyName,
   previewCount,
   previewResponse,
+  pressButton,
   problemLine,
   recordRequests,
   rowNamed,
@@ -1042,7 +1043,7 @@ test('SEG-054 a name is required', async ({ page, clientIp }) => {
   await create.click();
   await expect(toast).toHaveCount(1);
   await audienceName(page).fill('   ');
-  await create.click();
+  await pressButton(create);
   await expect(toast).toHaveCount(2);
   expect(posts).toEqual([]);
 
@@ -1101,7 +1102,7 @@ test('SEG-057 the refresh interval must be 5 to 1440 whole minutes', async ({ pa
   let shown = 0;
   for (const bad of ['4', '1441', '2.5', '']) {
     await refresh.fill(bad);
-    await create.click();
+    await pressButton(create);
     shown += 1;
     await expect(toast, `refresh "${bad}"`).toHaveCount(shown);
   }
@@ -1168,7 +1169,7 @@ test('SEG-061 a server refusal on save is shown', async ({ page, clientIp }) => 
   await expect(first).toContainText('name must be a string, definition must be an object');
 
   refusal = { statusCode: 400, message: 'root.children[0]: behaviour rule requires an eventName', error: 'Bad Request' };
-  await create.click();
+  await pressButton(create);
   await expect(toastTitled(page, 'Could not save')).toHaveCount(2);
   await expect(toastTitled(page, 'Could not save').filter({ hasText: 'root.children[0]: behaviour rule requires an eventName' })).toHaveCount(1);
 

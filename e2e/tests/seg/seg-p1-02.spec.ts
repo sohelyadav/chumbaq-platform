@@ -286,8 +286,7 @@ test('SEG-067 a status change clears a stored error', async ({ page, clientIp })
   await expect(rowNamed(page, 'SEG-067 failing').locator('svg.text-destructive')).toHaveCount(0);
 });
 
-// Asserts the behaviour the case records for today: the editor has no not-found state.
-test('SEG-071 an unknown or another project’s audience id opens a blank editor', async ({ page, clientIp }) => {
+test('SEG-071 an unknown or another project’s audience id shows a not-found page', async ({ page, clientIp }) => {
   const p = await segProject(clientIp, 'seg071');
   const pid = p.project.id;
   const x = await createAccount(clientIp, 'seg071-x');
@@ -303,18 +302,10 @@ test('SEG-071 an unknown or another project’s audience id opens a blank editor
   await signIn(page, p.owner);
   for (const id of [randomUUID(), foreign.id]) {
     await page.goto(`/projects/${pid}/segments/${id}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Audience', exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('No rules yet — this audience would match nobody.', { exact: true })).toBeVisible();
-    await expect(audienceName(page)).toHaveValue('');
-    await expect(page.getByText('SEG-071 foreign audience')).toHaveCount(0);
-
-    await audienceName(page).fill('SEG-071 typed');
-    await page.getByRole('button', { name: 'Profile', exact: true }).click();
-    await ruleCards(page).first().getByPlaceholder('value').fill('IN');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    const refused = toastTitled(page, 'Could not save');
-    await expect(refused).toBeVisible();
-    await expect(refused).toContainText(`Segment ${id} not found`);
+    await expect(page.getByText('Audience not found.', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('link', { name: 'Back to Audiences' })).toBeVisible();
+    // No editor to type into, and nothing of the other project's audience.
+    await expect(audienceName(page)).toHaveCount(0);
     await expect(page.getByText('SEG-071 foreign audience')).toHaveCount(0);
   }
   expect(await segmentRow(foreign.id)).toMatchObject({ name: 'SEG-071 foreign audience', project_id: p2.id });

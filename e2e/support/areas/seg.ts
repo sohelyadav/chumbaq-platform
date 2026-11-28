@@ -654,9 +654,19 @@ export function ruleBin(card: Locator): Locator {
   return card.getByRole('button').first();
 }
 
-/** The red line under the rules naming the first problem (or the count's error). */
+/** The red notice under the rules naming the first problem (or the count's error). */
 export function problemLine(page: Page): Locator {
-  return page.locator('p.text-destructive').filter({ has: page.locator('svg') });
+  return page.locator('[data-slot="alert"]');
+}
+
+/**
+ * Presses a button from the keyboard. A toast the previous press raised sits over the
+ * action bar's right-hand buttons, and a mouse click would wait it out (or close it)
+ * instead of raising a second one.
+ */
+export async function pressButton(button: Locator): Promise<void> {
+  await button.focus();
+  await button.page().keyboard.press('Enter');
 }
 
 /** The rule counter under the rules ("N of 50 rules"). */

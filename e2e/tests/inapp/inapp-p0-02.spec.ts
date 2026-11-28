@@ -828,7 +828,7 @@ test('INAPP-293 message preview renders stored text safely', async ({ page }) =>
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}/edit`);
   await expect(editorField(page, 'Campaign Name')).toHaveValue('Markup body');
-  const live = page.getByText('Live Preview', { exact: true }).locator('xpath=../..');
+  const live = page.getByRole('complementary').filter({ hasText: 'Live Preview' });
   await expect(live.getByText(body, { exact: true })).toBeVisible();
   await expect(live.getByText(buttonText, { exact: true })).toBeVisible();
   await noMarkup();

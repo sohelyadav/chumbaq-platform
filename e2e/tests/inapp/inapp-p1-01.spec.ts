@@ -434,7 +434,8 @@ test('INAPP-031 Next and Previous walk the four steps', async ({ page }) => {
   await next.click();
   await expect(page.getByText('Schedule Window', { exact: true })).toBeVisible();
   await expect(next).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Save Campaign', exact: true })).toHaveCount(2);
+  // Saving is the action bar's alone: the last step adds no second Save.
+  await expect(page.getByRole('button', { name: 'Save Campaign', exact: true })).toHaveCount(1);
 
   await previous.click();
   await expect(page.getByText('Target Users', { exact: true })).toBeVisible();
