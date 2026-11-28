@@ -1,3 +1,4 @@
+import { shownDate } from '../../support/format';
 import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Response } from '@playwright/test';
@@ -34,7 +35,6 @@ import {
   chooseRole,
   insertActivity,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRow,
   membersOf,
@@ -188,7 +188,7 @@ test('TEAM-115 offer billing to another owner', async ({ page }) => {
   const live = billingOffer as { toUserId: string; offeredAt: string; expiresAt: string };
   expect(live.toUserId).toBe(coOwner.userId);
   expect(new Date(live.expiresAt).getTime() - new Date(live.offeredAt).getTime()).toBe(7 * 24 * 60 * 60 * 1000);
-  await expect(card.getByText(`Offered to Cara Co, until ${joinedLabel(new Date(live.expiresAt))}.`, { exact: true })).toBeVisible();
+  await expect(card.getByText(`Offered to Cara Co, until ${shownDate(new Date(live.expiresAt))}.`, { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Cancel offer' })).toBeVisible();
 
   const [entry] = (await activityPage(project.id, owner, 'group=team')).entries;
@@ -339,7 +339,7 @@ test('TEAM-122 receiver sees the offer and accepts', async ({ page, browser, bas
   await openSettings(page, project.id);
   const card = cardTitled(page, 'Take over billing');
   await expect(card.locator('[data-slot="card-description"]')).toHaveText(
-    `You have been offered billing ownership of this project, until ${joinedLabel(new Date(offer.expiresAt))}. It then counts towards your project limit and its members use your seats.`,
+    `You have been offered billing ownership of this project, until ${shownDate(new Date(offer.expiresAt))}. It then counts towards your project limit and its members use your seats.`,
   );
   await expect(card.getByRole('button')).toHaveText(['Accept billing', 'Decline']);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);

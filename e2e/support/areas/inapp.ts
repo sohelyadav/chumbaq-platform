@@ -930,7 +930,8 @@ export async function insertDevices(projectId: string, count: number): Promise<s
 /** Empties a date-and-time picker that holds a date, with the popover's Clear button. */
 export async function clearPickedDate(page: Page, trigger: Locator): Promise<void> {
   await trigger.click();
-  const popover = page.locator('[data-slot="popover-content"]');
+  // The previous picker's popover can still be fading out; only the open one counts.
+  const popover = page.locator('[data-slot="popover-content"][data-state="open"]');
   await popover.getByRole('button', { name: 'Clear' }).click();
   await expect(popover).toHaveCount(0);
 }
