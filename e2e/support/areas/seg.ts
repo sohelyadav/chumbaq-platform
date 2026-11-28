@@ -458,7 +458,7 @@ export function journeyEventName(page: Page): Locator {
 
 /** The sentence in the editor's sticky bar naming the first problem, or what saving does. */
 export function journeyActionBar(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0 p');
+  return page.locator('[data-slot="page-action-bar"] p');
 }
 
 /** One step's card in the journey editor, by its "Step N" badge. */
@@ -657,16 +657,6 @@ export function ruleBin(card: Locator): Locator {
 /** The red notice under the rules naming the first problem (or the count's error). */
 export function problemLine(page: Page): Locator {
   return page.locator('[data-slot="alert"]');
-}
-
-/**
- * Presses a button from the keyboard. A toast the previous press raised sits over the
- * action bar's right-hand buttons, and a mouse click would wait it out (or close it)
- * instead of raising a second one.
- */
-export async function pressButton(button: Locator): Promise<void> {
-  await button.focus();
-  await button.page().keyboard.press('Enter');
 }
 
 /** The rule counter under the rules ("N of 50 rules"). */

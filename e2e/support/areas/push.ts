@@ -648,12 +648,12 @@ export function stepButton(page: Page, label: 'Audience' | 'Message' | 'Delivery
 
 /** The message in the composer's sticky action bar. */
 export function actionBar(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0 p').first();
+  return page.locator('[data-slot="page-action-bar"] p').first();
 }
 
 /** The composer's Next button, in its action bar (not the preview's or a calendar's). */
 export function nextButton(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0').getByRole('button', { name: 'Next', exact: true });
+  return page.locator('[data-slot="page-action-bar"]').getByRole('button', { name: 'Next', exact: true });
 }
 
 /** The switch in a bordered row whose shadcn Label is `label`. */

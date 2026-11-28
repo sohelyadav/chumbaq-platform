@@ -725,7 +725,7 @@ export function editorTypeBadge(page: Page): Locator {
 
 /** The editor's way back, the small link above the heading. */
 export function editorBackArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[4]/a[1]');
+  return page.getByRole('link', { name: 'In-App Messages', exact: true }).and(page.locator(':not([data-sidebar])'));
 }
 
 /** The rows of the CTA Buttons card. */
