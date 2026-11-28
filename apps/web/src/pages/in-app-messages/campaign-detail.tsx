@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import axios from 'axios';
 import {
@@ -64,10 +64,13 @@ export default function CampaignDetailPage() {
   const [showTrigger, setShowTrigger] = useState(false);
 
   const range = RANGES[rangeIdx];
-  const start = range.days > 0
-    ? new Date(Date.now() - range.days * 86400000).toISOString()
-    : undefined;
-  const end = range.days > 0 ? new Date().toISOString() : undefined;
+  // Fixed per range: a new timestamp on every render would be a new query every render.
+  const { start, end } = useMemo(() => {
+    const now = Date.now();
+    return range.days > 0
+      ? { start: new Date(now - range.days * 86400000).toISOString(), end: new Date(now).toISOString() }
+      : { start: undefined, end: undefined };
+  }, [range.days]);
 
   const { data: message, isLoading, error, refetch } = useInAppMessage(projectId, id);
   const analyticsQ = useMessageAnalytics(projectId, id);

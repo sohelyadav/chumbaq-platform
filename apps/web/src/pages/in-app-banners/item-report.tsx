@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiGet } from '@/lib/api';
 import { useBannerCategoryDetail, type InAppBanner, type WidgetTimeseriesPoint } from '@/hooks/use-inline-banners';
@@ -75,8 +75,11 @@ export default function ItemReportPage() {
   const { data: banner, isLoading, error, refetch } = useBannerDetail(itemId);
   const { data: category } = useBannerCategoryDetail(categoryId);
 
-  const start = new Date(Date.now() - range.days * 86400000).toISOString();
-  const end = new Date().toISOString();
+  // Fixed per range: a new timestamp on every render would be a new query every render.
+  const { start, end } = useMemo(() => {
+    const now = Date.now();
+    return { start: new Date(now - range.days * 86400000).toISOString(), end: new Date(now).toISOString() };
+  }, [range.days]);
   const tsQ = useBannerTimeseries(categoryId, start, end, range.granularity);
   const timeseries = tsQ.data;
 
