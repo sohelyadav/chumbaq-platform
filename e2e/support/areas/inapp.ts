@@ -558,9 +558,13 @@ export function dialogField(scope: Locator, label: string): Locator {
     .and(scope.page().locator(':not([type="color"])'));
 }
 
-/** A multi-item widget's item card on the detail page, by its title. */
+/** An item of a widget's detail page by its title: its table row, or the card of a single banner. */
 export function widgetItemCard(page: Page, title: string): Locator {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(title, { exact: true }) });
+  const named = page.getByText(title, { exact: true });
+  return page
+    .getByRole('row')
+    .filter({ has: named })
+    .or(page.locator('[data-slot="card"]').filter({ has: named }).filter({ hasNot: page.getByRole('row') }));
 }
 
 /** Picks an option of a Radix select. */
@@ -773,8 +777,8 @@ export function editorPanel(page: Page): Locator {
 export function detailStat(page: Page, label: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-lg');
+    .filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
+    .locator('div.text-2xl');
 }
 
 /** A card of the detail page by its title. */

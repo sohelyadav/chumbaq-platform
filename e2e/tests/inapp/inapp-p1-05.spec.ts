@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto';
 import type { Locator, Page } from '@playwright/test';
 import { expect, signIn, test } from '../../support/fixtures';
+import { confirmDialog, headerMenuNames, pickHeaderAction, pickRowAction } from '../../support/row-menu';
 import { newClientIp } from '../../support/api';
 import {
   activityRows,
@@ -492,7 +493,7 @@ test('INAPP-311 trigger to more than 500 devices', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
   await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
   await expect(toastWithTitle(page, 'Queued for 1201 devices')).toBeVisible({ timeout: 20_000 });
@@ -519,7 +520,7 @@ test('INAPP-313 double click on All Users triggers twice', async ({ page }) => {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     await route.continue();
   });
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
   await dialog.getByRole('button', { name: 'All Users', exact: true }).dblclick();
 
@@ -544,7 +545,7 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   // after the failure under test, is then the only one on screen.
   const failTrigger = async () => {
     const before = triggerFailed.length;
-    await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+    await pickHeaderAction(page, 'Trigger Now');
     const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
     await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
     await expect.poll(() => triggerFailed.length).toBe(before + 1);
@@ -556,7 +557,7 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   await page.goto(`/projects/${p.project.id}/in-app-messages/${draft.id}`);
   await expect(detailBadge(page, 'Untitled draft').getByText('Draft', { exact: true })).toBeVisible();
   const refused = apiResponse(page, 'POST', `/in-app-messages/${draft.id}/activate`);
-  await page.getByRole('button', { name: 'Activate', exact: true }).click();
+  await pickHeaderAction(page, 'Activate');
   const response = await refused;
   expect(response.status()).toBe(400);
   expect((await response.json()).message).toBe('Message must have a title before activation');
@@ -566,7 +567,7 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   await failTrigger();
   await expect(toastTitles(page)).resolves.toEqual(['Failed to trigger']);
   await expect(detailBadge(page, 'Untitled draft').getByText('Draft', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Activate', exact: true })).toBeVisible();
+  expect(await headerMenuNames(page)).toContain('Activate');
   expect((await messageRow(draft.id))?.status).toBe('draft');
 
   // The same for Pause when its request fails.
@@ -574,14 +575,14 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   const failed = await failRequests(page, (method, pathname) => method === 'POST' && pathname.endsWith(`/in-app-messages/${live.id}/pause`));
   await page.goto(`/projects/${p.project.id}/in-app-messages/${live.id}`);
   await expect(detailBadge(page, 'Live campaign').getByText('Active', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await pickHeaderAction(page, 'Pause');
   await expect.poll(() => failed.length).toBe(1);
   await expect.poll(() => errors.length).toBeGreaterThan(0);
   expect(errors.join('\n')).toContain('status code 500');
   await failTrigger();
   await expect(toastTitles(page)).resolves.toEqual(['Failed to trigger']);
   await expect(detailBadge(page, 'Live campaign').getByText('Active', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  expect(await headerMenuNames(page)).toContain('Pause');
   expect((await messageRow(live.id))?.status).toBe('active');
   expect(errors).toHaveLength(1);
   expect(await pendingRows(draft.id)).toHaveLength(0);
@@ -620,9 +621,9 @@ test('INAPP-322 a new item collides on sort order after a delete', async ({ page
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   await expect(itemTitlesShown(page)).toHaveText(['Item A', 'Item B', 'Item C']);
 
-  page.once('dialog', (dialog) => dialog.accept());
   const deleted = apiResponse(page, 'DELETE', `/api/in-app-banners/${items[1].id}`);
-  await widgetItemCard(page, 'Item B').getByRole('button').nth(4).click();
+  await pickRowAction(widgetItemCard(page, 'Item B'), 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   expect((await deleted).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Items (2)' })).toBeVisible();
 
@@ -675,7 +676,7 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   const card = widgetItemCard(page, 'Dated slide');
   await expect(card.getByText(/^From: .* · Until: .*$/)).toBeVisible();
-  await card.getByRole('button').nth(3).click();
+  await pickRowAction(card, 'Edit');
   const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
   await expect(dialogField(dialog, 'CTA Text')).toHaveValue('Buy');
   await dialogField(dialog, 'CTA Text').fill('');
@@ -701,7 +702,7 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
 
   // A story's Click URL: cleared (then its CTA, which the Click URL needs), still kept.
   await page.goto(`/projects/${p.project.id}/widgets/stories/${stories.widget.id}`);
-  await widgetItemCard(page, 'Linked story').getByRole('button').nth(3).click();
+  await pickRowAction(widgetItemCard(page, 'Linked story'), 'Edit');
   const storyDialog = page.getByRole('dialog', { name: 'Image Story' });
   await expect(dialogField(storyDialog, 'Click URL *')).toHaveValue('https://example.com/story-offer');
   await dialogField(storyDialog, 'Click URL *').fill('');
@@ -725,7 +726,7 @@ test('INAPP-324 item edit: clearing one UTM value removes it, clearing all keeps
   await signIn(page, p.owner);
   // A story's edit dialog is titled by its story type.
   const editAndSave = async (title: string, id: string, clear: string[], dialogTitle = 'Edit Banner') => {
-    await widgetItemCard(page, title).getByRole('button').nth(3).click();
+    await pickRowAction(widgetItemCard(page, title), 'Edit');
     const dialog = page.getByRole('dialog', { name: dialogTitle });
     await expect(dialogField(dialog, 'Source')).toHaveValue('app');
     for (const label of clear) await dialogField(dialog, label).fill('');
@@ -788,8 +789,8 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   await expect.poll(() => failed.length).toBe(1);
   await widgetItemCard(page, 'Item A').getByRole('button', { name: 'Move down' }).click();
   await expect.poll(() => failed.length).toBe(2);
-  page.once('dialog', (dialog) => dialog.accept());
-  await widgetItemCard(page, 'Item B').getByRole('button').nth(4).click();
+  await pickRowAction(widgetItemCard(page, 'Item B'), 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.poll(() => failed.length).toBe(3);
   // Expected (current code): nothing says any of them failed. Only the status select
   // reports its failure, so its toast, shown after the three, is the only one on screen.
@@ -804,7 +805,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   await expect(toggle).toBeChecked();
   await toggle.click();
   await expect.poll(() => failed.length).toBe(4);
-  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await pickRowAction(widgetItemCard(page, 'Only banner'), 'Delete');
   await expect.poll(() => failed.length).toBe(5);
   await failStatusChange(single.widget.id);
   await expect(toastTitles(page)).resolves.toEqual(['Failed to update status']);

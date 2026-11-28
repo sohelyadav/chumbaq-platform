@@ -146,7 +146,7 @@ export default function CampaignDetailPage() {
           <span className="inline-flex flex-wrap items-center gap-x-1.5">
             {type && (
               <>
-                <type.icon className="size-4" /> {type.label} ·
+                <type.icon className="size-4" /> {type.label} ·{' '}
               </>
             )}
             Created {formatDate(message.createdAt)}

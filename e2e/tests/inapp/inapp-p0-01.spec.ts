@@ -1,4 +1,4 @@
-import { confirmDialog } from '../../support/row-menu';
+import { confirmDialog, headerMenuNames, pickHeaderAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import { expect, signIn, test } from '../../support/fixtures';
 import {
@@ -297,7 +297,7 @@ test('INAPP-094 activate on the detail page', async ({ page }) => {
   await expect(detailBadge(page, 'Detail activate').getByText('Draft', { exact: true })).toBeVisible();
 
   const activated = page.waitForResponse((r) => r.url().endsWith(`/in-app-messages/${message.id}/activate`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Activate', exact: true }).click();
+  await pickHeaderAction(page, 'Activate');
   const response = await activated;
   expect(response.status()).toBe(201);
   expect((await response.json()).data.status).toBe('active');
@@ -308,12 +308,13 @@ test('INAPP-094 activate on the detail page', async ({ page }) => {
   await page.waitForTimeout(1000);
   await expect(toastTitled(page, 'Campaign activated')).toHaveCount(0);
   await expect(detailBadge(page, 'Detail activate').getByText('Draft', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Activate', exact: true })).toBeVisible();
+  expect(await headerMenuNames(page)).toContain('Activate');
 
   await page.reload();
   await expect(detailBadge(page, 'Detail activate').getByText('Active', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Activate', exact: true })).toHaveCount(0);
+  const active = await headerMenuNames(page);
+  expect(active).toContain('Pause');
+  expect(active).not.toContain('Activate');
 });
 
 test('INAPP-095 pause on the detail page', async ({ page }) => {
@@ -324,7 +325,7 @@ test('INAPP-095 pause on the detail page', async ({ page }) => {
   await expect(detailBadge(page, 'Detail pause').getByText('Active', { exact: true })).toBeVisible();
 
   const paused = page.waitForResponse((r) => r.url().endsWith(`/in-app-messages/${message.id}/pause`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await pickHeaderAction(page, 'Pause');
   const response = await paused;
   expect(response.status()).toBe(201);
   expect((await response.json()).data.status).toBe('paused');
@@ -334,8 +335,9 @@ test('INAPP-095 pause on the detail page', async ({ page }) => {
 
   await page.reload();
   await expect(detailBadge(page, 'Detail pause').getByText('Paused', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Activate', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(0);
+  const stopped = await headerMenuNames(page);
+  expect(stopped).toContain('Activate');
+  expect(stopped).not.toContain('Pause');
 });
 
 test('INAPP-109 message from another project', async ({ page }) => {
@@ -372,7 +374,7 @@ test('INAPP-111 trigger to all users', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
   await expect(dialog.getByText('Push "Flash sale" to users immediately. Select target:')).toBeVisible();
   await dialog.getByRole('button', { name: 'All Users', exact: true }).click();

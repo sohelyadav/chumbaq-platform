@@ -29,3 +29,30 @@ export async function withRowMenu(row: Locator, check: (menu: Locator) => Promis
   await row.page().keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 }
+
+/** The ⋮ button of a page header ("Actions for <name>"): the first on the page, ahead of any row's. */
+export function headerActions(page: Page): Locator {
+  return page.getByRole('button', { name: /^Actions for / }).first();
+}
+
+/** Opens the header's ⋮ menu and returns the menu item called `name`, without clicking it. */
+export async function headerMenuEntry(page: Page, name: string): Promise<Locator> {
+  await headerActions(page).click();
+  return page.getByRole('menuitem', { name, exact: true });
+}
+
+/** Opens the header's ⋮ menu and chooses `name`. */
+export async function pickHeaderAction(page: Page, name: string): Promise<void> {
+  await (await headerMenuEntry(page, name)).click();
+}
+
+/** The names of the header's menu items, in order; the menu is closed again afterwards. */
+export async function headerMenuNames(page: Page): Promise<string[]> {
+  await headerActions(page).click();
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  const names = (await menu.getByRole('menuitem').allTextContents()).map((t) => t.trim());
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  return names;
+}

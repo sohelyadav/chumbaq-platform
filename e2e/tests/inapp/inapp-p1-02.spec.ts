@@ -1,4 +1,6 @@
 import { expect, signIn, test } from '../../support/fixtures';
+import { shownDate } from '../../support/format';
+import { headerMenuNames, pickHeaderAction } from '../../support/row-menu';
 import {
   activityRows,
   call,
@@ -51,7 +53,6 @@ test.describe.configure({ mode: 'parallel' });
 const MESSAGES = (projectId: string) => `/api/projects/${projectId}/in-app-messages`;
 const TRIGGER = (projectId: string) => `/api/projects/${projectId}/in-app-messages/trigger`;
 /** The filled look of a selected range button. */
-const FILLED = /(^|\s)bg-primary(\s|$)/;
 
 async function openNewEditor(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages/new`);
@@ -516,12 +517,8 @@ test('INAPP-092 detail header and actions for a draft', async ({ page }) => {
   await openDetail(page, p.project.id, message.id, 'Welcome modal');
 
   await expect(detailBadge(page, 'Welcome modal')).toContainText('Draft');
-  const localDate = await page.evaluate((iso) => new Date(iso).toLocaleDateString(), message.createdAt as string);
-  await expect(page.getByText(`💬 Modal · Created ${localDate}`, { exact: true })).toBeVisible();
-  for (const name of ['Trigger Now', 'Activate', 'Edit']) {
-    await expect(page.getByRole('button', { name, exact: true }), name).toBeVisible();
-  }
-  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toHaveCount(0);
+  await expect(page.getByText(`Modal · Created ${shownDate(new Date(message.createdAt as string))}`, { exact: true })).toBeVisible();
+  expect(await headerMenuNames(page)).toEqual(['Trigger Now', 'Activate', 'Edit']);
 });
 
 test('INAPP-096 activating twice writes one log entry', async () => {
@@ -577,8 +574,6 @@ test('INAPP-098 stats grid from analytics', async ({ page }) => {
   for (const [label, value] of expected) {
     await expect(detailStat(page, label), label).toHaveText(value);
   }
-  // The labels are upper-cased by CSS only.
-  await expect(page.locator('p', { hasText: /^Unique Users$/ })).toHaveCSS('text-transform', 'uppercase');
 });
 
 test('INAPP-099 stats with no events', async ({ page }) => {
@@ -590,7 +585,7 @@ test('INAPP-099 stats with no events', async ({ page }) => {
   for (const label of ['Delivered', 'Impressions', 'Clicks', 'Dismissed', 'Unique Users']) {
     await expect(detailStat(page, label), label).toHaveText('0');
   }
-  await expect(detailStat(page, 'CTR')).toHaveText('0.0%');
+  await expect(detailStat(page, 'CTR')).toHaveText('—');
   await expect(cardTitled(page, 'Performance Over Time').getByText('No data available for this period', { exact: true })).toBeVisible();
 
   const funnel = cardTitled(page, 'Conversion Funnel');
@@ -630,14 +625,14 @@ test('INAPP-101 time range buttons', async ({ page }) => {
     });
 
   const card = cardTitled(page, 'Performance Over Time');
-  const rangeButton = (label: string) => card.getByRole('button', { name: label, exact: true });
+  const rangeButton = (label: string) => card.getByRole('tab', { name: label, exact: true });
   const ticks = card.locator('.recharts-xAxis .recharts-cartesian-axis-tick');
 
   const first = nextAnswer(30);
   await openDetail(page, p.project.id, message.id, 'Over time');
   expect(((await (await first).json()).data as unknown[]).length).toBe(2);
-  await expect(rangeButton('30d')).toHaveClass(FILLED);
-  await expect(rangeButton('7d')).not.toHaveClass(FILLED);
+  await expect(rangeButton('30d')).toHaveAttribute('aria-selected', 'true');
+  await expect(rangeButton('7d')).toHaveAttribute('aria-selected', 'false');
 
   for (const [label, days, buckets] of [
     ['7d', 7, 1],
@@ -648,7 +643,7 @@ test('INAPP-101 time range buttons', async ({ page }) => {
     await rangeButton(label).click();
     const response = await answer;
     expect(((await response.json()).data as unknown[]).length, label).toBe(buckets);
-    await expect(rangeButton(label), label).toHaveClass(FILLED);
+    await expect(rangeButton(label), label).toHaveAttribute('aria-selected', 'true');
     await expect(ticks, label).toHaveCount(buckets, { timeout: 5_000 });
   }
 
@@ -656,7 +651,7 @@ test('INAPP-101 time range buttons', async ({ page }) => {
   await rangeButton('All').click();
   const allResponse = await all;
   expect(new URL(allResponse.url()).search).toBe('');
-  await expect(rangeButton('All')).toHaveClass(FILLED);
+  await expect(rangeButton('All')).toHaveAttribute('aria-selected', 'true');
 });
 
 test('INAPP-105 Button Click Breakdown', async ({ page }) => {
@@ -700,12 +695,11 @@ test('INAPP-107 detail loading and not-found states', async ({ page }) => {
     await route.continue();
   });
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  const pulsing = page.locator('main .animate-pulse');
-  await expect(pulsing).toHaveCount(5);
-  await expect(page.locator('main [data-slot="card"] .animate-pulse')).toHaveCount(4);
+  const loading = page.locator('main [aria-busy="true"]').first();
+  await expect(loading).toBeVisible();
   expect(released).toBe(false);
   await expect(page.getByRole('heading', { level: 1, name: 'Slow to load', exact: true })).toBeVisible();
-  await expect(pulsing).toHaveCount(0);
+  await expect(loading).toHaveCount(0);
   await page.unrouteAll({ behavior: 'wait' });
 
   const missing = '0b7e4a1c-3f52-4d2e-9a61-7c8d9e0f1a2b';
@@ -726,7 +720,7 @@ test('INAPP-110 trigger dialog content', async ({ page }) => {
   const message = await createInAppMessage(p.owner, p.project.id, { name: 'Flash sale' });
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Flash sale');
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
 
   const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
   await expect(dialog).toBeVisible();
@@ -744,7 +738,7 @@ test('INAPP-112 trigger with no devices', async ({ page }) => {
   const activityBefore = (await activityRows(p.project.id)).length;
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Nobody here');
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
   const posted = page.waitForResponse((r) => r.url().endsWith(TRIGGER(p.project.id)) && r.request().method() === 'POST');
   await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
@@ -769,7 +763,7 @@ test('INAPP-115 trigger works on a draft message', async ({ page }) => {
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Never activated');
   await expect(detailBadge(page, 'Never activated')).toContainText('Draft');
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
   await expect(toastTitled(page, 'Queued for 1 devices')).toBeVisible();
   expect((await pendingRows(message.id)).map((r) => r.device_fingerprint)).toEqual([device.fingerprint]);

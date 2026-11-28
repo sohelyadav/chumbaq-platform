@@ -1,4 +1,5 @@
-import { confirmDialog } from '../../support/row-menu';
+import { confirmDialog, headerMenuNames, pickHeaderAction, pickRowAction, withRowMenu } from '../../support/row-menu';
+import { shownDateTime } from '../../support/format';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Browser, Page } from '@playwright/test';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
@@ -62,7 +63,6 @@ const DAY = 24 * 60 * 60 * 1000;
 const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
 const IMAGE = 'https://example.com/banner.jpg';
 /** The filled look of a selected range button. */
-const FILLED = /(^|\s)bg-primary(\s|$)/;
 /** The look of the selected half of the story type toggle. */
 const SELECTED = /(^|\s)bg-background(\s|$)/;
 const BACKGROUND_REFUSED = 'backgroundColor must be a hex, rgb() or rgba() colour';
@@ -100,11 +100,6 @@ function projectItems(projectId: string) {
     `SELECT b.* FROM in_app_banners b JOIN banner_categories c ON c.id = b.category_id WHERE c.project_id = $1 ORDER BY b.created_at`,
     [projectId],
   );
-}
-
-/** A date as the browser shows it with toLocaleString / toLocaleDateString. */
-function localString(page: Page, at: string, dateOnly = false): Promise<string> {
-  return page.evaluate(([value, only]) => (only ? new Date(value).toLocaleDateString() : new Date(value).toLocaleString()), [at, dateOnly] as const);
 }
 
 // ------------------------------------------------------------ L. Widget editor ---
@@ -624,10 +619,9 @@ test('INAPP-231 banner (single layout) detail by URL', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}`);
-  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Banners', exact: true })).toBeVisible();
   await expect(detailBadge(page, 'Spring banner').getByText('Active', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copy ID', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeVisible();
+  expect(await headerMenuNames(page)).toEqual(['Copy ID', 'Settings']);
   await expect(page.getByRole('combobox')).toHaveText('Active');
   await expect(page.getByRole('tab')).toHaveCount(0);
 
@@ -636,13 +630,14 @@ test('INAPP-231 banner (single layout) detail by URL', async ({ page }) => {
   await expect(card.getByText('Live', { exact: true })).toBeVisible();
   await expect(card.getByText('https://example.com/spring', { exact: true })).toBeVisible();
   await expect(card.getByText('CTA: Shop', { exact: true })).toBeVisible();
-  const window = `From: ${await localString(page, startsAt)} · Until: ${await localString(page, expiresAt)}`;
+  const window = `From: ${shownDateTime(new Date(startsAt))} · Until: ${shownDateTime(new Date(expiresAt))}`;
   await expect(card.getByText(window, { exact: true })).toBeVisible();
   await expect(card.getByText('2 impressions', { exact: true })).toBeVisible();
   await expect(card.getByText('3 clicks', { exact: true })).toBeVisible();
   await expect(card.getByRole('switch')).toBeChecked();
-  await expect(card.getByRole('button', { name: 'Edit', exact: true })).toBeVisible();
-  await expect(card.getByRole('button', { name: 'Delete', exact: true })).toBeVisible();
+  await withRowMenu(card, async (menu) => {
+    await expect(menu.getByRole('menuitem')).toHaveText(['Edit', 'Delete']);
+  });
 });
 
 test('INAPP-235 single banner: no banner yet', async ({ page }) => {
@@ -688,7 +683,7 @@ test('INAPP-236 single banner: edit, toggle, delete', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}`);
 
   let card = widgetItemCard(page, 'Sale old');
-  await card.getByRole('button', { name: 'Edit', exact: true }).click();
+  await pickRowAction(card, 'Edit');
   const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
   await expect(dialogField(dialog, 'Title *')).toHaveValue('Sale old');
   await dialogField(dialog, 'Title *').fill('Sale');
@@ -708,11 +703,12 @@ test('INAPP-236 single banner: edit, toggle, delete', async ({ page }) => {
   expect((await widgetItemRow(items[0].id))?.is_active).toBe(false);
 
   const deleted = apiResponse(page, 'DELETE', `/api/in-app-banners/${items[0].id}`);
-  await card.getByRole('button', { name: 'Delete', exact: true }).click();
+  await pickRowAction(card, 'Delete');
   expect((await deleted).status()).toBe(200);
   await expect(page.getByText('No banner set yet.', { exact: true })).toBeVisible();
   // No confirmation prompt on this delete.
   expect(dialogs).toEqual([]);
+  await expect(confirmDialog(page)).toHaveCount(0);
   expect(await widgetItemRows(widget.id)).toEqual([]);
 
   const entries = await activityRows(p.project.id, 'content.deleted');
@@ -743,14 +739,14 @@ test('INAPP-238 multi-item detail with tabs', async ({ page }) => {
   await expect(card.locator('svg.lucide-grip-vertical')).toBeVisible();
   await expect(card.locator('img')).toHaveAttribute('src', 'https://example.com/c.png');
   await expect(card.getByText('https://example.com/c', { exact: true })).toBeVisible();
-  await expect(card.getByTitle('Impressions')).toHaveText('0');
-  await expect(card.getByTitle('Clicks')).toHaveText('0');
-  await expect(card.getByTitle('Toggle analytics')).toBeVisible();
+  await expect(card.getByRole('cell').nth(3)).toHaveText('0');
+  await expect(card.getByRole('cell').nth(4)).toHaveText('0');
   await expect(card.getByRole('switch')).toBeChecked();
-  // Move up, Move down, Toggle analytics, edit (pencil), delete (trash).
-  await expect(card.getByRole('button')).toHaveCount(5);
-  await expect(card.locator('svg.lucide-pencil')).toBeVisible();
-  await expect(card.locator('svg.lucide-trash2, svg.lucide-trash-2')).toBeVisible();
+  // Move up, Move down and the ⋮ menu: report, edit, delete.
+  await expect(card.getByRole('button')).toHaveCount(3);
+  await withRowMenu(card, async (menu) => {
+    await expect(menu.getByRole('menuitem')).toHaveText(['Report', 'Edit', 'Delete']);
+  });
   expect(third.sortOrder).toBe(2);
 });
 
@@ -760,7 +756,8 @@ test('INAPP-239 multi-item empty state', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   await expect(page.getByRole('tab', { name: 'Items (0)' })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByText('No items yet. Add one to get started.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No items yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Add one to get started.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add Item', exact: true })).toBeVisible();
 });
 
@@ -810,7 +807,7 @@ test('INAPP-242 edit an item', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   const card = widgetItemCard(page, 'Slide one');
-  await card.getByRole('button').nth(3).click();
+  await pickRowAction(card, 'Edit');
 
   const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
   await expect(dialogField(dialog, 'Title *')).toHaveValue('Slide one');
@@ -856,26 +853,19 @@ test('INAPP-245 delete an item', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   const card = widgetItemCard(page, 'Slide 2');
-  const prompts: string[] = [];
 
-  // Dismissing the prompt keeps the item.
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.dismiss();
-  });
-  await card.getByRole('button').nth(4).click();
-  await expect.poll(() => prompts.length).toBe(1);
+  // Cancelling the confirmation keeps the item.
+  await pickRowAction(card, 'Delete');
+  await expect(confirmDialog(page, 'Delete this item?')).toContainText('This cannot be undone.');
+  await confirmDialog(page).getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(confirmDialog(page)).toHaveCount(0);
   await expect(card).toBeVisible();
   expect(await widgetItemRows(widget.id)).toHaveLength(2);
 
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.accept();
-  });
   const deleted = apiResponse(page, 'DELETE', `/api/in-app-banners/${items[1].id}`);
-  await card.getByRole('button').nth(4).click();
+  await pickRowAction(card, 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   const response = await deleted;
-  expect(prompts).toEqual(['Delete this item? This cannot be undone.', 'Delete this item? This cannot be undone.']);
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual({ message: 'In-app banner deleted successfully' });
   await expect(card).toHaveCount(0);
@@ -924,7 +914,7 @@ test('INAPP-246 move items up and down', async ({ page }) => {
   expect(served.banners.map((x: { title: string }) => x.title)).toEqual(['Item B', 'Item C', 'Item A']);
 });
 
-test('INAPP-249 item analytics row and full report link', async ({ page }) => {
+test('INAPP-249 item counts and full report link', async ({ page }) => {
   const p = await inAppProject('inapp-249');
   const { widget, items } = await widgetWith(p, { name: 'Measured carousel' }, [{ title: 'Measured slide' }], 'active');
   await widgetTraffic(p, widget.id, 10, Array.from({ length: 3 }, () => ({ bannerId: items[0].id })));
@@ -933,19 +923,10 @@ test('INAPP-249 item analytics row and full report link', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   const card = widgetItemCard(page, 'Measured slide');
-  await expect(card.getByTitle('Impressions')).toHaveText('10');
-  await expect(page.getByRole('button', { name: /View full report/ })).toHaveCount(0);
-  await card.getByTitle('Toggle analytics').click();
+  await expect(card.getByRole('cell').nth(3)).toHaveText('10');
+  await expect(card.getByRole('cell').nth(4)).toHaveText('3');
 
-  const report = page.getByRole('button', { name: 'View full report →', exact: true });
-  await expect(report).toBeVisible();
-  const row = report.locator('xpath=ancestor::div[contains(@class, "rounded-b-lg")]');
-  const stat = (text: RegExp) => row.locator('div.flex.items-center.gap-2').filter({ hasText: text });
-  await expect(stat(/impressions$/)).toHaveText(/^10\s*impressions$/);
-  await expect(stat(/clicks$/)).toHaveText(/^3\s*clicks$/);
-  await expect(stat(/CTR$/)).toHaveText(/^30\.0%\s*CTR$/);
-
-  await report.click();
+  await pickRowAction(card, 'Report');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/carousels/${widget.id}/items/${items[0].id}/report$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Measured slide', exact: true })).toBeVisible();
 });
@@ -965,7 +946,7 @@ test('INAPP-251 edit widget settings dialog', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await pickHeaderAction(page, 'Settings');
   dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
   await dialogField(dialog, 'Name').fill('Renamed carousel');
   await dialogField(dialog, 'Description').fill('Shown on home');
@@ -997,7 +978,7 @@ test('INAPP-251 edit widget settings dialog', async ({ page }) => {
 
   // A banner (single layout) has no Auto Rotate in the dialog.
   await page.goto(`/projects/${p.project.id}/widgets/banners/${banner.id}`);
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await pickHeaderAction(page, 'Settings');
   dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
   await expect(dialogField(dialog, 'Name')).toHaveValue('Settings banner');
   await expect(dialog.getByText('Auto Rotate', { exact: true })).toHaveCount(0);
@@ -1010,7 +991,7 @@ test('INAPP-252 settings validation and failure', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await pickHeaderAction(page, 'Settings');
   const dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
   await dialogField(dialog, 'Background Color').fill('blue');
   let patched = apiResponse(page, 'PATCH', `/api/banner-categories/${widget.id}`);
@@ -1104,8 +1085,8 @@ test('INAPP-256 detail loading and not-found', async ({ page }) => {
     },
   );
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
-  const bars = page.locator('main .animate-pulse');
-  await expect(bars).toHaveCount(2);
+  const bars = page.locator('main [aria-busy="true"]').first();
+  await expect(bars).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow carousel' })).toHaveCount(0);
   release();
   await expect(page.getByRole('heading', { level: 1, name: 'Slow carousel', exact: true })).toBeVisible();
@@ -1142,7 +1123,7 @@ test('INAPP-258 item report content', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}/items/${items[0].id}/report`);
-  await expect(page.getByRole('button', { name: 'Back', exact: true })).toBeVisible();
+  await expect(page.locator('main').getByRole('link', { name: 'Report carousel', exact: true })).toBeVisible();
   const heading = page.getByRole('heading', { level: 1, name: 'Reported slide', exact: true });
   await expect(heading).toBeVisible();
   const header = heading.locator('xpath=../..');
@@ -1151,7 +1132,7 @@ test('INAPP-258 item report content', async ({ page }) => {
   await expect(page.locator('main img')).toHaveAttribute('src', IMAGE);
 
   const stat = (label: string) =>
-    page.locator('[data-slot="card"]').filter({ has: page.locator('p', { hasText: new RegExp(`^${label}$`) }) }).locator('p.text-2xl');
+    page.locator('[data-slot="card"]').filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^${label}$`) }) }).locator('div.text-2xl');
   await expect(stat('Impressions')).toHaveText('20');
   await expect(stat('Clicks')).toHaveText('5');
   await expect(stat('CTR')).toHaveText('25.0%');
@@ -1159,23 +1140,21 @@ test('INAPP-258 item report content', async ({ page }) => {
   const chart = cardTitled(page, 'Widget Performance');
   await expect(chart.getByText('Aggregate traffic for the entire widget', { exact: true })).toBeVisible();
   for (const label of ['7d', '30d', '90d']) {
-    const button = chart.getByRole('button', { name: label, exact: true });
-    if (label === '30d') await expect(button).toHaveClass(FILLED);
-    else await expect(button, label).not.toHaveClass(FILLED);
+    const tab = chart.getByRole('tab', { name: label, exact: true });
+    await expect(tab, label).toHaveAttribute('aria-selected', label === '30d' ? 'true' : 'false');
   }
 
   const utm = page.getByText('UTM Parameters', { exact: true }).locator('xpath=ancestor::*[@data-slot="card"][1]');
   const box = (label: string) => utm.locator('div.rounded-lg.border').filter({ has: page.locator('p', { hasText: new RegExp(`^${label}$`) }) });
-  await expect(box('source')).toContainText('app');
-  await expect(box('medium')).toContainText('banner');
-  await expect(box('campaign')).toContainText('autumn');
-  await expect(box('source').locator('p').first()).toHaveCSS('text-transform', 'capitalize');
+  await expect(box('Source')).toContainText('app');
+  await expect(box('Medium')).toContainText('banner');
+  await expect(box('Campaign')).toContainText('autumn');
   await expect(utm.locator('div.rounded-lg.border')).toHaveCount(3);
 
   const starts = page.getByText('Starts:', { exact: true }).locator('..');
-  await expect(starts).toHaveText(`Starts: ${await localString(page, startsAt)}`);
+  await expect(starts).toHaveText(`Starts: ${shownDateTime(new Date(startsAt))}`);
   const expires = page.getByText('Expires:', { exact: true }).locator('..');
-  await expect(expires).toHaveText(`Expires: ${await localString(page, expiresAt)}`);
+  await expect(expires).toHaveText(`Expires: ${shownDateTime(new Date(expiresAt))}`);
 });
 
 // ------------------------------------------------------------ O. Categories and banners API ---
@@ -1372,7 +1351,7 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
     await expect(detailBadge(page, name).getByText('Active', { exact: true })).toBeVisible();
 
     await clearToasts(page);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
+    await pickHeaderAction(page, 'Settings');
     const settings = page.getByRole('dialog', { name: 'Edit Widget Settings' });
     await dialogField(settings, 'Heading').fill(`${label} heading`);
     await settings.getByRole('button', { name: 'Save', exact: true }).click();

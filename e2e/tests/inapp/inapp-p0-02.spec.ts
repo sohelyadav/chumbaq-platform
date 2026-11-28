@@ -1,4 +1,4 @@
-import { confirmDialog } from '../../support/row-menu';
+import { confirmDialog, pickHeaderAction, pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page, Response } from '@playwright/test';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -541,7 +541,7 @@ test('INAPP-283 member can create, activate, trigger and delete messages', async
   await expect(campaignRow(page, 'Member promo').getByText('Active', { exact: true })).toBeVisible();
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
   await expect(toastWithTitle(page, 'Queued for 2 devices')).toBeVisible();
   expect(await pendingRows(id)).toHaveLength(2);
@@ -695,7 +695,7 @@ test('INAPP-290 view-as cannot change messages', async ({ page, browser, baseURL
   await refused(await answered, 'Failed to save');
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${active.id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger Now');
   answered = waitFor(page, 'POST', `${MESSAGES(p.project.id)}/trigger`);
   await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
   await refused(await answered, 'Failed to trigger');
@@ -714,11 +714,6 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await openViewAs(page, handoff);
   // Spending the view-as link logs staff.viewed_as; nothing after it may add an entry.
   const activityBefore = await activityRows(p.project.id);
-  const dialogs: string[] = [];
-  page.on('dialog', (dialog) => {
-    dialogs.push(dialog.message());
-    void dialog.accept();
-  });
   const refused = async (response: Response, pageToast: string | null) => {
     const label = `${response.request().method()} ${new URL(response.url()).pathname}`;
     expect(response.status(), label).toBe(403);
@@ -753,8 +748,7 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await closeDialogAndClear(addDialog);
 
   const itemA = widgetItemCard(page, 'Item A');
-  // Buttons on an item: Move up, Move down, Toggle analytics, edit (pencil), delete (trash).
-  await itemA.getByRole('button').nth(3).click();
+  await pickRowAction(itemA, 'Edit');
   const editDialog = page.getByRole('dialog', { name: 'Edit Banner' });
   await dialogField(editDialog, 'Title *').fill('Item A renamed');
   answered = waitFor(page, 'PATCH', /\/api\/in-app-banners\/[0-9a-f-]{36}$/);
@@ -768,9 +762,9 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await clearToasts(page);
 
   answered = waitFor(page, 'DELETE', /\/api\/in-app-banners\/[0-9a-f-]{36}$/);
-  await itemA.getByRole('button').nth(4).click();
+  await pickRowAction(itemA, 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   await refused(await answered, null);
-  expect(dialogs).toEqual(['Delete this item? This cannot be undone.']);
   await clearToasts(page);
 
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}/banners/reorder`);
@@ -784,7 +778,7 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await expect(detailBadge(page, 'VA carousel').getByText('Draft', { exact: true })).toBeVisible();
   await clearToasts(page);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await pickHeaderAction(page, 'Settings');
   const settings = page.getByRole('dialog', { name: 'Edit Widget Settings' });
   await dialogField(settings, 'Heading').fill('Planted heading');
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}`);
@@ -799,7 +793,6 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await confirmDialog(page).getByRole('button', { name: 'Delete', exact: true }).click();
   await refused(await answered, null);
-  expect(dialogs).toEqual(['Delete this item? This cannot be undone.']);
 
   expect(await widgetSnapshot(p.project.id)).toEqual(before);
   expect(await widgetRows(p.project.id)).toHaveLength(1);
@@ -933,7 +926,7 @@ test('INAPP-315 detail-page Activate and Pause in view-as', async ({ page, brows
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${draft.id}`);
   let answered = waitFor(page, 'POST', `/in-app-messages/${draft.id}/activate`);
-  await page.getByRole('button', { name: 'Activate', exact: true }).click();
+  await pickHeaderAction(page, 'Activate');
   let response = await answered;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(READ_ONLY);
@@ -944,7 +937,7 @@ test('INAPP-315 detail-page Activate and Pause in view-as', async ({ page, brows
   await clearToasts(page);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${active.id}`);
   answered = waitFor(page, 'POST', `/in-app-messages/${active.id}/pause`);
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await pickHeaderAction(page, 'Pause');
   response = await answered;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(READ_ONLY);
