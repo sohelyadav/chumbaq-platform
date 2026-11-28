@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 import { downloadPersonExport, useErasePerson } from '@/hooks/use-users';
 import { getImpersonation } from '@/lib/auth';
+import { formatNumber } from '@/lib/format';
 
 interface Props {
   projectId: string;
@@ -47,7 +48,7 @@ export function PersonPrivacyActions({ projectId, personId, confirmationText, ex
       toast({
         title: 'Export downloaded',
         description: data.truncated
-          ? `Some sections hold more than ${data.rowCapPerSection.toLocaleString()} rows; the file has the newest of each.`
+          ? `Some sections hold more than ${formatNumber(data.rowCapPerSection)} rows; the file has the newest of each.`
           : undefined,
       });
     } catch {
@@ -66,7 +67,7 @@ export function PersonPrivacyActions({ projectId, personId, confirmationText, ex
         title: result.result === 'erased' ? 'Person deleted' : 'Nothing left to delete',
         description:
           result.result === 'erased'
-            ? `${rows.toLocaleString()} records deleted or updated. This request is logged.`
+            ? `${formatNumber(rows)} records deleted or updated. This request is logged.`
             : undefined,
       });
       setOpen(false);
@@ -92,7 +93,7 @@ export function PersonPrivacyActions({ projectId, personId, confirmationText, ex
       <Button
         variant="outline"
         size="sm"
-        className="text-red-600 hover:text-red-700"
+        className="text-destructive hover:text-destructive"
         onClick={() => {
           setTyped('');
           setOpen(true);

@@ -1,22 +1,35 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useForm } from 'react-hook-form';
-import { ArrowLeft, RefreshCw } from 'lucide-react';
+import { useParams, Link } from 'react-router-dom';
+import axios from 'axios';
+import { Controller, useForm } from 'react-hook-form';
+import { ArrowLeft, RefreshCw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   useImportedCohort,
   useCohortMembers,
   useCohortPushStats,
   useSyncCohort,
   useSendPushToCohort,
-  MixpanelCohort,
 } from '@/hooks/use-mixpanel-cohorts';
 import { toast } from '@/components/ui/use-toast';
 import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { Pagination } from '@/components/pagination';
+import { PageLoading, TableLoading } from '@/components/loading';
+import { formatDateTime, formatNumber } from '@/lib/format';
+import { humanise } from '@/lib/labels';
 
 interface PushForm {
   title: string;
@@ -26,42 +39,33 @@ interface PushForm {
   ios: boolean;
 }
 
-function StatusBadge({ status }: { status: MixpanelCohort['status'] }) {
-  const variants: Record<MixpanelCohort['status'], { label: string; className: string }> = {
-    synced: { label: 'Synced', className: 'bg-green-500 text-white' },
-    syncing: { label: 'Syncing', className: 'bg-yellow-500 text-white' },
-    error: { label: 'Error', className: 'bg-red-500 text-white' },
-    pending: { label: 'Pending', className: 'bg-gray-400 text-white' },
-  };
-  const v = variants[status] ?? variants.pending;
-  return <Badge className={v.className}>{v.label}</Badge>;
-}
-
 type ResolvedFilter = 'all' | 'resolved' | 'unresolved';
 
 export default function MixpanelCohortDetailPage() {
   const { projectId, cohortId } = useParams<{ projectId: string; cohortId: string }>();
-  const navigate = useNavigate();
 
   const [page, setPage] = useState(1);
   const [resolvedFilter, setResolvedFilter] = useState<ResolvedFilter>('all');
 
-  const { data: cohort, isLoading: cohortLoading } = useImportedCohort(projectId, cohortId);
-  const { data: pushStats } = useCohortPushStats(projectId, cohortId);
+  const { data: cohort, isLoading: cohortLoading, error: cohortError, refetch: refetchCohort } = useImportedCohort(projectId, cohortId);
+  const pushStatsQ = useCohortPushStats(projectId, cohortId);
+  const { data: pushStats } = pushStatsQ;
   const syncCohort = useSyncCohort(projectId!, cohortId!);
   const sendPush = useSendPushToCohort(projectId!, cohortId!);
 
   const resolvedParam =
     resolvedFilter === 'resolved' ? true : resolvedFilter === 'unresolved' ? false : undefined;
 
-  const { data: membersData, isLoading: membersLoading } = useCohortMembers(
+  const membersQ = useCohortMembers(
     projectId,
     cohortId,
     { page, limit: 50, resolved: resolvedParam },
   );
+  const { data: membersData, isLoading: membersLoading } = membersQ;
 
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors, isSubmitting },
@@ -100,92 +104,68 @@ export default function MixpanelCohortDetailPage() {
     }
   };
 
-  if (cohortLoading) {
+  if (cohortLoading) return <PageLoading />;
+
+  // A missing or foreign id is answered 404; anything else is a failed load.
+  if (cohortError && !cohort && !(axios.isAxiosError(cohortError) && cohortError.response?.status === 404)) {
     return (
-      <div className="space-y-6 max-w-4xl">
-        <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-        <Card>
-          <CardContent>
-            <div className="h-40 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
-      </div>
+      <Page>
+        <QueryError error={cohortError} onRetry={() => refetchCohort()} what="this cohort" />
+      </Page>
     );
   }
 
   if (!cohort) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Cohort not found</h1>
-        <Button variant="outline" onClick={() => navigate(`/projects/${projectId}/mixpanel/cohorts`)}>
-          Back to Cohorts
-        </Button>
-      </div>
+      <Page>
+        <EmptyState
+          icon={Users}
+          title="Cohort not found"
+          action={
+            <Button variant="outline" asChild>
+              <Link to={`/projects/${projectId}/mixpanel/cohorts`}>
+                <ArrowLeft /> Back to Cohorts
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   const meta = membersData?.meta;
 
   return (
-    <div className="space-y-6 max-w-4xl">
-      <div className="flex items-center gap-4">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => navigate(`/projects/${projectId}/mixpanel/cohorts`)}
-        >
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div className="flex-1">
-          <div className="flex items-center gap-3">
-            <h1 className="text-3xl font-bold">{cohort.name}</h1>
-            <StatusBadge status={cohort.status} />
-          </div>
-          {cohort.lastSyncedAt && (
-            <p className="text-sm text-muted-foreground mt-1">
-              Last synced: {new Date(cohort.lastSyncedAt).toLocaleString()}
-            </p>
-          )}
-        </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={handleSync}
-          disabled={syncCohort.isPending || cohort.status === 'syncing'}
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          {syncCohort.isPending ? 'Syncing...' : 'Sync'}
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title={cohort.name}
+        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel Cohorts' }}
+        badge={<StatusBadge kind="cohort" status={cohort.status} />}
+        description={cohort.lastSyncedAt ? `Last synced: ${formatDateTime(cohort.lastSyncedAt)}` : undefined}
+        actions={
+          <Button
+            variant="outline"
+            onClick={handleSync}
+            disabled={syncCohort.isPending || cohort.status === 'syncing'}
+          >
+            <RefreshCw />
+            {syncCohort.isPending ? 'Syncing...' : 'Sync'}
+          </Button>
+        }
+      />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <Card size="sm">
-          <CardContent>
-            <p className="text-2xl font-bold">{cohort.mixpanelUserCount.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Mixpanel Count</p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-2xl font-bold">{cohort.resolvedCount.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Resolved</p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-2xl font-bold">{cohort.unresolvedCount.toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground">Unresolved</p>
-          </CardContent>
-        </Card>
-        <Card size="sm">
-          <CardContent>
-            <p className="text-2xl font-bold">
-              {pushStats ? pushStats.pushEnabled.toLocaleString() : '—'}
-            </p>
-            <p className="text-sm text-muted-foreground">Push Enabled</p>
-          </CardContent>
-        </Card>
-      </div>
+      <StatGrid>
+        <StatCard label="Mixpanel Count" value={formatNumber(cohort.mixpanelUserCount)} />
+        <StatCard label="Resolved" value={formatNumber(cohort.resolvedCount)} />
+        <StatCard label="Unresolved" value={formatNumber(cohort.unresolvedCount)} />
+        <StatCard
+          label="Push Enabled"
+          value={pushStatsQ.isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(pushStats?.pushEnabled)}
+        />
+      </StatGrid>
+      {pushStatsQ.error && !pushStats && (
+        <QueryError error={pushStatsQ.error} onRetry={() => pushStatsQ.refetch()} what="push stats" />
+      )}
       <p className="text-sm text-muted-foreground">
         A Mixpanel member is matched to a person when its distinct ID is the user ID your app
         identifies them with, or when its email is an address that person confirmed from the link
@@ -229,14 +209,19 @@ export default function MixpanelCohortDetailPage() {
             <div className="space-y-2">
               <Label>Platforms</Label>
               <div className="flex items-center gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" {...register('android')} className="rounded" />
-                  <span className="text-sm">Android</span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" {...register('ios')} className="rounded" />
-                  <span className="text-sm">iOS</span>
-                </label>
+                {(['android', 'ios'] as const).map((platform) => (
+                  <Controller
+                    key={platform}
+                    control={control}
+                    name={platform}
+                    render={({ field }) => (
+                      <label className="flex cursor-pointer items-center gap-2 text-sm">
+                        <Checkbox checked={field.value} onCheckedChange={(v) => field.onChange(v === true)} />
+                        {humanise(platform)}
+                      </label>
+                    )}
+                  />
+                ))}
               </div>
             </div>
             <Button type="submit" disabled={isSubmitting || sendPush.isPending}>
@@ -248,87 +233,58 @@ export default function MixpanelCohortDetailPage() {
 
       <TableCard
         title="Members"
-        description={meta ? `${meta.total.toLocaleString()} total members` : 'Loading...'}
+        description={meta ? `${formatNumber(meta.total)} total members` : undefined}
         actions={
-          <div className="flex items-center gap-2">
-              {(['all', 'resolved', 'unresolved'] as ResolvedFilter[]).map((f) => (
-                <Button
-                  key={f}
-                  size="sm"
-                  variant={resolvedFilter === f ? 'default' : 'outline'}
-                  onClick={() => { setResolvedFilter(f); setPage(1); }}
-                  className="capitalize"
-                >
-                  {f}
-                </Button>
-              ))}
-            </div>
+          <Tabs
+            value={resolvedFilter}
+            onValueChange={(f) => { setResolvedFilter(f as ResolvedFilter); setPage(1); }}
+          >
+            <TabsList>
+              <TabsTrigger value="all">All</TabsTrigger>
+              <TabsTrigger value="resolved">Resolved</TabsTrigger>
+              <TabsTrigger value="unresolved">Unresolved</TabsTrigger>
+            </TabsList>
+          </Tabs>
         }
+        footer={meta && meta.total > 50 && <Pagination page={meta.page} pageSize={50} total={meta.total} onPageChange={setPage} />}
       >
-          {membersLoading ? (
-            <div className="p-6">
-              <div className="h-40 animate-pulse rounded bg-muted" />
-            </div>
-          ) : !membersData?.data || membersData.data.length === 0 ? (
-            <div className="p-6 text-center text-muted-foreground">No members found.</div>
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full text-sm">
-                  <thead>
-                    <tr className="border-b bg-muted/50">
-                      <th className="py-3 px-4 text-left font-medium">Distinct ID</th>
-                      <th className="py-3 px-4 text-left font-medium">Resolved</th>
-                      <th className="py-3 px-4 text-left font-medium">Resolved By</th>
-                      <th className="py-3 px-4 text-left font-medium">Added At</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {membersData.data.map((member) => (
-                      <tr key={member.id} className="border-b last:border-0">
-                        <td className="py-3 px-4 font-mono text-xs">{member.mixpanelDistinctId}</td>
-                        <td className="py-3 px-4">
-                          <Badge variant={member.isResolved ? 'default' : 'secondary'}>
-                            {member.isResolved ? 'Resolved' : 'Unresolved'}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground">
-                          {member.resolvedBy ?? '—'}
-                        </td>
-                        <td className="py-3 px-4 text-muted-foreground text-xs">
-                          {new Date(member.addedAt).toLocaleString()}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              {meta && meta.totalPages > 1 && (
-                <div className="flex items-center justify-between p-4 border-t">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page <= 1}
-                    onClick={() => setPage((p) => p - 1)}
-                  >
-                    Previous
-                  </Button>
-                  <span className="text-sm text-muted-foreground">
-                    Page {meta.page} of {meta.totalPages}
-                  </span>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    disabled={page >= meta.totalPages}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    Next
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
+        {membersLoading ? (
+          <TableLoading columns={4} />
+        ) : membersQ.error && !membersData ? (
+          <div className="p-6">
+            <QueryError error={membersQ.error} onRetry={() => membersQ.refetch()} what="members" />
+          </div>
+        ) : !membersData?.data || membersData.data.length === 0 ? (
+          <EmptyState icon={Users} title="No members found." />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Distinct ID</TableHead>
+                <TableHead>Resolved</TableHead>
+                <TableHead>Resolved By</TableHead>
+                <TableHead>Added At</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {membersData.data.map((member) => (
+                <TableRow key={member.id}>
+                  <TableCell className="font-mono text-xs">{member.mixpanelDistinctId}</TableCell>
+                  <TableCell>
+                    <Badge variant={member.isResolved ? 'success' : 'secondary'}>
+                      {member.isResolved ? 'Resolved' : 'Unresolved'}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">
+                    {member.resolvedBy ? humanise(member.resolvedBy) : '—'}
+                  </TableCell>
+                  <TableCell className="text-muted-foreground">{formatDateTime(member.addedAt)}</TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
       </TableCard>
-    </div>
+    </Page>
   );
 }

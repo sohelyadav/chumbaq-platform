@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import axios from 'axios';
 import {
-  ArrowLeft, CalendarClock, Clock, Loader2, CheckCircle2, XCircle,
-  AlertTriangle, Ban, BellOff, ExternalLink, Eye, EyeOff, MousePointerClick,
+  ArrowLeft, AlertTriangle, Ban, BellOff, ExternalLink, Eye, EyeOff, MousePointerClick,
   CheckCheck, Percent, Server, Globe, Layers, Smartphone, FlaskConical,
-  Trophy, Users, Mail, MailX, MessageCircle,
+  Trophy, Users, Mail, MailX, MessageCircle, XCircle, Megaphone,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -24,29 +24,19 @@ import {
   useCampaignReport,
   useCancelScheduledPush,
   useExperimentReport,
-  type NotificationStatus,
   type PushRecurrence,
 } from '@/hooks/use-push-notifications';
 import { useSegments } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
-import { format } from 'date-fns';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { PageLoading } from '@/components/loading';
+import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
+import { sectionFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
-
-// Kept local rather than imported from the list page: that file owns its own
-// visual language and is free to change it without breaking this one.
-const statusConfig: Record<
-  NotificationStatus,
-  { icon: typeof CalendarClock; label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; className: string }
-> = {
-  scheduled: { icon: CalendarClock, label: 'Scheduled', variant: 'outline', className: 'text-blue-600' },
-  queued: { icon: Clock, label: 'Queued', variant: 'secondary', className: 'text-muted-foreground' },
-  sending: { icon: Loader2, label: 'Sending', variant: 'secondary', className: 'text-blue-600 animate-spin' },
-  sent: { icon: CheckCircle2, label: 'Sent', variant: 'default', className: 'text-green-600' },
-  failed: { icon: XCircle, label: 'Failed', variant: 'destructive', className: 'text-red-600' },
-  partial: { icon: AlertTriangle, label: 'Partial', variant: 'outline', className: 'text-yellow-600' },
-  expanded: { icon: CalendarClock, label: 'By timezone', variant: 'outline' as const, className: 'text-blue-600' },
-  cancelled: { icon: Ban, label: 'Cancelled', variant: 'secondary', className: 'text-muted-foreground' },
-};
 
 /** Fallback glosses, keyed by FCM/googleapis status code, used only when a
  * failure's own JSON envelope didn't carry a human message. A code missing
@@ -102,7 +92,7 @@ const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
  * Renders a recurrence rule as one sentence a marketer reads at a glance
- * ("Every 2 weeks on Mon, Thu at 09:00 UTC, until Nov 3, 2026") rather than
+ * ("Every 2 weeks on Mon, Thu at 09:00 UTC, until 3 Nov 2026") rather than
  * exposing the underlying frequency/interval/atTime fields as-is.
  */
 function formatRecurrence(recurrence: PushRecurrence): string {
@@ -118,8 +108,20 @@ function formatRecurrence(recurrence: PushRecurrence): string {
   sentence += ` at ${atTime} ${timezone ?? 'UTC'}`;
   // `endsAt: null` is a real, common case — "runs until cancelled" — not a
   // missing value, so it earns its own clause instead of being dropped.
-  sentence += endsAt ? `, until ${format(new Date(endsAt), 'MMM d, yyyy')}` : ', until cancelled';
+  sentence += endsAt ? `, until ${formatDate(endsAt)}` : ', until cancelled';
   return sentence;
+}
+
+/** A rate with nothing to divide yet: a dash that says why. */
+function NoRate() {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <span className="text-muted-foreground">—</span>
+      </TooltipTrigger>
+      <TooltipContent>No delivery reported yet — the app SDK reports these</TooltipContent>
+    </Tooltip>
+  );
 }
 
 export default function PushCampaignDetailPage() {
@@ -130,7 +132,7 @@ export default function PushCampaignDetailPage() {
   // Fetched by id rather than found in the paginated list: at the list's
   // default limit of 50, any older campaign rendered as "not found" despite
   // existing, and this page held the whole list to show one row.
-  const { data: campaign, isLoading: logsLoading } = useCampaign(
+  const { data: campaign, isLoading: logsLoading, error: campaignError, refetch: refetchCampaign } = useCampaign(
     projectId,
     campaignId,
   );
@@ -151,47 +153,35 @@ export default function PushCampaignDetailPage() {
     return [...groups.entries()].sort((a, b) => b[1].count - a[1].count);
   }, [campaign?.failureDetails]);
 
-  if (logsLoading) {
+  if (logsLoading) return <PageLoading />;
+
+  // A missing or foreign id is answered 404; anything else is a failed load.
+  if (campaignError && !campaign && !(axios.isAxiosError(campaignError) && campaignError.response?.status === 404)) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-9 rounded-md" />
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {[...Array(5)].map((_, i) => (
-            <Skeleton key={i} className="h-24" />
-          ))}
-        </div>
-      </div>
+      <Page>
+        <QueryError error={campaignError} onRetry={() => refetchCampaign()} what="this campaign" />
+      </Page>
     );
   }
 
   if (!campaign) {
     return (
-      <div className="space-y-6">
-        <Button variant="ghost" size="sm" asChild>
-          <Link to={backToList}>
-            <ArrowLeft className="mr-1 h-4 w-4" /> Back to campaigns
-          </Link>
-        </Button>
-        <Card>
-          <CardContent className="text-center text-muted-foreground">
-            <p className="text-sm">
-              Campaign not found. It may have been deleted, or it may simply be
-              older than the most recent campaigns shown on the list page.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Page>
+        <EmptyState
+          icon={Megaphone}
+          title="Campaign not found."
+          description="It may have been deleted, or it may simply be older than the most recent campaigns shown on the list page."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={backToList}>
+                <ArrowLeft /> Back to campaigns
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
-
-  const status = statusConfig[campaign.status];
-  const StatusIcon = status.icon;
 
   const isScheduledTiming = campaign.status === 'scheduled' && !!campaign.scheduledAt;
   const timingLabel = isScheduledTiming ? 'Scheduled for' : 'Sent';
@@ -245,6 +235,7 @@ export default function PushCampaignDetailPage() {
       : isWhatsApp
         ? `/projects/${projectId}/whatsapp`
         : backToList;
+  const listLabel = sectionFor(listPath)?.title ?? 'Campaigns';
   const engagementCards: Array<{ label: string; value: number | undefined; icon: typeof Eye }> = isWhatsApp
     ? [
         { label: 'Delivered', value: report?.delivered, icon: CheckCheck },
@@ -304,91 +295,85 @@ export default function PushCampaignDetailPage() {
     !!campaign.recurrence || hasActions || hasTranslations || hasDeliveryOptions || !!sendTimingNote;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to={listPath}>
-              <ArrowLeft className="h-4 w-4" />
-            </Link>
-          </Button>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-3xl font-bold">{campaign.title}</h1>
-              {isEmail && (
-                <Badge variant="outline">
-                  <Mail className="mr-1 h-3 w-3" /> Email
-                </Badge>
-              )}
-              {isSms && (
-                <Badge variant="outline">
-                  <Smartphone className="mr-1 h-3 w-3" /> SMS
-                </Badge>
-              )}
-              {isWhatsApp && (
-                <Badge variant="outline">
-                  <MessageCircle className="mr-1 h-3 w-3" /> WhatsApp
-                </Badge>
-              )}
-              <Badge variant={status.variant}>
-                <StatusIcon className={`mr-1 h-3 w-3 ${status.className}`} />
-                {status.label}
+    <Page>
+      <PageHeader
+        title={campaign.title}
+        back={{ to: listPath, label: listLabel }}
+        badge={
+          <div className="flex flex-wrap items-center gap-2">
+            {isEmail && (
+              <Badge variant="outline">
+                <Mail /> Email
               </Badge>
-              {campaign.silent && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Badge variant="outline">
-                      <BellOff className="mr-1 h-3 w-3" /> Silent
-                    </Badge>
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Data-only push — nothing was shown to the user directly;
-                    the app handled it in the background.
-                  </TooltipContent>
-                </Tooltip>
-              )}
-              {campaign.variantKey && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    {campaign.parentCampaignId ? (
-                      <Link to={`/projects/${projectId}/push-notifications/${campaign.parentCampaignId}`}>
-                        <Badge variant="outline">
-                          <FlaskConical className="mr-1 h-3 w-3" /> Variant {campaign.variantKey}
-                        </Badge>
-                      </Link>
-                    ) : (
+            )}
+            {isSms && (
+              <Badge variant="outline">
+                <Smartphone /> SMS
+              </Badge>
+            )}
+            {isWhatsApp && (
+              <Badge variant="outline">
+                <MessageCircle /> WhatsApp
+              </Badge>
+            )}
+            <StatusBadge kind="campaign" status={campaign.status} />
+            {campaign.silent && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Badge variant="outline">
+                    <BellOff /> Silent
+                  </Badge>
+                </TooltipTrigger>
+                <TooltipContent>
+                  Data-only push — nothing was shown to the user directly;
+                  the app handled it in the background.
+                </TooltipContent>
+              </Tooltip>
+            )}
+            {campaign.variantKey && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  {campaign.parentCampaignId ? (
+                    <Link to={`/projects/${projectId}/push-notifications/${campaign.parentCampaignId}`}>
                       <Badge variant="outline">
-                        <FlaskConical className="mr-1 h-3 w-3" /> Variant {campaign.variantKey}
+                        <FlaskConical /> Variant {campaign.variantKey}
                       </Badge>
-                    )}
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    One arm of an A/B experiment{campaign.parentCampaignId && ' — click to open the parent campaign'}.
-                  </TooltipContent>
-                </Tooltip>
-              )}
-            </div>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {timingLabel} {format(new Date(timingDate), 'MMM d, yyyy HH:mm')}
-              {campaign.completedAt && campaign.status !== 'scheduled' && (
-                <> · completed {format(new Date(campaign.completedAt), 'MMM d, yyyy HH:mm')}</>
-              )}
-            </p>
-            {campaign.deepLinkUrl && (
-              <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
-                <ExternalLink className="h-3 w-3" />
-                Opens <span className="font-mono">{campaign.deepLinkUrl}</span>
-              </p>
+                    </Link>
+                  ) : (
+                    <Badge variant="outline">
+                      <FlaskConical /> Variant {campaign.variantKey}
+                    </Badge>
+                  )}
+                </TooltipTrigger>
+                <TooltipContent>
+                  One arm of an A/B experiment{campaign.parentCampaignId && ' — click to open the parent campaign'}.
+                </TooltipContent>
+              </Tooltip>
             )}
           </div>
-        </div>
-
-        {campaign.status === 'scheduled' && (
-          <Button variant="outline" onClick={() => setShowCancel(true)}>
-            <Ban className="mr-2 h-4 w-4" /> Cancel campaign
-          </Button>
-        )}
-      </div>
+        }
+        description={
+          <>
+            {timingLabel} {formatDateTime(timingDate)}
+            {campaign.completedAt && campaign.status !== 'scheduled' && (
+              <> · completed {formatDateTime(campaign.completedAt)}</>
+            )}
+            {campaign.deepLinkUrl && (
+              <span className="mt-1 flex items-center gap-1 text-xs">
+                <ExternalLink className="size-3" />
+                Opens <span className="font-mono">{campaign.deepLinkUrl}</span>
+              </span>
+            )}
+          </>
+        }
+        actions={
+          campaign.status === 'scheduled' && (
+            <Button variant="outline" onClick={() => setShowCancel(true)}>
+              <Ban /> Cancel campaign
+            </Button>
+          )
+        }
+      />
 
       {campaign.errorMessage && (
         <Card className="border-destructive/40">
@@ -414,7 +399,9 @@ export default function PushCampaignDetailPage() {
               title="Email content"
               sandbox=""
               srcDoc={campaign.emailContent.html}
-              className="h-96 w-full rounded-md border bg-white"
+              className="h-96 w-full rounded-md border"
+              // An email is written for a white page, whatever the dashboard theme.
+              style={{ colorScheme: 'light', backgroundColor: 'Canvas' }}
             />
           </CardContent>
         </Card>
@@ -471,39 +458,35 @@ export default function PushCampaignDetailPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {engagementCards.map(({ label, value, icon: Icon }) => (
-              <div key={label} className="rounded-lg border p-4">
-                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Icon className="h-3.5 w-3.5" /> {label}
-                </div>
-                {campaignReport.isLoading ? (
-                  <Skeleton className="mt-1 h-8 w-12" />
-                ) : (
-                  <p className="mt-1 text-2xl font-semibold">{value ?? 0}</p>
-                )}
-              </div>
-            ))}
-            {!isAddressed && (
-            <div className="rounded-lg border p-4">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Percent className="h-3.5 w-3.5" /> Click-through rate
-              </div>
-              {campaignReport.isLoading ? (
-                <Skeleton className="mt-1 h-8 w-12" />
-              ) : report?.clickThroughRate === null || report?.clickThroughRate === undefined ? (
-                <p
-                  className="mt-1 text-2xl font-semibold text-muted-foreground"
-                  title="No delivery reported yet — the app SDK reports these"
-                >
-                  —
-                </p>
-              ) : (
-                <p className="mt-1 text-2xl font-semibold">{report.clickThroughRate}%</p>
+          {campaignReport.error && !report ? (
+            <QueryError error={campaignReport.error} onRetry={() => campaignReport.refetch()} what="the engagement report" />
+          ) : (
+            <StatGrid className="lg:grid-cols-5">
+              {engagementCards.map(({ label, value, icon }) => (
+                <StatCard
+                  key={label}
+                  label={label}
+                  icon={icon}
+                  value={campaignReport.isLoading ? <Skeleton className="h-8 w-12" /> : formatNumber(value)}
+                />
+              ))}
+              {!isAddressed && (
+                <StatCard
+                  label="Click-through rate"
+                  icon={Percent}
+                  value={
+                    campaignReport.isLoading ? (
+                      <Skeleton className="h-8 w-12" />
+                    ) : report?.clickThroughRate === null || report?.clickThroughRate === undefined ? (
+                      <NoRate />
+                    ) : (
+                      `${formatNumber(report.clickThroughRate, 1)}%`
+                    )
+                  }
+                />
               )}
-            </div>
-            )}
-          </div>
+            </StatGrid>
+          )}
           {!campaignReport.isLoading && engagementStillEmpty && (
             <p className="mt-4 text-xs text-muted-foreground">
               {isAddressed
@@ -536,27 +519,23 @@ export default function PushCampaignDetailPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="rounded-lg border p-4">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Server className="h-3.5 w-3.5" /> {isSms ? 'Accepted by Twilio' : isEmail || isWhatsApp ? 'Accepted by provider' : 'Accepted by Firebase'}
-              </div>
-              <p className="mt-1 text-2xl font-semibold">
-                {campaign.successCount} <span className="text-base font-normal text-muted-foreground">/ {campaign.totalTokens}</span>
-              </p>
-              {(campaign.status === 'queued' || campaign.status === 'sending') && (
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Still delivering — {campaign.processedTokens}/{campaign.totalTokens} processed so far.
-                </p>
-              )}
-            </div>
-            <div className="rounded-lg border p-4">
-              <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <AlertTriangle className="h-3.5 w-3.5" /> Failed
-              </div>
-              <p className="mt-1 text-2xl font-semibold">{campaign.failureCount}</p>
-            </div>
-          </div>
+          <StatGrid className="lg:grid-cols-2">
+            <StatCard
+              label={isSms ? 'Accepted by Twilio' : isEmail || isWhatsApp ? 'Accepted by provider' : 'Accepted by Firebase'}
+              icon={Server}
+              value={
+                <>
+                  {formatNumber(campaign.successCount)}{' '}
+                  <span className="text-base font-normal text-muted-foreground">/ {formatNumber(campaign.totalTokens)}</span>
+                </>
+              }
+              hint={
+                (campaign.status === 'queued' || campaign.status === 'sending') &&
+                `Still delivering — ${campaign.processedTokens}/${campaign.totalTokens} processed so far.`
+              }
+            />
+            <StatCard label="Failed" icon={AlertTriangle} value={formatNumber(campaign.failureCount)} />
+          </StatGrid>
 
           {failureGroups.length > 0 && (
             <div className="space-y-3">
@@ -588,12 +567,24 @@ export default function PushCampaignDetailPage() {
                       const gloss = message ?? FCM_ERROR_LABELS[code];
                       return (
                         <TableRow key={`${failure.token}-${i}`}>
-                          <TableCell className="font-mono text-xs text-muted-foreground" title={failure.token}>
-                            …{failure.token.slice(-10)}
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>…{failure.token.slice(-10)}</span>
+                              </TooltipTrigger>
+                              <TooltipContent className="break-all">{failure.token}</TooltipContent>
+                            </Tooltip>
                           </TableCell>
-                          <TableCell className="text-xs" title={failure.error}>
-                            <span className="font-mono">{code}</span>
-                            {gloss && <span className="ml-2 text-muted-foreground">— {gloss}</span>}
+                          <TableCell className="text-xs">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span>
+                                  <span className="font-mono">{code}</span>
+                                  {gloss && <span className="ml-2 text-muted-foreground">— {gloss}</span>}
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent className="max-w-md break-all">{failure.error}</TooltipContent>
+                            </Tooltip>
                           </TableCell>
                         </TableRow>
                       );
@@ -603,7 +594,7 @@ export default function PushCampaignDetailPage() {
               </div>
               {campaign.failureCount > campaign.failureDetails!.length && (
                 <p className="text-xs text-muted-foreground">
-                  Showing {campaign.failureDetails!.length} of {campaign.failureCount} failures — the rest were not sampled.
+                  Showing {formatNumber(campaign.failureDetails!.length)} of {formatNumber(campaign.failureCount)} failures — the rest were not sampled.
                 </p>
               )}
             </div>
@@ -617,9 +608,7 @@ export default function PushCampaignDetailPage() {
       {experiment && experiment.isExperiment && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <FlaskConical className="h-4 w-4" /> Experiment results
-            </CardTitle>
+            <CardTitle>Experiment results</CardTitle>
             <CardDescription>
               This campaign was split into variants sent to disjoint slices of
               the audience, so their engagement can be compared head-to-head.
@@ -635,12 +624,12 @@ export default function PushCampaignDetailPage() {
               className={cn(
                 'flex items-start gap-2 rounded-lg border p-4 text-sm font-medium',
                 experiment.leader
-                  ? 'border-green-600/30 bg-green-50 text-green-900 dark:bg-green-950/20 dark:text-green-300'
+                  ? 'border-success/30 bg-success/10'
                   : 'bg-muted/40',
               )}
             >
               {experiment.leader ? (
-                <Trophy className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+                <Trophy className="mt-0.5 size-4 shrink-0 text-success" />
               ) : (
                 <FlaskConical className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
               )}
@@ -651,7 +640,7 @@ export default function PushCampaignDetailPage() {
               <Users className="mt-0.5 h-4 w-4 shrink-0" />
               {experiment.controlSize > 0 ? (
                 <span>
-                  <span className="font-medium text-foreground">{experiment.controlSize}</span>{' '}
+                  <span className="font-medium text-foreground">{formatNumber(experiment.controlSize)}</span>{' '}
                   {experiment.controlSize === 1 ? 'person was' : 'people were'} held back as a
                   control group — sent nothing on purpose, so this campaign&apos;s effect can be
                   measured against them. Control has no click-through rate by definition, not a
@@ -663,9 +652,7 @@ export default function PushCampaignDetailPage() {
             </div>
 
             {experiment.arms.length === 0 ? (
-              <div className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-                The variant arms haven&apos;t been created yet.
-              </div>
+              <EmptyState icon={FlaskConical} title="The variant arms haven't been created yet." />
             ) : (
               <div className="rounded-lg border">
                 <Table>
@@ -685,7 +672,7 @@ export default function PushCampaignDetailPage() {
                       return (
                         <TableRow
                           key={arm.campaignId}
-                          className={isLeader ? 'bg-green-50 dark:bg-green-950/20' : undefined}
+                          className={isLeader ? 'bg-success/10' : undefined}
                         >
                           <TableCell>
                             <Link
@@ -694,29 +681,21 @@ export default function PushCampaignDetailPage() {
                             >
                               {arm.variantKey}
                               {isLeader && (
-                                <Badge
-                                  variant="outline"
-                                  className="border-green-600/50 text-green-700 dark:text-green-400"
-                                >
-                                  <Trophy className="mr-1 h-3 w-3" /> Leading
+                                <Badge variant="success">
+                                  <Trophy /> Leading
                                 </Badge>
                               )}
                             </Link>
                           </TableCell>
-                          <TableCell className="text-right">{arm.recipients}</TableCell>
-                          <TableCell className="text-right">{arm.accepted}</TableCell>
-                          <TableCell className="text-right">{arm.engagement.delivered}</TableCell>
-                          <TableCell className="text-right">{arm.engagement.clicks}</TableCell>
-                          <TableCell className="text-right">
+                          <TableCell className="text-right tabular-nums">{formatNumber(arm.recipients)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatNumber(arm.accepted)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatNumber(arm.engagement.delivered)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{formatNumber(arm.engagement.clicks)}</TableCell>
+                          <TableCell className="text-right tabular-nums">
                             {arm.engagement.clickThroughRate === null ? (
-                              <span
-                                className="text-muted-foreground"
-                                title="No delivery reported yet — the app SDK reports these"
-                              >
-                                —
-                              </span>
+                              <NoRate />
                             ) : (
-                              `${arm.engagement.clickThroughRate}%`
+                              `${formatNumber(arm.engagement.clickThroughRate, 1)}%`
                             )}
                           </TableCell>
                         </TableRow>
@@ -919,7 +898,7 @@ export default function PushCampaignDetailPage() {
             <DialogTitle>Cancel this campaign?</DialogTitle>
             <DialogDescription>
               "{campaign.title}" is scheduled for{' '}
-              {campaign.scheduledAt && format(new Date(campaign.scheduledAt), 'MMM d, yyyy HH:mm')}.
+              {campaign.scheduledAt && formatDateTime(campaign.scheduledAt)}.
               Cancelling now means it will never be sent. This can&apos;t be undone.
             </DialogDescription>
           </DialogHeader>
@@ -933,6 +912,6 @@ export default function PushCampaignDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

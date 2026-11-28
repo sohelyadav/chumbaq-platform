@@ -11,45 +11,15 @@
   "components/passkeys-card.tsx": {
     "raw-date": 2
   },
-  "components/person-privacy-actions.tsx": {
-    "palette": 1,
-    "raw-date": 2
-  },
   "components/second-factor-step.tsx": {
     "raw-h1": 1
   },
   "components/two-factor-card.tsx": {
     "palette": 1
   },
-  "pages/in-app-banners/banner-detail.tsx": {
-    "palette": 17,
-    "tiny-text": 3,
-    "browser-confirm": 1,
-    "hand-skeleton": 2,
-    "raw-date": 4,
-    "title-tooltip": 3,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/in-app-banners/banner-editor.tsx": {
     "palette": 1,
     "tiny-text": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/in-app-banners/item-report.tsx": {
-    "hand-skeleton": 2,
-    "raw-date": 6,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/in-app-messages/campaign-detail.tsx": {
-    "palette": 12,
-    "tiny-text": 1,
-    "uppercase": 1,
-    "hand-skeleton": 2,
-    "raw-date": 4,
-    "emoji": 5,
     "raw-h1": 1,
     "no-error-state": 1
   },
@@ -84,15 +54,6 @@
     "raw-h1": 3,
     "no-error-state": 1
   },
-  "pages/mixpanel/mixpanel-cohort-detail.tsx": {
-    "palette": 4,
-    "hand-skeleton": 3,
-    "raw-date": 7,
-    "raw-table": 1,
-    "raw-control": 2,
-    "raw-h1": 2,
-    "no-error-state": 1
-  },
   "pages/mixpanel/mixpanel-configure.tsx": {
     "palette": 1,
     "raw-date": 1,
@@ -121,12 +82,6 @@
   "pages/projects/push-campaign-composer.tsx": {
     "raw-date": 8,
     "raw-h1": 1
-  },
-  "pages/projects/push-campaign-detail.tsx": {
-    "palette": 11,
-    "raw-date": 4,
-    "raw-h1": 1,
-    "no-error-state": 1
   },
   "pages/projects/push-settings-panel.tsx": {
     "palette": 2,
@@ -161,14 +116,6 @@
     "raw-date": 1
   },
   "pages/settings/user-settings.tsx": {
-    "raw-h1": 1
-  },
-  "pages/users/user-member-detail.tsx": {
-    "palette": 2,
-    "tiny-text": 45,
-    "uppercase": 2,
-    "hand-skeleton": 9,
-    "raw-date": 7,
     "raw-h1": 1
   }
 }

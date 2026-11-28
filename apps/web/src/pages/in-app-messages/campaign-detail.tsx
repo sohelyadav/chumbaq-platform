@@ -1,26 +1,21 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
+import axios from 'axios';
 import {
-  ArrowLeft, Pencil, Play, Pause, Trash2, Send, Copy,
-  Eye, MousePointer, TrendingUp, Users, XCircle, Clock,
-  MessageSquare,
+  ArrowLeft, Pencil, Play, Pause, Send, MoreVertical,
+  Eye, MousePointer, TrendingUp, Users, XCircle,
+  MessageSquare, PanelBottom, PanelTop, Maximize, BarChart3,
+  type LucideIcon,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  SelectRoot as Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   useInAppMessage,
   useMessageAnalytics,
@@ -33,22 +28,20 @@ import {
   useTriggerMessage,
 } from '@/hooks/use-in-app-messages';
 import { toast } from '@/components/ui/use-toast';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { PageLoading, StatLoading } from '@/components/loading';
+import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
 
-const STATUS_CONFIG: Record<string, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
-  scheduled: { label: 'Scheduled', className: 'bg-blue-100 text-blue-800 border-blue-300' },
-  active: { label: 'Active', className: 'bg-green-100 text-green-800 border-green-300' },
-  paused: { label: 'Paused', className: 'bg-gray-100 text-gray-600 border-gray-300' },
-  completed: { label: 'Completed', className: 'bg-purple-100 text-purple-800 border-purple-300' },
-  archived: { label: 'Archived', className: 'bg-slate-100 text-slate-600 border-slate-300' },
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  modal: '💬 Modal',
-  bottom_sheet: '📋 Bottom Sheet',
-  banner_top: '🔔 Top Banner',
-  banner_bottom: '📢 Bottom Banner',
-  fullscreen: '📱 Full Screen',
+const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
+  modal: { label: 'Modal', icon: MessageSquare },
+  bottom_sheet: { label: 'Bottom Sheet', icon: PanelBottom },
+  banner_top: { label: 'Top Banner', icon: PanelTop },
+  banner_bottom: { label: 'Bottom Banner', icon: PanelBottom },
+  fullscreen: { label: 'Full Screen', icon: Maximize },
 };
 
 const RANGES = [
@@ -58,9 +51,15 @@ const RANGES = [
   { label: 'All', days: 0 },
 ];
 
+const tooltipStyle = {
+  backgroundColor: 'var(--card)',
+  border: '1px solid var(--border)',
+  borderRadius: '0.5rem',
+  fontSize: '0.75rem',
+};
+
 export default function CampaignDetailPage() {
   const { projectId, id } = useParams<{ projectId: string; id: string }>();
-  const navigate = useNavigate();
   const [rangeIdx, setRangeIdx] = useState(1);
   const [showTrigger, setShowTrigger] = useState(false);
 
@@ -70,10 +69,13 @@ export default function CampaignDetailPage() {
     : undefined;
   const end = range.days > 0 ? new Date().toISOString() : undefined;
 
-  const { data: message, isLoading } = useInAppMessage(projectId, id);
-  const { data: analytics } = useMessageAnalytics(projectId, id);
-  const { data: timeseries } = useMessageTimeseries(projectId, id, { start, end });
-  const { data: buttonBreakdown } = useMessageButtonBreakdown(projectId, id);
+  const { data: message, isLoading, error, refetch } = useInAppMessage(projectId, id);
+  const analyticsQ = useMessageAnalytics(projectId, id);
+  const tsQ = useMessageTimeseries(projectId, id, { start, end });
+  const buttonsQ = useMessageButtonBreakdown(projectId, id);
+  const { data: analytics } = analyticsQ;
+  const { data: timeseries } = tsQ;
+  const { data: buttonBreakdown } = buttonsQ;
 
   const activateMutation = useActivateMessage(projectId!);
   const pauseMutation = usePauseMessage(projectId!);
@@ -81,32 +83,43 @@ export default function CampaignDetailPage() {
   const deleteMutation = useDeleteInAppMessage(projectId!);
   const triggerMutation = useTriggerMessage(projectId!);
 
-  if (isLoading) {
+  if (isLoading) return <PageLoading />;
+
+  // A missing or foreign id is answered 404; anything else is a failed load.
+  if (error && !message && !(axios.isAxiosError(error) && error.response?.status === 404)) {
     return (
-      <div className="space-y-6">
-        <div className="h-10 w-48 animate-pulse rounded bg-muted" />
-        <div className="grid grid-cols-4 gap-4">
-          {[1, 2, 3, 4].map((i) => (
-            <Card size="sm" key={i}><CardContent><div className="h-16 animate-pulse rounded bg-muted" /></CardContent></Card>
-          ))}
-        </div>
-      </div>
+      <Page>
+        <QueryError error={error} onRetry={() => refetch()} what="this campaign" />
+      </Page>
     );
   }
 
   if (!message) {
-    return <div className="p-8 text-center text-muted-foreground">Campaign not found.</div>;
+    return (
+      <Page>
+        <EmptyState
+          icon={MessageSquare}
+          title="Campaign not found."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={`/projects/${projectId}/in-app-messages`}>
+                <ArrowLeft /> Back to In-App Messages
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
+    );
   }
 
-  const statusCfg = STATUS_CONFIG[message.status] || STATUS_CONFIG.draft;
-  const ctr = analytics?.clickRate ? (analytics.clickRate * 100).toFixed(1) : '0.0';
-  const dismissRate = analytics?.dismissRate ? (analytics.dismissRate * 100).toFixed(1) : '0.0';
+  const clicks = analytics ? analytics.totalClicks + analytics.totalCtaClicks : 0;
+  const type = TYPE_LABELS[message.messageType];
 
   // Funnel data for chart
   const funnelData = analytics ? [
     { name: 'Delivered', value: analytics.totalDelivered, fill: 'var(--chart-1)' },
     { name: 'Impressions', value: analytics.totalImpressions, fill: 'var(--chart-2)' },
-    { name: 'Clicks', value: analytics.totalClicks + analytics.totalCtaClicks, fill: 'var(--chart-3)' },
+    { name: 'Clicks', value: clicks, fill: 'var(--chart-3)' },
     { name: 'Dismissed', value: analytics.totalDismissals, fill: 'var(--destructive)' },
   ] : [];
 
@@ -124,212 +137,193 @@ export default function CampaignDetailPage() {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => navigate(`/projects/${projectId}/in-app-messages`)}
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl font-bold">{message.name}</h1>
-              <Badge variant="outline" className={statusCfg.className}>{statusCfg.label}</Badge>
-            </div>
-            <p className="text-sm text-muted-foreground flex items-center gap-2">
-              {TYPE_LABELS[message.messageType]} · Created {new Date(message.createdAt).toLocaleDateString()}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setShowTrigger(true)}>
-            <Send className="mr-1 h-4 w-4" /> Trigger Now
-          </Button>
-          {(message.status === 'draft' || message.status === 'paused') && (
-            <Button size="sm" onClick={() => activateMutation.mutateAsync(message.id)}>
-              <Play className="mr-1 h-4 w-4" /> Activate
-            </Button>
-          )}
-          {message.status === 'active' && (
-            <Button variant="outline" size="sm" onClick={() => pauseMutation.mutateAsync(message.id)}>
-              <Pause className="mr-1 h-4 w-4" /> Pause
-            </Button>
-          )}
-          <Button variant="outline" size="sm" onClick={() => navigate(`/projects/${projectId}/in-app-messages/${id}/edit`)}>
-            <Pencil className="mr-1 h-4 w-4" /> Edit
-          </Button>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={message.name}
+        back={{ to: `/projects/${projectId}/in-app-messages`, label: 'In-App Messages' }}
+        badge={<StatusBadge kind="inApp" status={message.status} />}
+        description={
+          <span className="inline-flex flex-wrap items-center gap-x-1.5">
+            {type && (
+              <>
+                <type.icon className="size-4" /> {type.label} ·
+              </>
+            )}
+            Created {formatDate(message.createdAt)}
+          </span>
+        }
+        actions={
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={`Actions for ${message.name}`}>
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={() => setShowTrigger(true)}>
+                <Send /> Trigger Now
+              </DropdownMenuItem>
+              {(message.status === 'draft' || message.status === 'paused') && (
+                <DropdownMenuItem onClick={() => activateMutation.mutateAsync(message.id)}>
+                  <Play /> Activate
+                </DropdownMenuItem>
+              )}
+              {message.status === 'active' && (
+                <DropdownMenuItem onClick={() => pauseMutation.mutateAsync(message.id)}>
+                  <Pause /> Pause
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem asChild>
+                <Link to={`/projects/${projectId}/in-app-messages/${id}/edit`}>
+                  <Pencil /> Edit
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        }
+      />
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-3">
-        {[
-          { label: 'Delivered', value: analytics?.totalDelivered ?? 0, icon: MessageSquare, color: 'bg-slate-100 text-slate-600' },
-          { label: 'Impressions', value: analytics?.totalImpressions ?? 0, icon: Eye, color: 'bg-blue-100 text-blue-600' },
-          { label: 'Clicks', value: (analytics?.totalClicks ?? 0) + (analytics?.totalCtaClicks ?? 0), icon: MousePointer, color: 'bg-green-100 text-green-600' },
-          { label: 'CTR', value: `${ctr}%`, icon: TrendingUp, color: 'bg-emerald-100 text-emerald-600' },
-          { label: 'Dismissed', value: analytics?.totalDismissals ?? 0, icon: XCircle, color: 'bg-red-100 text-red-600' },
-          { label: 'Unique Users', value: analytics?.uniqueUsers ?? 0, icon: Users, color: 'bg-purple-100 text-purple-600' },
-        ].map((stat) => (
-          <Card size="sm" key={stat.label}>
-            <CardContent>
-              <div className="flex items-center justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{stat.label}</p>
-                  <p className="text-lg font-bold">
-                    {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
-                  </p>
-                </div>
-                <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-md ${stat.color}`}>
-                  <stat.icon className="h-4 w-4" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {analyticsQ.isLoading ? (
+        <StatLoading count={6} />
+      ) : analyticsQ.error && !analytics ? (
+        <QueryError error={analyticsQ.error} onRetry={() => analyticsQ.refetch()} what="campaign analytics" />
+      ) : analytics ? (
+        <StatGrid className="lg:grid-cols-3 xl:grid-cols-6">
+          <StatCard label="Delivered" icon={MessageSquare} value={formatNumber(analytics.totalDelivered)} />
+          <StatCard label="Impressions" icon={Eye} value={formatNumber(analytics.totalImpressions)} />
+          <StatCard label="Clicks" icon={MousePointer} value={formatNumber(clicks)} />
+          <StatCard label="CTR" icon={TrendingUp} value={formatPercent(clicks, analytics.totalImpressions)} />
+          <StatCard label="Dismissed" icon={XCircle} value={formatNumber(analytics.totalDismissals)} />
+          <StatCard label="Unique Users" icon={Users} value={formatNumber(analytics.uniqueUsers)} />
+        </StatGrid>
+      ) : null}
 
       {/* Charts Row */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Timeseries Chart */}
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Performance Over Time</CardTitle>
-                <div className="flex items-center gap-1">
-                  {RANGES.map((r, i) => (
-                    <Button
-                      key={r.label}
-                      variant={rangeIdx === i ? 'default' : 'ghost'}
-                      size="sm"
-                      className="h-7 px-2.5 text-xs"
-                      onClick={() => setRangeIdx(i)}
-                    >
-                      {r.label}
-                    </Button>
-                  ))}
-                </div>
-              </div>
+              <CardTitle>Performance Over Time</CardTitle>
+              <CardAction>
+                <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
+                  <TabsList>
+                    {RANGES.map((r, i) => (
+                      <TabsTrigger key={r.label} value={String(i)}>
+                        {r.label}
+                      </TabsTrigger>
+                    ))}
+                  </TabsList>
+                </Tabs>
+              </CardAction>
             </CardHeader>
             <CardContent>
               <div className="h-64">
-                {timeseries && timeseries.length > 0 ? (
+                {tsQ.isLoading ? (
+                  <Skeleton className="h-full rounded-lg" />
+                ) : tsQ.error && !timeseries ? (
+                  <QueryError error={tsQ.error} onRetry={() => tsQ.refetch()} what="performance over time" />
+                ) : timeseries && timeseries.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={timeseries}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                       <XAxis
                         dataKey="date"
-                        tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                        tickFormatter={(d) => new Date(d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
+                        tickFormatter={(d) => formatDay(d)}
                       />
-                      <YAxis tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: 'var(--card)',
-                          border: '1px solid var(--border)',
-                          borderRadius: 8,
-                          fontSize: 12,
-                        }}
-                        labelFormatter={(d) => new Date(d).toLocaleDateString()}
-                      />
+                      <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} allowDecimals={false} />
+                      <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => formatDay(d)} />
                       <Bar dataKey="impressions" fill="var(--chart-2)" radius={[4, 4, 0, 0]} name="Impressions" />
                       <Bar dataKey="clicks" fill="var(--chart-3)" radius={[4, 4, 0, 0]} name="Clicks" />
                       <Bar dataKey="dismissals" fill="var(--destructive)" radius={[4, 4, 0, 0]} name="Dismissals" />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
-                  <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
-                    No data available for this period
-                  </div>
+                  <EmptyState icon={BarChart3} title="No data available for this period" />
                 )}
               </div>
             </CardContent>
           </Card>
         </div>
 
-        {/* Funnel / Button Breakdown */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Conversion Funnel</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="h-64">
-              {funnelData.length > 0 ? (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={funnelData} layout="vertical" margin={{ left: 20 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-                    <XAxis type="number" tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }} />
-                    <YAxis
-                      dataKey="name"
-                      type="category"
-                      tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
-                      width={80}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: 'var(--card)',
-                        border: '1px solid var(--border)',
-                        borderRadius: 8,
-                        fontSize: 12,
-                      }}
-                    />
-                    <Bar dataKey="value" radius={[0, 4, 4, 0]}>
-                      {funnelData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
-              ) : (
-                <div className="h-full flex items-center justify-center text-muted-foreground text-sm">
-                  No analytics data yet
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
+        {/* Funnel / Button Breakdown; fed by the same query as the stat tiles, whose error panel is above */}
+        {!analyticsQ.error && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Conversion Funnel</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="h-64">
+                {analyticsQ.isLoading ? (
+                  <Skeleton className="h-full rounded-lg" />
+                ) : (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={funnelData} layout="vertical" margin={{ left: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
+                      <XAxis type="number" tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} allowDecimals={false} />
+                      <YAxis
+                        dataKey="name"
+                        type="category"
+                        tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
+                        width={90}
+                      />
+                      <Tooltip contentStyle={tooltipStyle} />
+                      <Bar dataKey="value" radius={[0, 4, 4, 0]}>
+                        {funnelData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       {/* Button Click Breakdown */}
-      {buttonBreakdown && buttonBreakdown.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Button Click Breakdown</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-2">
-              {buttonBreakdown.map((b) => {
-                const total = buttonBreakdown.reduce((sum, x) => sum + x.clicks, 0);
-                const pct = total > 0 ? ((b.clicks / total) * 100).toFixed(0) : '0';
-                return (
-                  <div key={b.buttonId} className="flex items-center justify-between rounded-lg border p-3">
-                    <span className="text-sm font-medium">{b.buttonId}</span>
-                    <div className="flex items-center gap-3">
-                      <div className="w-32 h-2 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full"
-                          style={{ width: `${pct}%` }}
-                        />
+      {buttonsQ.error && !buttonBreakdown ? (
+        <QueryError error={buttonsQ.error} onRetry={() => buttonsQ.refetch()} what="button clicks" />
+      ) : (
+        buttonBreakdown && buttonBreakdown.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Button Click Breakdown</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {buttonBreakdown.map((b) => {
+                  const total = buttonBreakdown.reduce((sum, x) => sum + x.clicks, 0);
+                  return (
+                    <div key={b.buttonId} className="flex items-center justify-between rounded-lg border p-3">
+                      <span className="text-sm font-medium">{b.buttonId}</span>
+                      <div className="flex items-center gap-3">
+                        <div className="h-2 w-32 overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-primary"
+                            style={{ width: `${total > 0 ? (b.clicks / total) * 100 : 0}%` }}
+                          />
+                        </div>
+                        <span className="min-w-16 text-right text-sm tabular-nums text-muted-foreground">
+                          {formatNumber(b.clicks)} ({total > 0 ? formatPercent(b.clicks, total, 0) : '0%'})
+                        </span>
                       </div>
-                      <span className="text-sm text-muted-foreground w-16 text-right">{b.clicks} ({pct}%)</span>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+        )
       )}
 
       {/* Message Preview Card */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Message Preview</CardTitle>
+          <CardTitle>Message Preview</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border p-4 space-y-3 max-w-md">
@@ -340,7 +334,7 @@ export default function CampaignDetailPage() {
                 className="w-full h-40 object-cover rounded-md"
               />
             )}
-            <h3 className="font-bold text-lg">{message.title}</h3>
+            <h3 className="text-base font-semibold">{message.title}</h3>
             {message.body && (
               <p className="text-sm text-muted-foreground">{message.body}</p>
             )}
@@ -387,6 +381,6 @@ export default function CampaignDetailPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
