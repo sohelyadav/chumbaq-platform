@@ -635,7 +635,7 @@ test('PUSH-177 send in view-as is refused', async ({ page, browser, baseURL }) =
   expect(preview.status()).toBe(403);
   await expect(toastTitled(page, 'Read-only session').first()).toContainText(READ_ONLY);
   await expect(
-    page.getByText('Couldn’t calculate reach for this audience. Try changing the audience or reloading the page.', { exact: true }),
+    page.getByText('Could not load reach for this audience.', { exact: true }),
   ).toBeVisible();
   await expect(reachFigure(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();

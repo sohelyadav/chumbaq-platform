@@ -51,7 +51,7 @@ test.use({ timezoneId: TZ, locale: 'en-US' });
 const DAY = 86_400_000;
 const NOT_CONFIGURED_WARNING =
   'FCM is not configured for this project, so nothing can be sent yet. Set it up under Settings on the push notifications page.';
-const REACH_ERROR = 'Couldn’t calculate reach for this audience. Try changing the audience or reloading the page.';
+const REACH_ERROR = 'Could not load reach for this audience.';
 
 /** Opens the composer and waits for the project-wide reach to be counted. */
 async function composer(page: Page, p: PushProject, reach: number): Promise<void> {
