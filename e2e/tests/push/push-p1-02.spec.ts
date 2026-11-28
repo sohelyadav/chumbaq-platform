@@ -23,6 +23,7 @@ import {
   pushProject,
   reachFigure,
   reviewValue,
+  shownUtc,
   sql,
   stepButton,
   submitCampaign,
@@ -1060,7 +1061,7 @@ test('PUSH-148 fixed countdown checks', async ({ page }) => {
   const sendDay = new Date(Date.now() + 2 * DAY);
   await pickDateTime(page, sendAtTrigger(page), sendDay, TZ, '10:00');
   const { y, m, d } = zonedParts(sendDay, TZ);
-  const sendsAt = zonedInstant(y, m, d, '10:00', TZ).toLocaleString('en-US', { timeZone: TZ });
+  const sendsAt = shownUtc(zonedInstant(y, m, d, '10:00', TZ));
   const late = `The countdown ends before this campaign sends on ${sendsAt}, so it would arrive already expired.`;
   await expect(stepButton(page, 'Message')).toContainText(late);
   await expect(stepButton(page, 'Message').locator('svg.lucide-circle-alert, svg.lucide-alert-circle')).toHaveCount(1);
@@ -1132,7 +1133,7 @@ test('PUSH-154 send at in the future, in the past, or empty', async ({ page }) =
 
   // (b) Next month at 10:30: held.
   const later = nextMonthAt('10:30');
-  const shown = later.at.toLocaleString('en-US', { timeZone: TZ });
+  const shown = shownUtc(later.at);
   await composer(page, p, 1);
   await toMessage(page, 'Next month');
   await nextButton(page).click();

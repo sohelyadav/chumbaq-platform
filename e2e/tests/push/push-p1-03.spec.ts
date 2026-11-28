@@ -239,7 +239,7 @@ test('PUSH-165 review restates the campaign', async ({ page }) => {
   ]);
   await expect(reviewValue(page, 'Opens')).toHaveText('myapp://sale');
   await expect(reviewValue(page, 'Languages')).toHaveText('1 translation');
-  await expect(reviewValue(page, 'When')).toHaveText(send.at.toLocaleString('en-US', { timeZone: TZ }));
+  await expect(reviewValue(page, 'When')).toHaveText(shownUtc(send.at));
   await expect(reviewValue(page, 'When').locator('svg.lucide-calendar-clock')).toHaveCount(1);
   await expect(actionBar(page)).toHaveText('Scheduling to 2 devices.');
   await expect(page.getByRole('button', { name: 'Schedule campaign', exact: true })).toBeEnabled();

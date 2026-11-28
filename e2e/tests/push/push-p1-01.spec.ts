@@ -15,7 +15,6 @@ import {
   deactivateToken,
   fcmSendsFor,
   field,
-  formatUtc,
   shownUtc,
   holdRequests,
   localClock,
@@ -351,7 +350,7 @@ test('PUSH-027 configured and active status', async ({ page }) => {
   await expect(headline.locator('..')).toHaveClass(/text-green-600/);
   await expect(statusValue(page, 'Firebase project')).toHaveText(account.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(account.client_email);
-  await expect(statusValue(page, 'Last updated')).toHaveText(formatUtc(config!.updated_at, true));
+  await expect(statusValue(page, 'Last updated')).toHaveText(shownUtc(config!.updated_at));
   const replace = card(page, 'Replace credentials');
   await expect(replace).toBeVisible();
   await expect(replace.getByRole('button', { name: 'Save and replace' })).toBeVisible();
