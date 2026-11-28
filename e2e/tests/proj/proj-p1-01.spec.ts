@@ -154,7 +154,8 @@ test('PROJ-014 the selector, switcher and settings show names and domains as tex
   expect(await injected()).toEqual({ images: 0, scripts: 0 });
 
   await page.goto(`/projects/${project.id}/settings`);
-  await expect(page.getByRole('heading', { name, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Project settings', level: 1 })).toBeVisible();
+  await expect(settingsInput(page, 'Project Name')).toHaveValue(name);
   await expect(settingsInput(page, 'Domain')).toHaveValue(domain);
   expect(await injected()).toEqual({ images: 0, scripts: 0 });
   expect(dialogs).toEqual([]);
