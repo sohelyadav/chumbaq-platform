@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowUp, ArrowDown, Bell, DoorOpen, GitBranch, Loader2, Lock, Mail,
-  MessageCircle, PauseCircle, Plus, Route, Save, Smartphone, Timer, Trash2, Zap,
+  MessageCircle, PauseCircle, Plus, Route, Save, Smartphone, Timer, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +13,13 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Page, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -468,6 +475,43 @@ function describeError(err: unknown): string {
   return 'Unknown error';
 }
 
+/** An icon-only button that says what it does. */
+function IconAction({
+  label, disabled, onClick, children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function SegmentsLoadError({ retry }: { retry: () => void }) {
+  return (
+    <p className="flex items-center gap-2 text-xs text-destructive">
+      Couldn&rsquo;t load segments.
+      <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
+    </p>
+  );
+}
+
 /**
  * Full-page journey editor, serving both `journeys/new` and
  * `journeys/:journeyId`.
@@ -491,6 +535,7 @@ export default function JourneyEditorPage() {
     data: segmentsData,
     isLoading: segmentsLoading,
     isError: segmentsError,
+    refetch: refetchSegments,
   } = useSegments(projectId);
   const segments = segmentsData ?? [];
 
@@ -683,83 +728,70 @@ export default function JourneyEditorPage() {
     }
   };
 
-  if (!isCreate && journeyQuery.isLoading) {
+  if (!isCreate && journeyQuery.isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  // A failed refetch keeps the form the person is typing in.
+  if (!isCreate && journeyQuery.error && !journey && !isNotFound(journeyQuery.error)) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-9 rounded-md" />
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-        {[...Array(3)].map((_, i) => (
-          <Skeleton key={i} className="h-48" />
-        ))}
-      </div>
+      <Page>
+        <QueryError error={journeyQuery.error} onRetry={() => journeyQuery.refetch()} what="this journey" />
+      </Page>
     );
   }
 
   if (!isCreate && !journey) {
     return (
-      <div className="space-y-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back to journeys
-        </Button>
-        <Card>
-          <CardContent className="text-center text-muted-foreground">
-            <p className="text-sm">
-              Journey not found. It may have been deleted.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Page>
+        <EmptyState
+          icon={Route}
+          title="Journey not found."
+          description="It may have been deleted."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={backToList}>
+                <ArrowLeft /> Back to journeys
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">
-            {isCreate ? 'New journey' : journey?.name || 'Journey'}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Choose what puts someone in, then the steps they move through.
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={isCreate ? 'New journey' : journey?.name || 'Journey'}
+        description="Choose what puts someone in, then the steps they move through."
+        back={{ to: backToList, label: 'Journeys' }}
+      />
 
       {readOnly && (
-        <Card className="border-destructive/40">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Lock className="h-4 w-4" /> This journey is active
-            </CardTitle>
-            <CardDescription>
-              People are part-way through the steps as they stand, so editing
-              is closed while it runs. Pausing stops anyone new entering and
-              lets everyone already inside finish — then the steps can change.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Alert variant="warning">
+          <Lock />
+          <AlertTitle>This journey is active</AlertTitle>
+          <AlertDescription>
+            People are part-way through the steps as they stand, so editing
+            is closed while it runs. Pausing stops anyone new entering and
+            lets everyone already inside finish — then the steps can change.
+          </AlertDescription>
+          <div className="col-start-2 mt-2">
             <Button
               variant="outline"
+              size="sm"
               onClick={handlePause}
               disabled={setJourneyStatus.isPending}
             >
               {setJourneyStatus.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="animate-spin" />
               ) : (
-                <PauseCircle className="mr-2 h-4 w-4" />
+                <PauseCircle />
               )}
               Pause to edit
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </Alert>
       )}
 
       {/* A disabled fieldset rather than a `disabled` prop on each of the
@@ -769,9 +801,7 @@ export default function JourneyEditorPage() {
         {/* ── 1. Basics ───────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Route className="h-5 w-5" /> Journey
-            </CardTitle>
+            <CardTitle>Journey</CardTitle>
             <CardDescription>What this journey is for.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -800,9 +830,7 @@ export default function JourneyEditorPage() {
         {/* ── 2. Trigger ──────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5" /> Trigger
-            </CardTitle>
+            <CardTitle>Trigger</CardTitle>
             <CardDescription>What puts someone into this journey.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -845,22 +873,20 @@ export default function JourneyEditorPage() {
               ) : (
                 <div className="space-y-2">
                   <Label>Segment</Label>
-                  <Select
-                    value={triggerSegmentId}
-                    onValueChange={setTriggerSegmentId}
-                    disabled={segmentsLoading}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
-                    <SelectContent>
-                      {segments.map((seg) => (
-                        <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  {segmentsLoading ? (
+                    <Skeleton className="h-9 w-full" />
+                  ) : (
+                    <Select value={triggerSegmentId} onValueChange={setTriggerSegmentId}>
+                      <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                      <SelectContent>
+                        {segments.map((seg) => (
+                          <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   {segmentsError && (
-                    <p className="text-xs text-destructive">
-                      Couldn&rsquo;t load segments. Reload the page to try again.
-                    </p>
+                    <SegmentsLoadError retry={() => void refetchSegments()} />
                   )}
                 </div>
               )}
@@ -877,9 +903,7 @@ export default function JourneyEditorPage() {
         {/* ── 3. Steps ────────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5" /> Steps
-            </CardTitle>
+            <CardTitle>Steps</CardTitle>
             <CardDescription>
               Run top to bottom. A step with nothing after it ends the journey,
               and a branch sends each path wherever you point it.
@@ -905,32 +929,23 @@ export default function JourneyEditorPage() {
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
+                      <IconAction
+                        label="Move step up"
                         disabled={index === 0}
                         onClick={() => moveStep(index, -1)}
                       >
                         <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
+                      </IconAction>
+                      <IconAction
+                        label="Move step down"
                         disabled={index === steps.length - 1}
                         onClick={() => moveStep(index, 1)}
                       >
                         <ArrowDown className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeStep(step.id)}
-                      >
+                      </IconAction>
+                      <IconAction label="Remove step" onClick={() => removeStep(step.id)}>
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </IconAction>
                     </div>
                   </div>
 
@@ -1030,7 +1045,7 @@ export default function JourneyEditorPage() {
                           onChange={(e) => patchEmail(step.id, { html: e.target.value })}
                           placeholder="<p>Hi {{firstName}}, ...</p>"
                           rows={6}
-                          className="font-mono text-xs"
+                          className="font-mono"
                         />
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1108,18 +1123,24 @@ export default function JourneyEditorPage() {
                     <div className="space-y-4">
                       <div className="space-y-2">
                         <Label>Segment</Label>
-                        <Select
-                          value={step.segmentId}
-                          onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
-                          disabled={segmentsLoading}
-                        >
-                          <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
-                          <SelectContent>
-                            {segments.map((seg) => (
-                              <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        {segmentsLoading ? (
+                          <Skeleton className="h-9 w-full" />
+                        ) : (
+                          <Select
+                            value={step.segmentId}
+                            onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
+                          >
+                            <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                            <SelectContent>
+                              {segments.map((seg) => (
+                                <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {segmentsError && (
+                          <SegmentsLoadError retry={() => void refetchSegments()} />
+                        )}
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
@@ -1207,24 +1228,18 @@ export default function JourneyEditorPage() {
       {/* Sticky rather than fixed, for the same reason as the push composer:
           a fixed bar sits outside the dashboard's scroll container and covers
           the last field. */}
-      <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 py-4">
-          <p className="text-sm text-muted-foreground">{actionBarMessage}</p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate(backToList)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit} disabled={!canSave}>
-              {saving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              {isCreate ? 'Save draft' : 'Save changes'}
-            </Button>
-          </div>
+      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+        <p className="text-sm text-muted-foreground">{actionBarMessage}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={!canSave}>
+            {saving ? <Loader2 className="animate-spin" /> : <Save />}
+            {isCreate ? 'Save draft' : 'Save changes'}
+          </Button>
         </div>
       </div>
-    </div>
+    </Page>
   );
 }

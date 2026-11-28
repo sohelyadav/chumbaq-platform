@@ -11,15 +11,6 @@
   "components/second-factor-step.tsx": {
     "raw-h1": 1
   },
-  "pages/in-app-messages/campaign-editor.tsx": {
-    "palette": 1,
-    "tiny-text": 7,
-    "uppercase": 5,
-    "emoji": 8,
-    "raw-control": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
   "pages/invite.tsx": {
     "no-error-state": 1
   },
@@ -31,14 +22,6 @@
   "pages/projects/email-settings-panel.tsx": {
     "palette": 5,
     "browser-confirm": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/journey-editor.tsx": {
-    "raw-h1": 1
-  },
-  "pages/projects/segment-editor.tsx": {
-    "raw-date": 1,
-    "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/sms-campaign-composer.tsx": {
