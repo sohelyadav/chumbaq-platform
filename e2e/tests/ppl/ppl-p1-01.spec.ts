@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { format, subDays } from 'date-fns';
-import { shownDate, shownDateTime } from '../../support/format';
+import { shownDate, shownDateTime, shownTime } from '../../support/format';
 import type { Page } from '@playwright/test';
 import { api, createAccount, createProject } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
@@ -655,11 +655,11 @@ test('PPL-049 Events timeline grouped by day', async ({ page, clientIp }) => {
   const rows = events.getByRole('button');
   await expect(rows).toHaveCount(50);
   // Each row: time, name, and its one system property (the source type).
-  await expect(rows.first()).toHaveText(`${shownDateTime(at(yesterday, 24))}purchase1 properties`);
-  await expect(rows.nth(24)).toHaveText(`${shownDateTime(yesterday)}purchase1 properties`);
-  await expect(rows.nth(25)).toHaveText(`${shownDateTime(at(twoDaysAgo, 29))}viewed_item1 properties`);
+  await expect(rows.first()).toHaveText(`${shownTime(at(yesterday, 24))}purchase1 properties`);
+  await expect(rows.nth(24)).toHaveText(`${shownTime(yesterday)}purchase1 properties`);
+  await expect(rows.nth(25)).toHaveText(`${shownTime(at(twoDaysAgo, 29))}viewed_item1 properties`);
   // The oldest kept is the 25th latest view; the five before it are left out.
-  await expect(rows.last()).toHaveText(`${shownDateTime(at(twoDaysAgo, 5))}viewed_item1 properties`);
+  await expect(rows.last()).toHaveText(`${shownTime(at(twoDaysAgo, 5))}viewed_item1 properties`);
 });
 
 test('PPL-050 Event row expands into property tabs', async ({ page, clientIp }) => {

@@ -12,6 +12,11 @@ export function shownDate(date: Date): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+/** "09:16" (24-hour, a day heading carries the date). */
+export function shownTime(date: Date): string {
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 /** "27 Nov 2026, 09:16". */
 export function shownDateTime(date: Date): string {
   return `${shownDate(date)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;

@@ -102,7 +102,8 @@ test('PPL-023 SDK-set avatar URL is never loaded', async ({ page, clientIp }) =>
   await row.getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${person.id}$`));
   await expect(cardTitle(page, 'User Profile')).toBeVisible();
-  await expect(page.locator('aside').getByText('A', { exact: true })).toBeVisible();
+  // The profile page shows no avatar at all, only the name in its title.
+  await expect(page.locator('aside img')).toHaveCount(0);
   await expect(page.locator('img[src*="attacker.example"]')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
 
@@ -178,7 +179,8 @@ test('PPL-032 Profile loads from the list', async ({ page, clientIp }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
   await expect(page.getByText('User profile and event timeline')).toBeVisible();
   await expect(statValue(page, 'Sessions')).toHaveText('1');
-  await expect(page.getByText('Last 30 days', { exact: true })).toBeVisible();
+  await expect(statValue(page, 'Events')).toBeVisible();
+  await expect(statValue(page, 'Lifetime value')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete person' })).toBeVisible();
   await expect(cardTitle(page, 'User Profile')).toBeVisible();

@@ -806,6 +806,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   await toggle.click();
   await expect.poll(() => failed.length).toBe(4);
   await pickRowAction(widgetItemCard(page, 'Only banner'), 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.poll(() => failed.length).toBe(5);
   await failStatusChange(single.widget.id);
   await expect(toastTitles(page)).resolves.toEqual(['Failed to update status']);

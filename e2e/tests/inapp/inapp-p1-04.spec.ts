@@ -704,11 +704,11 @@ test('INAPP-236 single banner: edit, toggle, delete', async ({ page }) => {
 
   const deleted = apiResponse(page, 'DELETE', `/api/in-app-banners/${items[0].id}`);
   await pickRowAction(card, 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   expect((await deleted).status()).toBe(200);
   await expect(page.getByText('No banner set yet.', { exact: true })).toBeVisible();
-  // No confirmation prompt on this delete.
+  // The confirmation is the page's own dialog, never a native prompt.
   expect(dialogs).toEqual([]);
-  await expect(confirmDialog(page)).toHaveCount(0);
   expect(await widgetItemRows(widget.id)).toEqual([]);
 
   const entries = await activityRows(p.project.id, 'content.deleted');
