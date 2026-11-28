@@ -926,8 +926,9 @@ test('PUSH-287 a failed config status is reported with a retry, not as "not conf
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
-  // Current behaviour: nothing says the status could not be loaded.
-  await expect(page.getByText(NOT_CONFIGURED_LIST, { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByText(NOT_CONFIGURED_LIST, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
