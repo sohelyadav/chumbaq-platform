@@ -236,7 +236,8 @@ test('PROJ-017 create a project from the header button', async ({ page, clientIp
   await expect(dialog).toHaveCount(0);
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/);
   const projectId = /\/projects\/([0-9a-f-]{36})\//.exec(page.url())![1];
-  await expect(page.getByRole('heading', { name: 'Checkout App', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Project settings', level: 1 })).toBeVisible();
+  await expect(page.locator('[data-sidebar="header"] [data-sidebar="menu-button"]')).toContainText('Checkout App');
   await expect(page.getByText('_chumbaq-verify.links.checkout.example.test', { exact: true })).toBeVisible();
   await expect(page.getByText(/^chumbaq-verify=[0-9a-f]{32}$/)).toBeVisible();
 

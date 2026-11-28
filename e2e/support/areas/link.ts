@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'fs';
 import { request as httpRequest } from 'http';
 import path from 'path';
 import { Client } from 'pg';
-import { devices, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { devices, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { api, apiUrl, createAccount, newClientIp, type Account } from '../api';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { tokenFromLink } from '../mailbox';
@@ -687,6 +687,52 @@ export function variantRow(page: Page, name: string) {
 export function datetimeLocal(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** The expiry picker on the link form's Settings tab. */
+export function expiryPicker(page: Page): Locator {
+  return page.locator('#expiresAt');
+}
+
+/**
+ * Picks an expiry in the form's date picker from a `datetime-local` value
+ * (`YYYY-MM-DDTHH:mm`): pages to the month, clicks the day, sets the time.
+ */
+export async function pickExpiry(page: Page, value: string): Promise<void> {
+  const [datePart, time] = value.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  await expiryPicker(page).click();
+  const popover = page.locator('[data-slot="popover-content"]');
+  await popover.waitFor();
+  const cell = popover.locator(`button[data-day="${m}/${d}/${y}"]`);
+  const target = Date.UTC(y, m - 1, d);
+  for (let i = 0; i < 36 && (await cell.count()) === 0; i++) {
+    const [fm, fd, fy] = String(await popover.locator('button[data-day]').first().getAttribute('data-day')).split('/').map(Number);
+    const back = target < Date.UTC(fy, fm - 1, fd);
+    await popover.getByRole('button', { name: back ? /previous month/i : /next month/i }).click();
+  }
+  await cell.first().click();
+  await popover.locator('input[type="time"]').fill(time);
+  await page.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+}
+
+/** Empties a picked expiry: the selected day, clicked again, clears it (the calendar opens on its month). */
+export async function clearExpiry(page: Page): Promise<void> {
+  await expiryPicker(page).click();
+  const popover = page.locator('[data-slot="popover-content"]');
+  await popover.locator('button[data-selected-single="true"]').click();
+  await page.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+}
+
+/** The picker's label for a `datetime-local` value, as date-fns writes `PPP HH:mm` ("November 28th, 2026 10:00"). */
+export function expiryLabel(value: string): string {
+  const [datePart, time] = value.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const month = new Date(Date.UTC(y, m - 1, 1)).toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
+  const suffix = d % 100 >= 11 && d % 100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[d % 10] ?? 'th';
+  return `${month} ${d}${suffix}, ${y} ${time}`;
 }
 
 // ---- Redirect edges, deferred match races, suspension and expiry zones (link-p1-03)

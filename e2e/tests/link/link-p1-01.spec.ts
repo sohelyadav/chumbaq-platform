@@ -23,6 +23,7 @@ import {
   uniqueCode,
   viewAsTokenFrom,
   waitUntil,
+  pickExpiry,
 } from '../../support/areas/link';
 
 /**
@@ -622,7 +623,7 @@ test('LINK-054 create a link with an expiry date', async ({ page, clientIp }) =>
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com/soon');
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.locator('input[type=datetime-local]').fill(value);
+  await pickExpiry(page, value);
   const sent = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.method() === 'POST');
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
   await page.getByRole('button', { name: 'Create Link' }).click();

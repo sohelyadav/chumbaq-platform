@@ -716,7 +716,7 @@ test('INTEG-082 the configure page before Mixpanel is connected', async ({ page 
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openMixpanel(page, p.project.id);
-  await expect(page.locator('button:has(svg.lucide-arrow-left)')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mixpanel Cohorts', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toHaveAttribute('href', `/projects/${p.project.id}/mixpanel/cohorts`);
   await expect(breadcrumb(page).getByText('Mixpanel Cohorts', { exact: true })).toBeVisible();
 
   const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });

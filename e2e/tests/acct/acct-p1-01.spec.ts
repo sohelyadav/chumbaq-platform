@@ -143,12 +143,8 @@ test('ACCT-008 the profile shows name and email read-only', async ({ page, clien
   await signIn(page, account);
   await page.goto('/settings');
   const card = settingsCard(page, 'Profile Details');
-  const inputs = card.locator('input');
-  await expect(inputs).toHaveCount(2);
-  await expect(inputs.nth(0)).toHaveValue('Petra Profile');
-  await expect(inputs.nth(0)).toBeDisabled();
-  await expect(inputs.nth(1)).toHaveValue(account.email);
-  await expect(inputs.nth(1)).toBeDisabled();
+  await expect(card.locator('input')).toHaveCount(0);
+  await expect(card.locator('dd')).toHaveText(['Petra Profile', account.email]);
   await expect(card.getByText('To change your email or name, please contact support.', { exact: true })).toBeVisible();
   await expect(card.getByRole('button')).toHaveCount(0);
 });
@@ -164,7 +160,7 @@ test('ACCT-009 a profile name with markup shows as text', async ({ page, clientI
   });
   await signIn(page, account);
   await page.goto('/settings');
-  await expect(settingsCard(page, 'Profile Details').locator('input').first()).toHaveValue(name);
+  await expect(settingsCard(page, 'Profile Details').locator('dd').first()).toHaveText(name);
   const headerButton = page.locator('header').getByRole('button', { name: /onerror/ });
   await expect(headerButton).toContainText(name);
   await expect(headerButton.locator('div').first()).toHaveText('<');

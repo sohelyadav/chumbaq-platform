@@ -507,7 +507,7 @@ test('PROJ-040 a deep link into a project page loads the shell around it', async
   });
   await tab.goto(`/projects/${project.id}/settings`);
   await expect(tab.locator('.animate-spin')).toBeVisible();
-  await expect(tab.getByRole('heading', { name: project.name, level: 1 })).toBeVisible();
+  await expect(tab.getByRole('heading', { name: 'Project settings', level: 1 })).toBeVisible();
   await expect(tab.locator('.animate-spin')).toHaveCount(0);
   await expect(switcherTrigger(tab)).toContainText(project.name);
   await expect(switcherTrigger(tab)).toContainText('Owner · deep.proj040.example.test');

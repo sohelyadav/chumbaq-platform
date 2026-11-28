@@ -1,3 +1,4 @@
+import { shownDate } from '../../support/format';
 import { createAccount, newClientIp, PASSWORD } from '../../support/api';
 import {
   addAuthenticator,
@@ -665,7 +666,7 @@ test('ACCT-074 add the first passkey', async ({ page, clientIp, baseURL }) => {
 
   await expect(toastTitled(page, 'Passkey added')).toBeVisible();
   await expect(recoveryCodeItems(card)).toHaveText(data.recoveryCodes);
-  const added = await page.evaluate((iso) => new Date(iso).toLocaleDateString(), data.createdAt);
+  const added = shownDate(new Date(data.createdAt));
   const row = card.getByRole('listitem').filter({ hasText: 'Work laptop' });
   await expect(row).toContainText(`This device or key only · Added ${added}`);
   await expect(row.getByRole('button', { name: 'Remove Work laptop' })).toBeVisible();

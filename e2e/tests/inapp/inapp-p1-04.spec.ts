@@ -116,9 +116,9 @@ test('INAPP-200 new banner editor layout', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeDisabled();
 
   const details = cardTitled(page, 'Banner Details');
-  await expect(details.locator('label[for="banner-name"]')).toHaveText('Name *');
-  await expect(details.locator('label[for="image-url"]')).toHaveText('Image URL *');
-  await expect(details.locator('label[for="click-url"]')).toHaveText('Click URL *');
+  await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
+  await expect(details.locator('label[for="image-url"]')).toHaveText('Image URL');
+  await expect(details.locator('label[for="click-url"]')).toHaveText('Click URL');
   await expect(details.getByText('Aspect Ratio', { exact: true })).toBeVisible();
   await expect(details.getByRole('combobox')).toHaveText('16:9');
   await expect(details.getByText('Start Date (optional)', { exact: true })).toBeVisible();
@@ -371,8 +371,8 @@ test('INAPP-215 new image story', async ({ page }) => {
   const clickLabel = page.locator('label[for="click-url"]');
   await expect(clickLabel).toHaveText('Click URL (optional)');
   await page.getByLabel('CTA Text').fill('Shop Now');
-  await expect(clickLabel).toHaveText('Click URL *');
-  // The asterisk is only a hint: Create stays enabled without a click URL.
+  await expect(clickLabel).toHaveText('Click URL');
+  // The label only drops "(optional)": Create stays enabled without a click URL.
   const create = page.getByRole('button', { name: 'Create', exact: true });
   await expect(create).toBeEnabled();
   await page.getByLabel('Click URL').fill('https://example.com/shop');
@@ -404,7 +404,7 @@ test('INAPP-216 new text story', async ({ page }) => {
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Text', exact: true })).toHaveClass(SELECTED);
   await page.getByLabel('Story Text').fill(text);
-  await dialogField(body(page), 'Background Color *').fill('#112233');
+  await dialogField(body(page), 'Background Color').fill('#112233');
   await dialogField(body(page), 'Text Color').fill('#ffffff');
 
   const preview = cardTitled(page, 'Preview');
@@ -433,7 +433,7 @@ test('INAPP-217 text story validation', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   const create = page.getByRole('button', { name: 'Create', exact: true });
-  const background = dialogField(body(page), 'Background Color *');
+  const background = dialogField(body(page), 'Background Color');
 
   // 1. No story text.
   await expect(page.getByLabel('Story Text')).toHaveValue('');
@@ -463,7 +463,7 @@ test('INAPP-218 story colours are not validated', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   await page.getByLabel('Story Text').fill('Colour check');
-  await dialogField(body(page), 'Background Color *').fill(background);
+  await dialogField(body(page), 'Background Color').fill(background);
   await dialogField(body(page), 'Text Color').fill(textColour);
 
   const created = page.waitForResponse(isItemPost);
@@ -502,7 +502,7 @@ test('INAPP-219 new carousel editor', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: 'New Carousel', exact: true })).toBeVisible();
 
   const details = cardTitled(page, 'Carousel Details');
-  await expect(details.locator('label[for="banner-name"]')).toHaveText('Name *');
+  await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
   await expect(details.locator('label[for="description"]')).toHaveText('Description (optional)');
   await expect(details.getByText('Aspect Ratio', { exact: true })).toBeVisible();
   await expect(details.getByRole('combobox')).toHaveText('16:9');

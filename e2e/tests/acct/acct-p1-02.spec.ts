@@ -1,4 +1,5 @@
 import type { Page, Response } from '@playwright/test';
+import { shownDateTimeIn } from '../../support/format';
 import { enrolAndSignInStaff } from '../../support/admin';
 import { createAccount, createProject, newClientIp, PASSWORD } from '../../support/api';
 import { fixedLocaleContext } from '../../support/browser-tools';
@@ -91,7 +92,12 @@ const resetBanner = (page: Page) => page.getByRole('alert').filter({ hasText: 'S
 
 /** The date format the settings page uses, as this browser writes it. */
 function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), iso);
+  return page.evaluate((value) => {
+    const d = new Date(value);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }, iso);
 }
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
@@ -1282,11 +1288,7 @@ test('ACCT-171 the factor reset banner date while the owner warning is unsent', 
       [account.userId, staff.userId, staff.email],
     );
     const expectedText = (at: Date) =>
-      `Support will remove your passkeys, authenticator app and recovery codes on ${at.toLocaleString('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: timezoneId,
-      })}.`;
+      `Support will remove your passkeys, authenticator app and recovery codes on ${shownDateTimeIn(at, timezoneId)}.`;
 
     // Asserts today's behaviour as the case is written: the stored time, as it is.
     for (const shift of ['72 hours', '-1 hour']) {

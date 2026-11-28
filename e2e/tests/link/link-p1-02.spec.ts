@@ -35,6 +35,10 @@ import {
   waitForClicks,
   WINDOWS_CHROME_UA,
   type SeededLink,
+  expiryPicker,
+  expiryLabel,
+  pickExpiry,
+  clearExpiry,
 } from '../../support/areas/link';
 
 /**
@@ -649,7 +653,7 @@ test('LINK-126 edit page is prefilled', async ({ page, clientIp }) => {
 
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
-  await expect(page.locator('input[type=datetime-local]')).toHaveValue(stored.expiresAt.slice(0, 16));
+  await expect(expiryPicker(page)).toHaveText(expiryLabel(stored.expiresAt.slice(0, 16)));
   await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
 });
@@ -698,9 +702,9 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
   await expect(headerBadge(page)).toHaveText('Expired');
   await openEdit(page, project.id, link);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  const expiry = page.locator('input[type=datetime-local]');
-  await expect(expiry).not.toHaveValue('');
-  await expiry.fill(datetimeLocal(new Date(Date.now() + 7 * DAY_MS)));
+  const expiry = expiryPicker(page);
+  await expect(expiry).not.toHaveText('No expiry');
+  await pickExpiry(page, datetimeLocal(new Date(Date.now() + 7 * DAY_MS)));
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
@@ -711,8 +715,8 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
 
   await openEdit(page, project.id, link);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await expect(expiry).not.toHaveValue('');
-  await expiry.fill('');
+  await expect(expiry).not.toHaveText('No expiry');
+  await clearExpiry(page);
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));

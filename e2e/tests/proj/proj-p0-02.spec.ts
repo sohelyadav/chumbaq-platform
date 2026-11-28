@@ -60,10 +60,17 @@ function proofBox(page: Page) {
 }
 
 function proofText(domain: string, token: string): string {
-  return (
-    `To open app links on ${domain}, prove you control it: add a TXT record named _chumbaq-verify.${domain} ` +
-    `with the value chumbaq-verify=${token}, then verify.`
-  );
+  return [
+    `To open app links on ${domain}, prove you control it: add a TXT record with this name and value, then verify.`,
+    `_chumbaq-verify.${domain}`,
+    `chumbaq-verify=${token}`,
+  ].join('|');
+}
+
+/** The proof box's sentence and its two copyable records, as rendered (spaces included), joined by "|". */
+async function proofBoxText(page: Page): Promise<string | null> {
+  await expect(proofBox(page)).toBeVisible();
+  return proofBox(page).evaluate((el) => [el.textContent, ...Array.from(el.parentElement?.querySelectorAll('code') ?? []).map((c) => c.textContent)].join('|'));
 }
 
 /** The project's activity, less the `staff.viewed_as` entry a view-as session writes when it starts. */
@@ -104,15 +111,15 @@ test('PROJ-069 settings page loads the project for an owner', async ({ page, cli
   await sidebarLink(page, 'Project Settings').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/settings$`));
 
-  await expect(page.locator('button:has(svg.lucide-arrow-left)')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(fields.name);
+  await expect(page.locator('button:has(svg.lucide-arrow-left)')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
   await expect(page.getByText('Only owners can change these settings.')).toHaveCount(0);
 
   const general = cardTitled(page, 'General');
   await expect(general).toContainText('Basic project settings');
   await expect(settingsInput(page, 'Project Name')).toHaveValue(fields.name);
   await expect(settingsInput(page, 'Domain')).toHaveValue(domain);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(general.getByRole('button', { name: 'Verify domain' })).toBeEnabled();
   await expect(settingsInput(page, 'Web Fallback URL')).toHaveValue(fields.webFallbackUrl);
 
@@ -157,7 +164,7 @@ async function expectReadOnlySettings(page: Page, domain: string, token: string)
   await expect(cardTitled(page, 'Danger Zone')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Delete Project' })).toHaveCount(0);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(page.getByRole('button', { name: 'Verify domain' })).toHaveCount(0);
   const leave = cardTitled(page, 'Leave project');
   await expect(leave).toContainText('You lose access to this project. Pending invites you sent are cancelled.');
@@ -178,7 +185,8 @@ for (const [id, role] of [
 
     await signIn(page, person);
     await openSettings(page, project.id);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+    await expect(settingsInput(page, 'Project Name')).toHaveValue(project.name);
     await expectReadOnlySettings(page, domain, token);
     expect((await projectRow(project.id))!.name).toBe(project.name);
   });
@@ -236,7 +244,8 @@ test('PROJ-075 rename a project', async ({ page, clientIp }) => {
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(page.getByRole('button', { name: 'Saving...' })).toBeDisabled();
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(beta);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+  await expect(settingsInput(page, 'Project Name')).toHaveValue(beta);
   const switcher = page.locator('[data-sidebar="header"] [data-sidebar="menu-button"]');
   await expect(switcher).toContainText(beta);
 
@@ -348,7 +357,7 @@ test('PROJ-084 an unverified domain shows the TXT instructions', async ({ page, 
 
   await signIn(page, owner);
   await openSettings(page, project.id);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(page.getByRole('button', { name: 'Verify domain' })).toBeEnabled();
   await expect(page.getByText(`${domain} is verified for app links.`)).toHaveCount(0);
 });
@@ -399,7 +408,7 @@ test('PROJ-088 changing the domain drops the proof and issues a new token', asyn
   const t2 = after.domain_verification_token!;
   expect(t2).toMatch(/^[0-9a-f]{32}$/);
   expect(t2).not.toBe(t1);
-  await expect(proofBox(page)).toHaveText(proofText(second, t2));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(second, t2));
   await expect(page.getByText(`${first} is verified for app links.`)).toHaveCount(0);
   expect((await activityRows(project.id)).map((row) => [row.action, row.details])).toEqual([
     ['project.app_links_changed', { fields: ['domain'] }],

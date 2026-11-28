@@ -57,6 +57,9 @@ import {
   WINDOWS_CHROME_UA,
   type ExtraApi,
   type SeededLink,
+  pickExpiry,
+  expiryPicker,
+  expiryLabel,
 } from '../../support/areas/link';
 
 /**
@@ -1175,7 +1178,7 @@ test.describe('API on UTC', () => {
     await page.goto(`/projects/${project.id}/links/new`);
     await page.getByLabel('Destination URL').fill('https://example.com/zone');
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await page.locator('input[type=datetime-local]').fill(value);
+    await pickExpiry(page, value);
     const sent = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.method() === 'POST');
     const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
     await page.getByRole('button', { name: 'Create Link' }).click();
@@ -1190,7 +1193,7 @@ test.describe('API on UTC', () => {
     await expect(labelledBlock(page, 'Expires')).toContainText(shortDate(new Date(`${value}:00.000Z`)));
     await page.goto(`/projects/${project.id}/links/${link.id}/edit`);
     await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(page.locator('input[type=datetime-local]')).toHaveValue(value);
+    await expect(expiryPicker(page)).toHaveText(expiryLabel(value));
 
     // An hour before "now" on an Indian wall clock is still hours away to an API on UTC.
     await sql(`UPDATE links SET expires_at = (now() AT TIME ZONE 'Asia/Kolkata') - interval '60 minutes' WHERE id = $1`, [link.id]);

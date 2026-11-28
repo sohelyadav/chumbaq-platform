@@ -200,10 +200,10 @@ test('INAPP-297 image story saves a CTA with no click URL', async ({ page }) => 
   await page.getByLabel('Name').fill('CTA only');
   await page.getByLabel('Image URL').fill('https://example.com/s.png');
   await page.getByLabel('CTA Text').fill('Shop Now');
-  await expect(page.locator('label[for="click-url"]')).toHaveText('Click URL *');
+  await expect(page.locator('label[for="click-url"]')).toHaveText('Click URL');
   await expect(page.getByLabel('Click URL')).toHaveValue('');
 
-  // Expected (current code): Create is enabled although the label marks Click URL required.
+  // Expected (current code): Create is enabled although the label no longer says Click URL is optional.
   await expect(create).toBeEnabled();
   const posted = page.waitForResponse(isItemPost);
   await create.click();

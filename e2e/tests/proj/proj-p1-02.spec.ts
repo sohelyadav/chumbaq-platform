@@ -56,20 +56,21 @@ function proofBox(page: Page) {
 }
 
 function proofText(domain: string, token: string): string {
-  return (
-    `To open app links on ${domain}, prove you control it: add a TXT record named _chumbaq-verify.${domain} ` +
-    `with the value chumbaq-verify=${token}, then verify.`
-  );
+  return [
+    `To open app links on ${domain}, prove you control it: add a TXT record with this name and value, then verify.`,
+    `_chumbaq-verify.${domain}`,
+    `chumbaq-verify=${token}`,
+  ].join('|');
+}
+
+/** The proof box's sentence and its two copyable records, as rendered (spaces included), joined by "|". */
+async function proofBoxText(page: Page): Promise<string | null> {
+  await expect(proofBox(page)).toBeVisible();
+  return proofBox(page).evaluate((el) => [el.textContent, ...Array.from(el.parentElement?.querySelectorAll('code') ?? []).map((c) => c.textContent)].join('|'));
 }
 
 function noRecordMessage(domain: string, token: string): string {
   return `No TXT record at _chumbaq-verify.${domain} with the value chumbaq-verify=${token}. DNS changes can take a while to appear.`;
-}
-
-/** The proof box's text exactly as rendered, spaces included (toHaveText collapses them). */
-async function proofBoxText(page: Page): Promise<string | null> {
-  await expect(proofBox(page)).toBeVisible();
-  return proofBox(page).evaluate((el) => el.textContent);
 }
 
 async function openSettings(page: Page, projectId: string): Promise<void> {
@@ -217,7 +218,8 @@ test('PROJ-074 a co-owner who is not the billing owner can edit settings', async
   const response = await saveSettings(page, project.id);
   expect(response.status()).toBe(200);
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(renamed);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+  await expect(settingsInput(page, 'Project Name')).toHaveValue(renamed);
   const row = (await projectRow(project.id))!;
   expect(row.name).toBe(renamed);
   expect(row.owner_id).toBe(a.userId);
@@ -562,7 +564,8 @@ test('PROJ-102 deleting a project a second time from a stale tab is refused as n
 
   // Tab 2 still shows the project and tries again.
   await tab2.bringToFront();
-  await expect(tab2.getByRole('heading', { level: 1 })).toHaveText(project.name);
+  await expect(tab2.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+  await expect(settingsInput(tab2, 'Project Name')).toHaveValue(project.name);
   const second = await openDeleteDialog(tab2);
   const [again] = await Promise.all([
     tab2.waitForResponse(isDeleteOf(project.id)),
@@ -626,7 +629,7 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   await expect(sidebarLink(page, 'Activity')).toHaveAttribute('href', `/projects/${project.id}/activity`);
 
   await openSettings(page, project.id);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(fields.name);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
   for (const [label, value] of [
     ['Project Name', fields.name],
     ['Domain', domain],
@@ -641,7 +644,7 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   ]) {
     await expect(settingsInput(page, label), label).toHaveValue(value);
   }
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
 });
 
 // ---------------------------------------------------------------------------
@@ -787,14 +790,14 @@ test('PROJ-124 "Verify domain" checks the saved domain, not the one being typed'
   await openSettings(page, project.id);
 
   await settingsInput(page, 'Domain').fill(typed);
-  await expect(proofBox(page)).toHaveText(proofText(saved, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(saved, token));
   const response = await clickVerify(page, project.id);
   expect(response.request().postData() ?? '').toBe('');
   expect(response.status()).toBe(400);
   expect(((await response.json()) as { message: string }).message).toBe(noRecordMessage(saved, token));
   await expect(toastWith(page, 'Not verified yet').first()).toContainText(noRecordMessage(saved, token));
   await expect(settingsInput(page, 'Domain')).toHaveValue(typed);
-  await expect(proofBox(page)).toHaveText(proofText(saved, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(saved, token));
   expect((await projectRow(project.id))!.domain).toBe(saved);
 });
 
@@ -995,7 +998,7 @@ test('PROJ-141 a co-owner keeps write access while the billing owner is suspende
   await settingsInput(page, 'Domain').fill(domain);
   expect((await saveSettings(page, project.id)).status()).toBe(200);
   const token = (await projectRow(project.id))!.domain_verification_token!;
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   const verified = await clickVerify(page, project.id);
   expect(verified.status()).toBe(400);
   expect(((await verified.json()) as { message: string }).message).toBe(noRecordMessage(domain, token));

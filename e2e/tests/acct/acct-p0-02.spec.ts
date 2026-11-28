@@ -64,7 +64,12 @@ const pathOf = (response: Response) => new URL(response.url()).pathname;
 
 /** The date format the settings page uses, as this browser writes it. */
 function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), iso);
+  return page.evaluate((value) => {
+    const d = new Date(value);
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }, iso);
 }
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
@@ -713,8 +718,8 @@ test('ACCT-141 settings in view-as is read-only and private', async ({ page, cli
     await me;
     await expect(tab.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
     const profile = settingsCard(tab, 'Profile Details');
-    await expect(profile.locator('input').nth(0)).toHaveValue(tenant.name);
-    await expect(profile.locator('input').nth(1)).toHaveValue(tenant.email);
+    await expect(profile.locator('dd').nth(0)).toHaveText(tenant.name);
+    await expect(profile.locator('dd').nth(1)).toHaveText(tenant.email);
     await expect(settingsCard(tab, 'Change Password')).toBeVisible();
     await expect(tab.getByRole('button', { name: 'Update Password' })).toBeVisible();
     for (const title of ['Authenticator app', 'Passkeys', 'Recovery codes', "Where you're signed in", 'Recent security activity']) {
