@@ -69,28 +69,22 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           onSelect={handleDateSelect}
           initialFocus
         />
-        {!dateOnly && (
-          <div className="border-t p-3">
-            <Input
-              type="time"
-              value={timeValue}
-              onChange={handleTimeChange}
-            />
-          </div>
-        )}
-        {value && (
-          <div className="border-t p-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                onChange(undefined);
-                setOpen(false);
-              }}
-            >
-              Clear
-            </Button>
+        {(!dateOnly || value) && (
+          <div className="flex items-center gap-2 border-t p-3">
+            {!dateOnly && <Input type="time" value={timeValue} onChange={handleTimeChange} />}
+            {value && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  onChange(undefined);
+                  setOpen(false);
+                }}
+              >
+                Clear
+              </Button>
+            )}
           </div>
         )}
       </PopoverContent>
