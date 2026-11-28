@@ -916,7 +916,7 @@ test('PUSH-286 a failed campaign list says it could not load', async ({ page }) 
   await expect(page.getByText('Exists but unseen')).toHaveCount(0);
 });
 
-test('PUSH-287 a failed config status reads as "not configured"', async ({ page }) => {
+test('PUSH-287 a failed config status is reported with a retry, not as "not configured"', async ({ page }) => {
   const p = await pushProject('push-287', { fcm: true });
   await addDevice(p, p.owner.ip);
   await page.route(
@@ -931,14 +931,16 @@ test('PUSH-287 a failed config status reads as "not configured"', async ({ page 
   await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await expect(card(page, 'Connection status').getByText(NOT_CONFIGURED_STATUS, { exact: true })).toBeVisible();
+  await expect(card(page, 'Connection status').getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(card(page, 'Connection status').getByRole('button', { name: 'Retry' })).toBeVisible();
   for (const title of ['Delivery channels', 'Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
   await expect(card(page, 'Upload credentials')).toBeVisible();
   await expect(card(page, 'Replace credentials')).toHaveCount(0);
 
   await openComposer(page, p.project.id);
   await expect(reachFigure(page)).toHaveText('1');
-  await expect(page.getByText(NOT_CONFIGURED_COMPOSER, { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(page.getByText(NOT_CONFIGURED_COMPOSER, { exact: true })).toHaveCount(0);
   await nextButton(page).click();
   await field(card(page, 'Message'), 'Title *').getByRole('textbox').fill('Status unknown');
   await nextButton(page).click();
