@@ -394,7 +394,7 @@ test('BILL-023 a comped account: the "Complimentary" lines', async ({ page, brow
     await expect(planCard(p, P.name).locator('[data-slot="badge"]')).toHaveText('Current plan');
     await expect(planCard(p, P.name).getByRole('button')).toHaveCount(0);
     await expect(button(p, G, 'Choose')).toBeVisible();
-    await p.getByRole('radio', { name: 'Yearly' }).click();
+    await p.getByRole('tab', { name: 'Yearly' }).click();
     await expect(planCard(p, P.name).getByText('₹14,990.00 / year', { exact: true })).toBeVisible();
     await expect(planCard(p, P.name).locator('[data-slot="badge"]')).toHaveText('Current plan');
     await expect(planCard(p, P.name).getByRole('button')).toHaveCount(0);
@@ -652,16 +652,16 @@ test('BILL-038 the interval toggle: default, switching, and "Not available for t
   const tenant = await createAccount(clientIp, 'bill-038', 'Cara Customer');
   await signIn(page, tenant);
   await openBilling(page);
-  const group = page.getByRole('radiogroup', { name: 'Billing period' });
-  const monthly = group.getByRole('radio', { name: 'Monthly' });
-  const yearly = group.getByRole('radio', { name: 'Yearly' });
-  await expect(monthly).toHaveAttribute('aria-checked', 'true');
-  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  const group = page.getByRole('tablist', { name: 'Billing period' });
+  const monthly = group.getByRole('tab', { name: 'Monthly' });
+  const yearly = group.getByRole('tab', { name: 'Yearly' });
+  await expect(monthly).toHaveAttribute('aria-selected', 'true');
+  await expect(yearly).toHaveAttribute('aria-selected', 'false');
   await expect(planCard(page, P.name).getByText('₹1,499.00 / month', { exact: true })).toBeVisible();
 
   await yearly.click();
-  await expect(yearly).toHaveAttribute('aria-checked', 'true');
-  await expect(monthly).toHaveAttribute('aria-checked', 'false');
+  await expect(yearly).toHaveAttribute('aria-selected', 'true');
+  await expect(monthly).toHaveAttribute('aria-selected', 'false');
   await expect(planCard(page, P.name).getByText('₹14,990.00 / year', { exact: true })).toBeVisible();
   await expect(button(page, P, 'Choose')).toBeVisible();
   const g = planCard(page, G.name);
@@ -672,7 +672,7 @@ test('BILL-038 the interval toggle: default, switching, and "Not available for t
   await expect(planCard(page, 'Free').locator('[data-slot="badge"]')).toHaveText('Current plan');
 
   await monthly.click();
-  await expect(monthly).toHaveAttribute('aria-checked', 'true');
+  await expect(monthly).toHaveAttribute('aria-selected', 'true');
   await expect(planCard(page, P.name).getByText('₹1,499.00 / month', { exact: true })).toBeVisible();
   await expect(g.getByText('₹499.00 / month', { exact: true })).toBeVisible();
   await expect(button(page, G, 'Choose')).toBeVisible();

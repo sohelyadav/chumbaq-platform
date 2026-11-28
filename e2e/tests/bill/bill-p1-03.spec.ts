@@ -1522,7 +1522,7 @@ test('BILL-205 a comped account that also pays', async ({ page, clientIp }) => {
   await expect(button(page, L, 'Switch')).toBeVisible();
   await expect(planCard(page, 'Free').getByRole('button')).toHaveCount(0);
 
-  await page.getByRole('radio', { name: 'Yearly' }).click();
+  await page.getByRole('tab', { name: 'Yearly' }).click();
   await expect(button(page, P, 'Switch')).toBeVisible();
   await expect(planCard(page, G.name).locator('[data-slot="badge"]')).toHaveText('Coming soon');
   await expect(planCard(page, G.name).getByText('Not available for this period yet', { exact: true })).toBeVisible();
@@ -1886,16 +1886,16 @@ test('BILL-221 the invoice.expired webhook', async ({ page, clientIp }) => {
   await openBilling(page);
   const invoices = page.locator('[data-slot="card"]').filter({ has: page.locator('[data-slot="card-title"]').getByText('Invoices', { exact: true }) });
   const expiredBadge = invoices.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]');
-  await expect(expiredBadge).toHaveText('expired');
+  await expect(expiredBadge).toHaveText('Expired');
   await expect(expiredBadge).toHaveAttribute('data-variant', 'outline');
   const paidBadge = invoices.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]');
-  await expect(paidBadge).toHaveText('paid');
+  await expect(paidBadge).toHaveText('Paid');
   await expect(paidBadge).toHaveAttribute('data-variant', 'secondary');
 
   await openTenant(tenant);
   const card = tenantBillingCard(staffPage);
-  await expect(card.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]')).toHaveText('expired');
-  await expect(card.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]')).toHaveText('paid');
+  await expect(card.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]')).toHaveText('Expired');
+  await expect(card.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]')).toHaveText('Paid');
 });
 
 // ------------------------------------------------------------------ N6. webhook edge cases

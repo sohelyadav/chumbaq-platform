@@ -574,7 +574,7 @@ test('BILL-100 switching interval on the same plan', async ({ page, clientIp }) 
   await openBilling(page);
   await expect(planCard(page, P.name).locator('[data-slot="badge"]')).toHaveText('Current plan');
 
-  await page.getByRole('radiogroup', { name: 'Billing period' }).getByRole('radio', { name: 'Yearly' }).click();
+  await page.getByRole('tablist', { name: 'Billing period' }).getByRole('tab', { name: 'Yearly' }).click();
   const request = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/billing/change');
   const answered = nextCheckout(page, '/api/billing/change');
   await button(page, P, 'Switch').click();

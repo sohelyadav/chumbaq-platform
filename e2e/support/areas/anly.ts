@@ -492,7 +492,10 @@ export function localDay(days: number, hour = 12): Date {
 export async function barRows(page: Page, heading: string): Promise<string[][]> {
   const list = cardTitled(page, 'Devices & Browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
   return list.locator(':scope > div').evaluateAll((rows) =>
-    rows.map((row) => Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim())),
+    rows.map((row) => {
+      const [name, count, share] = Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim());
+      return [name, `${count} (${share})`];
+    }),
   );
 }
 
@@ -520,9 +523,9 @@ export function timeDecayCredits(times: Date[]): number[] {
   return weights.map((w) => Math.round((w / total) * 10000) / 10000);
 }
 
-/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, then to one for display. */
+/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, shown with exactly two. */
 export function creditLabel(credit: number): string {
-  return new Intl.NumberFormat().format(Math.round((Math.round(credit * 100) / 100) * 10) / 10);
+  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(credit * 100) / 100);
 }
 
 // ---- P1 helpers (anly-p1-02): touchpoints, the event explorer, ingest and erasure

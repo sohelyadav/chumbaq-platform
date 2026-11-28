@@ -9,6 +9,7 @@ import {
   countTouchpoints,
   IPHONE_UA,
   linkActionsButton,
+  headerBadge,
   openShortLink,
   openViewAs,
   parseCsv,
@@ -129,7 +130,8 @@ test('LINK-127 save changes to a link', async ({ page, clientIp }) => {
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
   await expect(page.getByRole('link', { name: 'https://example.com/new' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Renamed Active' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Renamed' })).toBeVisible();
+  await expect(headerBadge(page)).toHaveText('Active');
 
   const redirect = await openShortLink(link.shortCode, newClientIp());
   expect([redirect.status, redirect.location]).toEqual([302, 'https://example.com/new']);

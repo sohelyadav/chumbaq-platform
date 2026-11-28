@@ -14,6 +14,7 @@ import {
   IPHONE_UA,
   labelledBlock,
   linkActionsButton,
+  headerBadge,
   openShortLink,
   openShortLinkWith,
   openViewAs,
@@ -118,10 +119,10 @@ test('LINK-087 deep-link tiles read "Not configured" on a web-only link', async 
   await expect(statTile(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
   await expect(statTile(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*2$/);
   for (const label of ['Store Redirects', 'Installs', 'Conversion']) {
-    await expect(labelledBlock(page, label)).toHaveText(new RegExp(`^${label}\\s*Not configured$`));
+    await expect(statTile(page, label)).toHaveText(new RegExp(`^${label}\\s*Not configured$`));
   }
 
-  // A tile dims only while its value is zero: one signup gives the conversion a value.
+  // A tile reads "Not configured" only while its value is zero: one signup gives the conversion a value.
   await recordConversion(apiKey, link.id, 'signup', clientIp);
   await page.reload();
   await expect(statTile(page, 'Conversion')).toHaveText(/^Conversion\s*50\.0%$/);
@@ -235,7 +236,7 @@ test('LINK-094 Devices & Browsers breakdown', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
   await expect(page.getByRole('heading', { name: 'Device Type', exact: true })).toBeVisible();
-  await expect(page.locator('.recharts-legend-item-text')).toHaveText(['mobile', 'desktop']);
+  await expect(page.locator('.recharts-legend-item-text')).toHaveText(['Mobile', 'Desktop']);
   // The client with no OS is left out of the OS list, so the shares are of four.
   await expect(barListRows(page, 'Operating System')).toHaveCount(3);
   expect(textOf(await barListRows(page, 'Operating System').allTextContents())).toEqual(['iOS250%', 'Android125%', 'Windows125%']);
@@ -693,7 +694,8 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await expect(page.getByRole('link', { name: 'Extend me Expired' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Extend me' })).toBeVisible();
+  await expect(headerBadge(page)).toHaveText('Expired');
   await openEdit(page, project.id, link);
   await page.getByRole('tab', { name: 'Settings' }).click();
   const expiry = page.locator('input[type=datetime-local]');
@@ -702,7 +704,8 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
   await page.getByRole('button', { name: 'Save Changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
-  await expect(page.getByRole('link', { name: 'Extend me Active' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Extend me' })).toBeVisible();
+  await expect(headerBadge(page)).toHaveText('Active');
   const after = await openShortLink(link.shortCode, newClientIp());
   expect([after.status, after.location]).toEqual([302, 'https://example.com/extended']);
 

@@ -645,6 +645,11 @@ export async function openShortLinkWith(code: string, ip: string, headers: Recor
   return { ...response, location: response.headers.get('location') };
 }
 
+/** The status badge beside the link's title in the detail header. */
+export function headerBadge(page: Page) {
+  return page.getByRole('heading', { level: 1 }).locator('xpath=..').locator('[data-slot="badge"]');
+}
+
 /** One stat tile of the link detail page ("Total Clicks", "Installs", ...): the card around label and value. */
 export function statTile(page: Page, label: string) {
   return page.locator('main [data-slot="card"]').filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) });

@@ -663,7 +663,7 @@ test('ANLY-135 view-as reads all four pages', async ({ page, browser, baseURL })
   await expect(statValue(page, 'Total Clicks')).toHaveText('1');
 
   await page.goto(`/projects/${p.project.id}/attribution`);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Channel Attribution'))).toEqual([['Google', '1', '1']]);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Channel Attribution'))).toEqual([['Google', '1.00', '1']]);
 
   await page.goto(`/projects/${p.project.id}/touchpoints`);
   await expect.poll(() => distributionRows(page)).toEqual(expect.arrayContaining([['Google', '1', '50.0%']]));
@@ -765,7 +765,7 @@ test('ANLY-146 one channel on several touchpoints of the same conversion', async
   expect(decay).toEqual([0.1969, 0.323, 0.48]);
   const googleDecay = creditLabel(decay[0] + decay[2]);
   const emailDecay = creditLabel(decay[1]);
-  expect([googleDecay, emailDecay]).toEqual(['0.7', '0.3']);
+  expect([googleDecay, emailDecay]).toEqual(['0.68', '0.32']);
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
@@ -773,18 +773,18 @@ test('ANLY-146 one channel on several touchpoints of the same conversion', async
   const campaigns = cardTitled(page, 'Campaign Attribution');
   // Last Touch is the default.
   await expect.poll(() => bodyRows(channels)).toEqual([
-    ['Google', '1', '1'],
-    ['Email', '0', '1'],
+    ['Google', '1.00', '1'],
+    ['Email', '0.00', '1'],
   ]);
   await expect.poll(() => bodyRows(cardTitled(page, 'Model Comparison'))).toEqual([
-    ['Google', '1', '1', '0.7', googleDecay],
-    ['Email', '0', '0', '0.3', emailDecay],
+    ['Google', '1.00', '1.00', '0.67', googleDecay],
+    ['Email', '0.00', '0.00', '0.33', emailDecay],
   ]);
 
   for (const [model, rows, campaignRows] of [
-    ['First Touch', [['Google', '1', '1'], ['Email', '0', '1']], [['spring', 'Google', '1', '1'], ['none', 'Email', '0', '1']]],
-    ['Linear', [['Google', '0.7', '1'], ['Email', '0.3', '1']], [['spring', 'Google', '0.7', '1'], ['none', 'Email', '0.3', '1']]],
-    ['Time Decay', [['google', googleDecay, '1'], ['email', emailDecay, '1']], [['spring', 'google', googleDecay, '1'], ['none', 'email', emailDecay, '1']]],
+    ['First Touch', [['Google', '1.00', '1'], ['Email', '0.00', '1']], [['spring', 'Google', '1.00', '1'], ['none', 'Email', '0.00', '1']]],
+    ['Linear', [['Google', '0.67', '1'], ['Email', '0.33', '1']], [['spring', 'Google', '0.67', '1'], ['none', 'Email', '0.33', '1']]],
+    ['Time Decay', [['Google', googleDecay, '1'], ['Email', emailDecay, '1']], [['spring', 'Google', googleDecay, '1'], ['none', 'Email', emailDecay, '1']]],
   ] as const) {
     await chooseAttributionModel(page, model);
     await expect(channels.getByText(`using ${model} model`)).toBeVisible();
@@ -809,7 +809,7 @@ test('ANLY-156 touchpoint fields are shown as text in the journey', async ({ pag
   await searchJourney(page, 'user-xss');
   const entry = journeyEntries(page);
   await expect(entry).toHaveCount(1);
-  await expect(entry.locator('[data-slot="badge"]')).toHaveText([fields.touchpointType, fields.channel]);
+  await expect(entry.locator('[data-slot="badge"]')).toHaveText(['<b>t</b> click', fields.channel]);
   for (const text of [fields.platform, `Campaign: ${fields.campaign}`, `utm_source: ${fields.utmSource}`, `utm_medium: ${fields.utmMedium}`]) {
     await expect(entry.getByText(text, { exact: true }), text).toBeVisible();
   }
@@ -919,9 +919,9 @@ test('ANLY-163 person erasure removes and rewrites attribution', async ({ page }
   await chooseAttributionModel(page, 'Linear');
   const channels = cardTitled(page, 'Channel Attribution');
   await expect.poll(() => bodyRows(channels)).toEqual([
-    ['Google', '1', '1'],
-    ['Facebook', '0.5', '1'],
-    ['Email', '0.5', '1'],
+    ['Google', '1.00', '1'],
+    ['Facebook', '0.50', '1'],
+    ['Email', '0.50', '1'],
   ]);
 
   const erased = await raw('DELETE', `/api/projects/${p.project.id}/users/${deviceA.id}`, undefined, { token: p.owner.accessToken, ip: p.owner.ip });
@@ -939,9 +939,9 @@ test('ANLY-163 person erasure removes and rewrites attribution', async ({ page }
 
   await page.reload();
   await chooseAttributionModel(page, 'Linear');
-  await expect.poll(() => bodyRows(channels)).toEqual([['Email', '0.5', '1']]);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign Attribution'))).toEqual([['none', 'Email', '0.5', '1']]);
-  await expect.poll(async () => (await bodyRows(cardTitled(page, 'Model Comparison'))).map((row) => row[0])).toEqual(['email']);
+  await expect.poll(() => bodyRows(channels)).toEqual([['Email', '0.50', '1']]);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign Attribution'))).toEqual([['none', 'Email', '0.50', '1']]);
+  await expect.poll(async () => (await bodyRows(cardTitled(page, 'Model Comparison'))).map((row) => row[0])).toEqual(['Email']);
 });
 
 // ---------------------------------------------------------------------------
