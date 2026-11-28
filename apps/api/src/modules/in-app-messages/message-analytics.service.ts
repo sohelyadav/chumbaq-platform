@@ -144,7 +144,8 @@ export class MessageAnalyticsService {
     const dateMap = new Map<string, TimeSeries>();
 
     for (const row of rows) {
-      const dateStr = row.date;
+      // The driver hands back a Date per row: two Dates for one day are two keys, so key by the instant's text.
+      const dateStr = new Date(row.date).toISOString();
       if (!dateMap.has(dateStr)) {
         dateMap.set(dateStr, { date: dateStr, impressions: 0, clicks: 0, dismissals: 0 });
       }
