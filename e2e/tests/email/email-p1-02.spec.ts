@@ -627,6 +627,7 @@ test('EMAIL-125 delivery card and failures for email', async ({ page }) => {
     await cell.locator('span').hover();
     await expect(page.getByRole('tooltip')).toHaveText(failure.token);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.mouse.move(0, 0);
   }
   await expect(delivery.getByRole('cell', { name: error, exact: true })).toHaveCount(2);

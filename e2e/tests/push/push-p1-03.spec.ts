@@ -698,6 +698,7 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
     await cells.nth(0).locator('span').hover();
     await expect(page.getByRole('tooltip')).toHaveText(failures[i].token);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.mouse.move(0, 0);
     await expect(cells.nth(1).locator('span.font-mono')).toHaveText(code);
     if (gloss) await expect(cells.nth(1).locator('span.text-muted-foreground')).toHaveText(gloss);
@@ -705,6 +706,7 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
     await cells.nth(1).locator('span').first().hover();
     await expect(page.getByRole('tooltip')).toHaveText(failures[i].error);
     await page.keyboard.press('Escape');
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.mouse.move(0, 0);
   }
   await expect(delivery.getByText('Showing 5 of 250 failures — the rest were not sampled.', { exact: true })).toBeVisible();
