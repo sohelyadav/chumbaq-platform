@@ -25,8 +25,6 @@ const PREVIEW_RULES = ['palette', 'tiny-text', 'uppercase', 'hex'];
 const PREVIEW = 'device preview imitates a phone';
 const EXEMPT = {
   'components/push-preview.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
-  'components/push-template-gallery.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
-  'components/in-app-template-gallery.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
   // Whole file, for these two rules only, because the story phone preview in the item dialog uses them.
   'pages/in-app-banners/banner-detail.tsx': { rules: ['palette', 'tiny-text'], reason: PREVIEW },
   // Whole file, for these two rules only, because the phone preview pane of the banner editor uses them.

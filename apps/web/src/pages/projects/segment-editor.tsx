@@ -219,7 +219,11 @@ function EventRow({
                   No events recorded yet
                 </SelectItem>
               )}
-              {events.names.map((name) => (
+              {/* A saved rule may name an event that is no longer in the list. */}
+              {(rule.eventName && !events.names.includes(rule.eventName)
+                ? [rule.eventName, ...events.names]
+                : events.names
+              ).map((name) => (
                 <SelectItem key={name} value={name}>{name}</SelectItem>
               ))}
             </SelectContent>

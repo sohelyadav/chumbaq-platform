@@ -33,7 +33,7 @@ export function InAppTemplateGallery({
   return (
     <div>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="text-sm font-medium">
           Start from a template
         </p>
         <button
@@ -77,11 +77,11 @@ export function InAppTemplateGallery({
                 {preset.description}
               </span>
               <span className="mt-auto flex flex-wrap gap-1 pt-1">
-                <Badge variant="secondary" className="text-[10px]">
+                <Badge variant="secondary">
                   {MESSAGE_TYPE_LABELS[preset.content.messageType]}
                 </Badge>
                 {preset.highlights.map((highlight) => (
-                  <Badge key={highlight} variant="outline" className="text-[10px]">
+                  <Badge key={highlight} variant="outline">
                     {highlight}
                   </Badge>
                 ))}
