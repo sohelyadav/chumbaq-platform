@@ -41,6 +41,7 @@ import {
   trackEvent,
   viewAsToken,
   type PeopleProject,
+  cardTitle,
 } from '../../support/areas/ppl';
 
 /**
@@ -136,7 +137,7 @@ function profilePath(p: PeopleProject, personId: string): string {
 
 async function openProfile(page: Page, p: PeopleProject, personId: string): Promise<void> {
   await page.goto(profilePath(p, personId));
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible();
+  await expect(cardTitle(page, 'User Profile')).toBeVisible();
 }
 
 function deleteDialog(page: Page) {
@@ -666,7 +667,7 @@ test('PPL-145 Profile of an erased person', async ({ page, clientIp }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users`);
   await page.getByRole('link', { name: /Asha Rao/ }).first().click();
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible();
+  await expect(cardTitle(page, 'User Profile')).toBeVisible();
   const personId = new URL(page.url()).pathname.split('/').pop()!;
   const dialog = await confirmDelete(page, asha.externalUserId);
   await dialog.getByRole('button', { name: 'Delete person' }).click();
@@ -677,7 +678,7 @@ test('PPL-145 Profile of an erased person', async ({ page, clientIp }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${personId}$`));
   await expect(page.getByText(PERSON_NOT_FOUND, { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Back to Users' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toHaveCount(0);
+  await expect(cardTitle(page, 'User Profile')).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByText(PERSON_NOT_FOUND, { exact: true })).toBeVisible();
@@ -1031,7 +1032,7 @@ test('PPL-164 Profile renders a number, boolean or object name trait as text', {
   await signIn(page, p.owner);
   for (const person of people) {
     await page.goto(profilePath(p, person.id));
-    await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible({ timeout: 5000 });
+    await expect(cardTitle(page, 'User Profile')).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
   }
   expect(errors).toEqual([]);
@@ -1072,7 +1073,7 @@ test('PPL-165 Profile renders an object email trait', { annotation: { type: 'iss
 
   await signIn(page, p.owner);
   await page.goto(profilePath(p, object.id));
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible({ timeout: 5000 });
+  await expect(cardTitle(page, 'User Profile')).toBeVisible({ timeout: 5000 });
   await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
 });
 
@@ -1221,7 +1222,7 @@ test('PPL-174 Dashboard lifts a do-not-track the SDK set', async ({ page, client
   expect(logged).toHaveLength(1);
   expect(logged[0]).toMatchObject({ target_id: person.id, details: { consents: { doNotTrack: false } } });
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Profile Properties' })).toBeVisible();
+  await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
   await expect(page.getByText('Platform', { exact: true })).toBeVisible();
   await expect(page.getByText('Do Not Track', { exact: true })).toHaveCount(0);
 
@@ -1311,7 +1312,7 @@ test('PPL-185 Same external id, different distinct ids: no Linked Devices, yet D
   await expect(push.getByText('Z one campaign')).toBeVisible();
   await expect(push.getByText('Z two campaign')).toHaveCount(0);
   await expect(page.getByText('Devices', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Linked Devices' })).toHaveCount(0);
+  await expect(cardTitle(page, 'Linked Devices')).toHaveCount(0);
   await expect(page.getByText(/^Merged across/)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Delete person' }).click();
@@ -1344,7 +1345,7 @@ test('PPL-186 Another person\'s device sharing the distinct id looks linked but 
   await signIn(page, p.owner);
   await openProfile(page, p, y1.id);
   await expect(page.getByText('Devices', { exact: true }).locator('..')).toContainText('2 linked devices');
-  const linked = page.getByRole('heading', { name: 'Linked Devices' }).locator('..');
+  const linked = cardTitle(page, 'Linked Devices').locator('..');
   await expect(linked).toContainText('android');
   await expect(linked).toContainText('ios');
   const push = profileSection(page, 'Push Notifications');

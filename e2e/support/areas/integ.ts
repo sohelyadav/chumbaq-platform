@@ -657,5 +657,8 @@ export async function refusedAsReadOnly(page: Page, urlPart: string, method: str
 
 /** A stat card's figure on the cohort page ("Mixpanel Count", "Resolved", ...). */
 export function cohortStat(page: Page, label: string): Locator {
-  return page.locator('p').filter({ hasText: new RegExp(`^${label}$`) }).locator('xpath=preceding-sibling::p[1]');
+  return page
+    .locator('[data-slot="card"]')
+    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
+    .locator('div.text-2xl');
 }

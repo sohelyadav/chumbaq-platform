@@ -36,6 +36,7 @@ import {
   userHash,
   viewAsToken,
   type PeopleProject,
+  cardTitle,
 } from '../../support/areas/ppl';
 
 /**
@@ -106,7 +107,7 @@ function profilePath(p: PeopleProject, personId: string): string {
 
 async function openProfile(page: Page, p: PeopleProject, personId: string): Promise<void> {
   await page.goto(profilePath(p, personId));
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible();
+  await expect(cardTitle(page, 'User Profile')).toBeVisible();
 }
 
 /** Opens "Delete person", types the confirmation and answers the dialog. */

@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { format, subDays } from 'date-fns';
-import { shownDate } from '../../support/format';
+import { shownDate, shownDateTime } from '../../support/format';
 import type { Page } from '@playwright/test';
 import { api, createAccount, createProject } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
@@ -38,6 +38,7 @@ import {
   viewAsToken,
   waitForList,
   type PeopleProject,
+  cardTitle,
 } from '../../support/areas/ppl';
 
 /**
@@ -465,7 +466,7 @@ test('PPL-035 Deep link and refresh', async ({ page, clientIp }) => {
   await tab.reload();
   await expect(tab).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${asha.ios.id}$`));
   await expect(tab.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
-  await expect(tab.getByRole('heading', { name: 'User Profile' })).toBeVisible();
+  await expect(cardTitle(tab, 'User Profile')).toBeVisible();
 });
 
 test('PPL-037 Unknown person id shows "Person not found"', async ({ page, clientIp }) => {
@@ -566,6 +567,7 @@ test('PPL-044 Profile Properties list and ordering', async ({ page, clientIp }) 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
+  const rupees = await page.evaluate(() => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'INR' }).format(10));
   expect(await profileProperties(page)).toEqual([
     ['plan', 'pro'],
     ['prefs', '{"a":1}'],
@@ -594,7 +596,7 @@ test('PPL-044 Profile Properties list and ordering', async ({ page, clientIp }) 
     ['Carrier', 'Jio'],
     ['Platform', 'ios'],
     ['Total Sessions', '1'],
-    ['Total Revenue', 'INR10.00'],
+    ['Total Revenue', rupees],
     ['Initial Referrer', 'https://news.example.com/a'],
     ['Initial UTM Source', 'google'],
     ['Initial UTM Medium', 'cpc'],
@@ -620,7 +622,7 @@ test('PPL-045 Consent shown on the profile hides "false"', async ({ page, client
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${allOn.id}`);
-  await expect(page.getByRole('heading', { name: 'Profile Properties' })).toBeVisible();
+  await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
   const on = (await profileProperties(page)).filter(([label]) => consentLabels.includes(label));
   expect(on).toEqual(consentLabels.map((label) => [label, 'true']));
 
@@ -649,18 +651,15 @@ test('PPL-049 Events timeline grouped by day', async ({ page, clientIp }) => {
   await page.goto(`/projects/${p.project.id}/users/${asha.ios.id}`);
   const events = profileSection(page, 'Events');
   await expect(events.locator('[data-slot="badge"]')).toHaveText(['viewed_item30', 'purchase25']);
-  await expect(events.getByRole('heading', { level: 3 })).toHaveText([
-    format(yesterday, 'EEEE · MMMM d, yyyy'),
-    format(twoDaysAgo, 'EEEE · MMMM d, yyyy'),
-  ]);
+  await expect(events.getByRole('heading', { level: 3 })).toHaveText([shownDate(yesterday), shownDate(twoDaysAgo)]);
   const rows = events.getByRole('button');
   await expect(rows).toHaveCount(50);
   // Each row: time, name, and its one system property (the source type).
-  await expect(rows.first()).toHaveText(`${format(at(yesterday, 24), 'h:mm:ss a')}purchase1 properties`);
-  await expect(rows.nth(24)).toHaveText(`${format(yesterday, 'h:mm:ss a')}purchase1 properties`);
-  await expect(rows.nth(25)).toHaveText(`${format(at(twoDaysAgo, 29), 'h:mm:ss a')}viewed_item1 properties`);
+  await expect(rows.first()).toHaveText(`${shownDateTime(at(yesterday, 24))}purchase1 properties`);
+  await expect(rows.nth(24)).toHaveText(`${shownDateTime(yesterday)}purchase1 properties`);
+  await expect(rows.nth(25)).toHaveText(`${shownDateTime(at(twoDaysAgo, 29))}viewed_item1 properties`);
   // The oldest kept is the 25th latest view; the five before it are left out.
-  await expect(rows.last()).toHaveText(`${format(at(twoDaysAgo, 5), 'h:mm:ss a')}viewed_item1 properties`);
+  await expect(rows.last()).toHaveText(`${shownDateTime(at(twoDaysAgo, 5))}viewed_item1 properties`);
 });
 
 test('PPL-050 Event row expands into property tabs', async ({ page, clientIp }) => {
@@ -754,11 +753,11 @@ test('PPL-056 Push history: loading, empty and error states', async ({ page, cli
   });
   await page.goto(url);
   const push = profileSection(page, 'Push Notifications');
-  await expect(push.locator('.animate-pulse')).toHaveCount(2);
+  await expect(push.locator('[data-slot="skeleton"]')).toHaveCount(2);
   release();
   await expect(push.getByText('No campaigns have reached this person yet')).toBeVisible();
   await expect(push.getByText('Push notifications sent to their devices will appear here.')).toBeVisible();
-  await expect(push.locator('.animate-pulse')).toHaveCount(0);
+  await expect(push.locator('[data-slot="skeleton"]')).toHaveCount(0);
   await page.unroute((u) => u.pathname === history);
 
   let failures = 0;
@@ -767,7 +766,7 @@ test('PPL-056 Push history: loading, empty and error states', async ({ page, cli
     await route.fulfill({ status: 500, contentType: 'application/json', body: JSON.stringify({ statusCode: 500, message: 'Internal server error' }) });
   });
   await page.goto(url);
-  await expect(push.getByText("Couldn't load push history right now.")).toBeVisible();
+  await expect(push.getByText('Could not load push history.')).toBeVisible();
   expect(failures).toBe(2);
   // The rest of the page still renders.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(anon.deviceFingerprint);
@@ -795,8 +794,8 @@ test('PPL-057 Push history funnel rows', async ({ page, clientIp }) => {
     const id = await insertCampaign(p.project.id, c.title, local(c.sent));
     for (const [type, when] of Object.entries(c.events)) await insertCampaignEvent(p.project.id, id, person.id, type, local(when));
   }
-  const step = (d: Date) => format(d, 'MMM d, h:mm a');
-  const sent = (d: Date) => format(d, 'MMM d, yyyy · h:mm a');
+  const step = shownDateTime;
+  const sent = shownDateTime;
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
@@ -914,7 +913,7 @@ test('PPL-065 Trait merge succeeds for member, admin and owner', async ({ page, 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
   const props = await (async () => {
-    await expect(page.getByRole('heading', { name: 'Profile Properties' })).toBeVisible();
+    await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
     return profileProperties(page);
   })();
   expect(props.slice(0, 2)).toEqual([

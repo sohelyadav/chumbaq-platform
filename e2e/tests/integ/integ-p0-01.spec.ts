@@ -27,6 +27,7 @@ import {
   atFrequencyCap,
   campaignRows,
   cohortSnapshot,
+  cohortStat,
   configureMixpanel,
   connectMixpanel,
   createInAppMessage,
@@ -1164,7 +1165,7 @@ test('INTEG-114 push stats count only who a push could reach', async ({ page }) 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}`);
   await expect(page.getByRole('heading', { name: 'Reachability' })).toBeVisible();
-  await expect(page.getByText('Push Enabled', { exact: true }).locator('xpath=preceding-sibling::p[1]')).toHaveText('2');
+  await expect(cohortStat(page, 'Push Enabled')).toHaveText('2');
 });
 
 /** A project with push switched on and a cohort "Buyers" of an Android and an iOS device. */

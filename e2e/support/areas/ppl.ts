@@ -476,11 +476,14 @@ export function waitForList(page: Page, projectId: string, params: Record<string
 
 // ---- Person profile (P1)
 
-/** A section of the profile page's main column ("Events", "Push Notifications"), by its heading. */
-export function profileSection(page: Page, heading: string): Locator {
-  return page
-    .getByRole('heading', { name: heading, exact: true })
-    .locator('xpath=ancestor::div[contains(@class, "rounded-xl")][1]');
+/** The title of one of the profile page's cards ("User Profile", "Events", ...). */
+export function cardTitle(scope: Page, title: string): Locator {
+  return scope.locator('[data-slot="card-title"]').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
+}
+
+/** A card of the profile page ("Events", "Push Notifications", "Profile Properties"), by its title. */
+export function profileSection(page: Page, title: string): Locator {
+  return page.locator('[data-slot="card"]').filter({ has: cardTitle(page, title) });
 }
 
 /** The "Profile Properties" cards in page order, as [label, value] pairs. */

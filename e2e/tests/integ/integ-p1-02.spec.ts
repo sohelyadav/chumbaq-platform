@@ -87,11 +87,6 @@ function isApi(r: Response, method: string, suffix: string): boolean {
   return r.request().method() === method && new URL(r.url()).pathname.endsWith(suffix);
 }
 
-/** A date-time as this page shows it (`toLocaleString` in the browser). */
-function localDateTime(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(), iso);
-}
-
 /** Answers the dashboard's cohort list from Mixpanel with `cohorts`, after `delayMs`. */
 async function routeAvailable(page: Page, projectId: string, cohorts: () => Array<{ id: number; name: string; count: number }>, delayMs = 0): Promise<void> {
   await page.route(
@@ -544,14 +539,15 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
   );
   await pickRowAction(cohortRow(page, 'Buyers'), 'View');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}$`));
-  await expect(page.locator('main .animate-pulse, .animate-pulse').first()).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Buyers', exact: true })).toBeVisible();
-  await expect(cohortStat(page, 'Push Enabled')).toHaveText('—');
+  // The push figures are still on their way: a skeleton, never a made-up number.
+  await expect(cohortStat(page, 'Push Enabled').locator('[data-slot="skeleton"]')).toBeVisible();
 
   const checkPage = async () => {
     await expect(page.getByRole('heading', { name: 'Buyers', exact: true })).toBeVisible();
-    await expect(page.locator('h1 + [data-slot="badge"]')).toHaveText('Synced');
-    await expect(page.getByText(`Last synced: ${await localDateTime(page, body.data.lastSyncedAt)}`, { exact: true })).toBeVisible();
+    await expect(page.locator('h1 + div [data-slot="badge"]')).toHaveText('Synced');
+    await expect(page.getByText(`Last synced: ${shownDateTime(new Date(body.data.lastSyncedAt))}`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sync', exact: true })).toBeEnabled();
     await expect(cohortStat(page, 'Mixpanel Count')).toHaveText('4');
     await expect(cohortStat(page, 'Resolved')).toHaveText('3');
@@ -565,7 +561,7 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
   await page.reload();
   await checkPage();
 
-  await page.locator('button:has(svg.lucide-arrow-left)').click();
+  await page.locator('main').getByRole('link', { name: 'Mixpanel Cohorts', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts$`));
   await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
 });
@@ -590,8 +586,8 @@ test('INTEG-108 an unknown or foreign cohort id', async ({ page }) => {
   };
   for (const id of [unknownId, c2.id, 'not-a-uuid']) {
     await page.goto(`/projects/${p.project.id}/mixpanel/cohorts/${id}`);
-    await expect(page.getByRole('heading', { name: 'Cohort not found' })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Back to Cohorts' })).toBeVisible();
+    await expect(page.getByText('Cohort not found', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('link', { name: 'Back to Cohorts' })).toBeVisible();
     const content = await page.content();
     expect(content).not.toContain('Their secret cohort');
     expect(content).not.toContain('their-member-1');
@@ -599,7 +595,7 @@ test('INTEG-108 an unknown or foreign cohort id', async ({ page }) => {
     expect(seen.length, id).toBeGreaterThan(0);
     for (const [, status, message] of seen) expect([status, message], id).toEqual(expected[id]);
   }
-  await page.getByRole('button', { name: 'Back to Cohorts' }).click();
+  await page.getByRole('link', { name: 'Back to Cohorts' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts$`));
   await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
 });
@@ -631,12 +627,12 @@ test('INTEG-109 the members table', async ({ page }) => {
   const expected: Array<[string, string, string]> = [
     ['<b>x</b>', 'Unresolved', '—'],
     ['ghost-4', 'Unresolved', '—'],
-    ['mail-3', 'Resolved', 'email'],
-    ['anon-2', 'Resolved', 'distinct_id'],
-    ['ext-1', 'Resolved', 'external_user_id'],
+    ['mail-3', 'Resolved', 'Email'],
+    ['anon-2', 'Resolved', 'Distinct id'],
+    ['ext-1', 'Resolved', 'External user id'],
   ];
   for (const [i, [id, badge, by]] of expected.entries()) {
-    await expect(rows.nth(i).locator('td')).toHaveText([id, badge, by, await localDateTime(page, addedAt.get(id)!)]);
+    await expect(rows.nth(i).locator('td')).toHaveText([id, badge, by, shownDateTime(new Date(addedAt.get(id)!))]);
   }
   await expect(table.locator('tbody b')).toHaveCount(0);
 
@@ -661,9 +657,10 @@ test('INTEG-110 the members filter', async ({ page }) => {
   const members = cardTitled(page, 'Members');
   const rows = members.locator('tbody tr');
   await expect(rows).toHaveCount(5);
-  const button = (name: string) => members.getByRole('button', { name, exact: true });
-  await expect(button('all')).toHaveAttribute('data-variant', 'default');
-  await expect(button('resolved')).toHaveAttribute('data-variant', 'outline');
+  const tab = (name: string) => members.getByRole('tab', { name: name[0].toUpperCase() + name.slice(1), exact: true });
+  const selected = (name: string, on: boolean) => expect(tab(name)).toHaveAttribute('aria-selected', String(on));
+  await selected('all', true);
+  await selected('resolved', false);
   expect(queries.at(-1)?.has('resolved')).toBe(false);
 
   const steps: Array<[string, number, string | null, string]> = [
@@ -675,12 +672,12 @@ test('INTEG-110 the members filter', async ({ page }) => {
     const seenBefore = queries.length;
     if (param !== null) {
       const sent = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/members') && new URL(r.url()).searchParams.get('resolved') === param);
-      await button(name).click();
+      await tab(name).click();
       expect(new URL((await sent).url()).searchParams.get('page')).toBe('1');
     } else {
       // "all" is the first page already fetched (the query cache answers it): whatever
       // is asked for again names no filter.
-      await button(name).click();
+      await tab(name).click();
     }
     await expect(rows).toHaveCount(count);
     for (const query of queries.slice(seenBefore)) {
@@ -688,9 +685,9 @@ test('INTEG-110 the members filter', async ({ page }) => {
       expect(query.get('page')).toBe('1');
     }
     if (badge) await expect(rows.locator('[data-slot="badge"]')).toHaveText(Array(count).fill(badge));
-    await expect(button(name)).toHaveAttribute('data-variant', 'default');
+    await selected(name, true);
     for (const other of ['all', 'resolved', 'unresolved'].filter((o) => o !== name)) {
-      await expect(button(other)).toHaveAttribute('data-variant', 'outline');
+      await selected(other, false);
     }
   }
 });
