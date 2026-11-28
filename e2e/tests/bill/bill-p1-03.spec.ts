@@ -1894,8 +1894,8 @@ test('BILL-221 the invoice.expired webhook', async ({ page, clientIp }) => {
 
   await openTenant(tenant);
   const card = tenantBillingCard(staffPage);
-  await expect(card.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]')).toHaveText('Expired');
-  await expect(card.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]')).toHaveText('Paid');
+  await expect(card.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]')).toHaveText('expired');
+  await expect(card.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]')).toHaveText('paid');
 });
 
 // ------------------------------------------------------------------ N6. webhook edge cases
