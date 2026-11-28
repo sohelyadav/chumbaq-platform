@@ -194,7 +194,7 @@ export default function MixpanelCohortsListPage() {
         {importedLoading ? (
           <TableLoading columns={7} />
         ) : importedError ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={importedError} onRetry={() => refetchImported()} what="imported cohorts" />
           </div>
         ) : !importedCohorts || importedCohorts.length === 0 ? (

@@ -77,7 +77,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
         {isLoading ? (
           <TableLoading columns={7} />
         ) : error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
           </div>
         ) : visible.length === 0 ? (

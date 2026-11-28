@@ -117,7 +117,7 @@ export default function UsersListPage() {
         {isLoading ? (
           <TableLoading columns={9} />
         ) : error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="users" />
           </div>
         ) : !members || members.length === 0 ? (

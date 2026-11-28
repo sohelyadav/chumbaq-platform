@@ -157,7 +157,7 @@ export default function EventExplorerPage() {
             {eventsLoading ? (
               <TableLoading columns={5} />
             ) : eventsError ? (
-              <div className="p-4">
+              <div className="p-6">
                 <QueryError error={eventsError} onRetry={() => refetchEvents()} what="events" />
               </div>
             ) : !events || events.length === 0 ? (

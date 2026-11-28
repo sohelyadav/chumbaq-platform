@@ -209,7 +209,7 @@ export default function BannerCategoriesListPage() {
         {isLoading ? (
           <TableLoading columns={7} />
         ) : error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what={widgetType.label.toLowerCase()} />
           </div>
         ) : categories.length === 0 ? (

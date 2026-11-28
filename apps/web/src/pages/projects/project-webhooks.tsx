@@ -122,7 +122,7 @@ export default function ProjectWebhooksPage() {
         {isLoading ? (
           <TableLoading columns={5} rows={3} />
         ) : error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="webhooks" />
           </div>
         ) : !webhooks || webhooks.length === 0 ? (

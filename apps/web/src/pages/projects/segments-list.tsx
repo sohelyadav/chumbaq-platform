@@ -119,7 +119,7 @@ export default function SegmentsListPage() {
         {isLoading ? (
           <TableLoading columns={6} />
         ) : error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="audiences" />
           </div>
         ) : !segments || segments.length === 0 ? (

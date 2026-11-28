@@ -111,7 +111,7 @@ export default function ProjectPushNotificationsPage() {
             {logsLoading ? (
               <TableLoading columns={7} />
             ) : logsError ? (
-              <div className="p-4">
+              <div className="p-6">
                 <QueryError error={logsError} onRetry={() => refetch()} what="campaigns" />
               </div>
             ) : visible.length === 0 ? (

@@ -344,7 +344,7 @@ export default function ProjectMembersPage() {
           description="Each link works once and for 7 days. Resending makes a new link and the old one stops working."
         >
           {invitationsError ? (
-            <div className="p-4">
+            <div className="p-6">
               <QueryError error={invitationsError} onRetry={() => refetchInvitations()} what="invites" />
             </div>
           ) : !invitations || invitations.length === 0 ? (

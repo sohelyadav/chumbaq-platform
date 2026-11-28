@@ -20,7 +20,7 @@ export function TableLoading({ rows = 5, columns }: { rows?: number; columns: nu
   return (
     <div className="divide-y" aria-busy="true">
       {Array.from({ length: rows }, (_, r) => (
-        <div key={r} className="flex gap-4 px-4 py-3">
+        <div key={r} className="flex gap-4 px-6 py-3">
           {Array.from({ length: columns }, (_, c) => (
             <Skeleton key={c} className="h-5 flex-1" />
           ))}
