@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -7,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatDateTime } from '@/lib/format';
 
 interface DateTimePickerProps {
   value: Date | undefined;
@@ -60,7 +59,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? (dateOnly ? formatDate(value) : format(value, 'PPP HH:mm')) : placeholder}
+          {value ? (dateOnly ? formatDate(value) : formatDateTime(value)) : placeholder}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -70,29 +69,28 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           onSelect={handleDateSelect}
           initialFocus
         />
-        {dateOnly ? (
-          value && (
-            <div className="border-t p-2">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  onChange(undefined);
-                  setOpen(false);
-                }}
-              >
-                Clear
-              </Button>
-            </div>
-          )
-        ) : (
+        {!dateOnly && (
           <div className="border-t p-3">
             <Input
               type="time"
               value={timeValue}
               onChange={handleTimeChange}
             />
+          </div>
+        )}
+        {value && (
+          <div className="border-t p-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange(undefined);
+                setOpen(false);
+              }}
+            >
+              Clear
+            </Button>
           </div>
         )}
       </PopoverContent>

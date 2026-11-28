@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { SelectContent, SelectItem, SelectRoot as Select, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -60,7 +61,7 @@ export default function ProjectSettingsPage() {
   const [showLeave, setShowLeave] = useState(false);
   const [billingTarget, setBillingTarget] = useState<string>('');
   const { user } = useAuth();
-  const { data: membersResponse } = useProjectMembers(projectId);
+  const { data: membersResponse, error: membersError, refetch: refetchMembers } = useProjectMembers(projectId);
   const offerBilling = useOfferBilling(projectId!);
   const cancelBillingOffer = useCancelBillingOffer(projectId!);
   const acceptBilling = useAcceptBilling(projectId!);
@@ -373,6 +374,12 @@ export default function ProjectSettingsPage() {
                   Cancel offer
                 </Button>
               </div>
+            ) : !membersResponse ? (
+              membersError ? (
+                <QueryError error={membersError} onRetry={() => refetchMembers()} what="the project's members" />
+              ) : (
+                <Skeleton className="h-9 w-64" aria-busy="true" />
+              )
             ) : otherOwners.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Billing can only move to another owner. Make someone an owner on the Members page first.
@@ -528,15 +535,16 @@ function DomainProof({ projectId }: { projectId: string }) {
 }
 
 function CopyField({ label, value }: { label: string; value: string }) {
+  const labelId = useId();
   const copy = async () => {
     const ok = await copyText(value);
     toast(ok ? { title: 'Copied' } : { title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' });
   };
   return (
     <div className="space-y-2">
-      <Label>{label}</Label>
+      <p id={labelId} className="text-sm font-medium">{label}</p>
       <div className="flex items-start gap-2">
-        <code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all">{value}</code>
+        <code aria-labelledby={labelId} className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all">{value}</code>
         <Tooltip>
           <TooltipTrigger asChild>
             <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
