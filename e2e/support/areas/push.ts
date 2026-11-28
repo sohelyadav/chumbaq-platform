@@ -507,10 +507,9 @@ export async function projectReach(as: Caller, projectId: string): Promise<numbe
 /** One figure tile of the campaign detail's Engagement or Delivery card (its value line). */
 export function figureTile(page: Page, cardTitle: string, label: string): Locator {
   return card(page, cardTitle)
-    .locator('div.rounded-lg.border')
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .locator('p')
-    .first();
+    .locator('[data-slot="card"]')
+    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
+    .locator('div.text-2xl');
 }
 
 /**
@@ -806,9 +805,9 @@ export function timingLine(page: Page): Locator {
   return page.getByRole('heading', { level: 1 }).locator('xpath=../following-sibling::p[1]');
 }
 
-/** The back arrow beside a campaign detail page's heading (a link with only an icon). */
+/** The back link above a campaign detail page's heading (named for the list it returns to). */
 export function backArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[contains(@class, "items-start")][1]').locator('a').first();
+  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[contains(@class, "space-y-2")][1]').locator('a').first();
 }
 
 // ---- P1 chunk 4: push worker jobs on demand, channel credentials, worker log

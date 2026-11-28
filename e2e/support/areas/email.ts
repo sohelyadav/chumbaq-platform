@@ -686,9 +686,9 @@ export function armBox(page: Page, key: string): Locator {
 /** The figure of a stat tile ("Delivered", "Failed", ...) inside a card of the campaign page. */
 export function statTile(container: Locator, label: string): Locator {
   return container
-    .locator('div.rounded-lg.border.p-4')
-    .filter({ has: container.page().locator('div.text-xs', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
-    .locator('p.text-2xl');
+    .locator('[data-slot="card"]')
+    .filter({ has: container.page().locator('p.truncate', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
+    .locator('div.text-2xl');
 }
 
 /** Holds POSTs whose path ends with `suffix` until the returned function is called. */

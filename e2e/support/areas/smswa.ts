@@ -955,7 +955,7 @@ export async function seedDetailRow(projectId: string, channel: 'sms' | 'whatsap
 /** An engagement card of the campaign detail page by its label (`Delivered`, `Read`, ...). */
 export function engagementValue(page: Page, label: string): Locator {
   return card(page, 'Engagement')
-    .locator('div.rounded-lg.border')
-    .filter({ has: page.locator('div.text-xs', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
-    .locator('p.text-2xl');
+    .locator('[data-slot="card"]')
+    .filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
+    .locator('div.text-2xl');
 }

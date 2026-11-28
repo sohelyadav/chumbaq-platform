@@ -1,6 +1,6 @@
 import { confirmDialog, pickRowAction } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
-import { format } from 'date-fns';
+import { shownDateTime } from '../../support/format';
 import { fakeServiceAccount } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
 import { api } from '../../support/api';
@@ -128,7 +128,8 @@ test('PUSH-192 campaign copy and failure text are inert', async ({ page }) => {
   await expect(page.getByText(`${SCRIPT_TEXT} × 1`, { exact: true })).toBeVisible();
   const failureRow = page.getByRole('row').filter({ hasText: `…${token.slice(-10)}` });
   await expect(failureRow.locator('span.font-mono')).toHaveText(SCRIPT_TEXT);
-  await expect(failureRow.getByRole('cell').first()).toHaveAttribute('title', token);
+  await failureRow.getByRole('cell').first().locator('span').hover();
+  await expect(page.getByRole('tooltip')).toHaveText(token);
 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main script')).toHaveCount(0);
@@ -139,7 +140,7 @@ test('PUSH-200 cancel a scheduled campaign', async ({ page }) => {
   const p = await pushProject('push-200', { fcm: true });
   await addDevice(p, p.owner.ip);
   const promo = await scheduleCampaign(p, 'Promo');
-  const when = format(new Date(promo.scheduledAt), 'MMM d, yyyy HH:mm');
+  const when = shownDateTime(new Date(promo.scheduledAt));
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/push-notifications/${promo.id}`);

@@ -803,7 +803,8 @@ test("SMSWA-220 detail of another project's campaign", async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/push-notifications/${theirs.id}`);
-  await expect(page.getByText(/^Campaign not found\. It may have been deleted/)).toBeVisible();
+  await expect(page.getByText('Campaign not found.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^It may have been deleted/)).toBeVisible();
   await expect(page.getByText('Their campaign')).toHaveCount(0);
 
   const underMine = await call('GET', `/api/push-notifications/campaign/${p.project.id}/${theirs.id}`, p.owner);

@@ -591,7 +591,7 @@ test('EMAIL-122 engagement cards for email', async ({ page }) => {
   for (const [label, value] of [['Delivered', '4'], ['Opened', '3'], ['Clicks', '1'], ['Bounced', '1'], ['Click-through rate', '25%']]) {
     await expect(statTile(engagement, label), label).toHaveText(value);
   }
-  await expect(engagement.locator('div.rounded-lg.border.p-4')).toHaveCount(5);
+  await expect(engagement.locator('[data-slot="card"]')).toHaveCount(5);
   await expect(engagement.getByText('Dismissed')).toHaveCount(0);
   await expect(engagement.getByText('Impressions')).toHaveCount(0);
 });

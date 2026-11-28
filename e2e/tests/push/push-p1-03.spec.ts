@@ -16,7 +16,7 @@ import {
   dataOf,
   field,
   figureTile,
-  formatUtc,
+  shownUtc,
   headingBadges,
   insertDeviceRows,
   insertEvents,
@@ -69,8 +69,8 @@ test.use({ timezoneId: TZ, locale: 'en-US' });
 
 const DAY = 86_400_000;
 const CAMPAIGN_NOT_FOUND = 'Campaign not found for this project';
-const NOT_FOUND_PAGE =
-  'Campaign not found. It may have been deleted, or it may simply be older than the most recent campaigns shown on the list page.';
+const NOT_FOUND_TITLE = 'Campaign not found.';
+const NOT_FOUND_PAGE = 'It may have been deleted, or it may simply be older than the most recent campaigns shown on the list page.';
 const NO_CHANNEL =
   'No push channel is configured for this project, so nothing could be sent. Add channel credentials in Settings and send again.';
 const BAD_EVERY = 'Repeat every must be a whole number of periods between 1 and 52.';
@@ -511,13 +511,18 @@ test('PUSH-183 campaign not found', async ({ page }) => {
   await signIn(page, p.owner);
   await openCampaign(page, p.project.id, own);
   await expect(page.getByRole('heading', { level: 1, name: 'Ours 183' })).toBeVisible();
-  for (const id of [random, theirs, 'abc']) {
+  for (const id of [random, theirs]) {
     await openCampaign(page, p.project.id, id);
+    await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_PAGE, { exact: true })).toBeVisible();
     await expect(page.getByText('Theirs 183')).toHaveCount(0);
     const back = page.getByRole('link', { name: 'Back to campaigns' });
     await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/push-notifications`);
   }
+  // The 500 for a malformed id is a failed load, not a missing campaign: it says so and offers a retry.
+  await openCampaign(page, p.project.id, 'abc');
+  await expect(page.getByText('Could not load this campaign.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to campaigns' }).click();
   await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toBeVisible();
 });
@@ -537,10 +542,11 @@ test('PUSH-184 header of a sent campaign', async ({ page }) => {
   await openCampaign(page, p.project.id, id);
   await expect(page.getByRole('heading', { level: 1, name: 'Weekend deals', exact: true })).toBeVisible();
   await expect(headingBadges(page)).toHaveText(['Sent']);
+  // The timing and the deep link share the header's description.
   await expect(timingLine(page)).toHaveText(
-    `Sent ${formatUtc(stored.sentAt, true)} · completed ${formatUtc(stored.completedAt, true)}`,
+    `Sent ${shownUtc(stored.sentAt)} · completed ${shownUtc(stored.completedAt)}Opens myapp://deals/7`,
   );
-  await expect(timingLine(page)).toHaveText('Sent Nov 10, 2026 08:15 · completed Nov 10, 2026 08:17');
+  await expect(timingLine(page)).toHaveText('Sent 10 Nov 2026, 08:15 · completed 10 Nov 2026, 08:17Opens myapp://deals/7');
   await expect(page.getByText(/^Opens /)).toHaveText('Opens myapp://deals/7');
   await expect(page.getByRole('button', { name: 'Cancel campaign' })).toHaveCount(0);
 
@@ -558,7 +564,7 @@ test('PUSH-185 header of a scheduled campaign', async ({ page }) => {
   await openCampaign(page, p.project.id, scheduled.id);
   await expect(page.getByRole('heading', { level: 1, name: 'Next month', exact: true })).toBeVisible();
   await expect(headingBadges(page)).toHaveText(['Scheduled']);
-  await expect(timingLine(page)).toHaveText(`Scheduled for ${formatUtc(scheduled.scheduledAt, true)}`);
+  await expect(timingLine(page)).toHaveText(`Scheduled for ${shownUtc(scheduled.scheduledAt)}`);
   await expect(timingLine(page)).not.toContainText('completed');
   await expect(page.getByRole('button', { name: 'Cancel campaign' })).toBeVisible();
 });
@@ -609,7 +615,7 @@ test('PUSH-188 engagement figures', async ({ page }) => {
     ['Impressions', '6'],
     ['Clicks', '3'],
     ['Dismissed', '1'],
-    ['Click-through rate', '30%'],
+    ['Click-through rate', '30.0%'],
   ];
   for (const [label, value] of tiles) await expect(figureTile(page, 'Engagement', label), label).toHaveText(value);
   await expect(engagement.getByText(/^Nothing reported yet\./)).toHaveCount(0);
@@ -662,7 +668,7 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   await openCampaign(page, p.project.id, id);
   const delivery = card(page, 'Delivery');
   // Each badge is a tooltip trigger, which takes over its data-slot.
-  const badges = delivery.locator('[data-slot="tooltip-trigger"]');
+  const badges = delivery.locator('[data-slot="tooltip-trigger"].font-mono');
   await expect(badges).toHaveText(['UNREGISTERED × 3', 'SENDER_ID_MISMATCH × 1', 'weird × 1']);
   const tips: Array<[string, string]> = [
     ['UNREGISTERED × 3', 'Requested entity was not found.'],
@@ -689,11 +695,15 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   for (const [i, [code, gloss]] of expected.entries()) {
     const cells = rows.nth(i).getByRole('cell');
     await expect(cells.nth(0)).toHaveText(`…${failures[i].token.slice(-10)}`);
-    await expect(cells.nth(0)).toHaveAttribute('title', failures[i].token);
+    await cells.nth(0).locator('span').hover();
+    await expect(page.getByRole('tooltip')).toHaveText(failures[i].token);
+    await page.keyboard.press('Escape');
     await expect(cells.nth(1).locator('span.font-mono')).toHaveText(code);
     if (gloss) await expect(cells.nth(1).locator('span.text-muted-foreground')).toHaveText(gloss);
     else await expect(cells.nth(1).locator('span')).toHaveCount(1);
-    await expect(cells.nth(1)).toHaveAttribute('title', failures[i].error);
+    await cells.nth(1).locator('span').first().hover();
+    await expect(page.getByRole('tooltip')).toHaveText(failures[i].error);
+    await page.keyboard.press('Escape');
   }
   await expect(delivery.getByText('Showing 5 of 250 failures — the rest were not sampled.', { exact: true })).toBeVisible();
 });
@@ -784,7 +794,7 @@ test('PUSH-194 experiment results: verdict ladder', async ({ page }) => {
   for (const [run, verdict] of ladder) {
     await openCampaign(page, p.project.id, run.parent);
     await expect(verdictBox()).toHaveText(verdict);
-    await expect(verdictBox()).not.toHaveClass(/border-green-600/);
+    await expect(verdictBox()).not.toHaveClass(/border-success/);
     await expect(card(page, 'Experiment results').locator('svg.lucide-trophy')).toHaveCount(0);
     await expect(card(page, 'Experiment results').getByText('Leading', { exact: true })).toHaveCount(0);
   }
@@ -802,14 +812,14 @@ test('PUSH-194 experiment results: verdict ladder', async ({ page }) => {
   await openCampaign(page, p.project.id, clear.parent);
   const results = card(page, 'Experiment results');
   await expect(verdictBox()).toHaveText('A is ahead by 3.0 percentage points.');
-  await expect(verdictBox()).toHaveClass(/border-green-600\/30/);
+  await expect(verdictBox()).toHaveClass(/border-success\/30/);
   await expect(verdictBox().locator('svg.lucide-trophy')).toHaveCount(1);
   await expect(results.getByRole('columnheader')).toHaveText(['Variant', 'Recipients', 'Accepted', 'Delivered', 'Clicks', 'CTR']);
   const rows = results.locator('tbody tr');
-  await expect(rows.nth(0).getByRole('cell')).toHaveText([/^A\s*Leading$/, '200', '190', '200', '24', '12%']);
-  await expect(rows.nth(1).getByRole('cell')).toHaveText(['B', '200', '190', '200', '18', '9%']);
-  await expect(rows.nth(0)).toHaveClass(/bg-green-50/);
-  await expect(rows.nth(1)).not.toHaveClass(/bg-green-50/);
+  await expect(rows.nth(0).getByRole('cell')).toHaveText([/^A\s*Leading$/, '200', '190', '200', '24', '12.0%']);
+  await expect(rows.nth(1).getByRole('cell')).toHaveText(['B', '200', '190', '200', '18', '9.0%']);
+  await expect(rows.nth(0)).toHaveClass(/bg-success\/10/);
+  await expect(rows.nth(1)).not.toHaveClass(/bg-success\/10/);
   await expect(rows.nth(0).locator('[data-slot="badge"]')).toHaveText('Leading');
   await expect(rows.nth(1).locator('[data-slot="badge"]')).toHaveCount(0);
   await expect(rows.nth(1).getByRole('link', { name: 'B', exact: true })).toHaveAttribute(
