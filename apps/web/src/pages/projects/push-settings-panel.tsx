@@ -44,7 +44,8 @@ import {
   type ApnsEnvironment,
 } from '@/hooks/use-push-notifications';
 import { toast } from '@/components/ui/use-toast';
-import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
+import { formatDay, formatDateTime, formatNumber } from '@/lib/format';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
 
@@ -189,7 +190,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
 
   const reachabilityChartData = (reachability?.daily ?? []).map((point) => ({
     ...point,
-    label: format(new Date(point.date), 'MMM d'),
+    label: formatDay(point.date),
   }));
 
   // Each guardrail field shows its own pending edit until touched, then
@@ -381,7 +382,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       {/* Connection status — which account, not merely whether one exists. A
           key pasted from the wrong Firebase project is otherwise invisible
           until a real send fails with SENDER_ID_MISMATCH. */}
@@ -394,7 +395,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         </CardHeader>
         <CardContent>
           {configLoading ? (
-            <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-8 w-48" />
           ) : isUnreadable ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-destructive">
@@ -409,7 +410,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             </div>
           ) : isConfigured ? (
             <div className="space-y-3">
-              <div className={`flex items-center gap-2 ${isActive ? 'text-green-600' : 'text-muted-foreground'}`}>
+              <div className={`flex items-center gap-2 ${isActive ? 'text-success' : 'text-muted-foreground'}`}>
                 {isActive ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                 <span className="font-medium">
                   {isActive ? 'Push is set up and active' : 'Push is set up but not active'}
@@ -437,7 +438,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 {configStatus?.updatedAt && (
                   <>
                     <dt className="text-muted-foreground">Last updated</dt>
-                    <dd>{format(new Date(configStatus.updatedAt), 'MMM d, yyyy HH:mm')}</dd>
+                    <dd>{formatDateTime(configStatus.updatedAt)}</dd>
                   </>
                 )}
               </dl>
@@ -469,7 +470,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           </CardHeader>
           <CardContent className="space-y-6">
             {channelsLoading ? (
-              <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+              <Skeleton className="h-8 w-48" />
             ) : channelsIsError ? (
               <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
@@ -778,8 +779,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           <CardContent className="space-y-6">
             {reachabilityLoading ? (
               <div className="space-y-4">
-                <div className="h-14 w-40 animate-pulse rounded bg-muted" />
-                <div className="h-40 animate-pulse rounded bg-muted" />
+                <Skeleton className="h-14 w-40" />
+                <Skeleton className="h-40" />
               </div>
             ) : reachabilityIsError ? (
               <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
@@ -794,7 +795,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       shown alongside it rather than folded into it. */}
                   <div>
                     <p className="text-xs text-muted-foreground">Likely uninstalls</p>
-                    <p className="text-3xl font-bold">{reachability.likelyUninstalls.toLocaleString()}</p>
+                    <p className="text-3xl font-bold">{formatNumber(reachability.likelyUninstalls)}</p>
                     <p className="text-xs text-muted-foreground">
                       in the last {reachability.sinceDays} days
                     </p>
@@ -802,15 +803,15 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                     <div>
                       <dt className="text-xs text-muted-foreground">Active tokens</dt>
-                      <dd className="font-medium">{reachability.activeTokens.toLocaleString()}</dd>
+                      <dd className="font-medium">{formatNumber(reachability.activeTokens)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">Provider-rejected</dt>
-                      <dd className="font-medium">{reachability.providerRejected.toLocaleString()}</dd>
+                      <dd className="font-medium">{formatNumber(reachability.providerRejected)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">Logouts / opt-outs</dt>
-                      <dd className="font-medium">{reachability.appRequested.toLocaleString()}</dd>
+                      <dd className="font-medium">{formatNumber(reachability.appRequested)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -1132,7 +1133,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   <span className="break-words">{testError}</span>
                 </div>
               ) : testResult?.delivered ? (
-                <div className="flex items-center gap-2 rounded-lg border border-green-600/30 bg-green-600/5 p-3 text-sm text-green-700">
+                <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{testOutcome(testResult)}</span>
                 </div>

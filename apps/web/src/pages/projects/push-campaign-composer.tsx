@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Users, Send, CalendarClock, Bell, Smartphone, Link2, Loader2,
+  Users, Send, CalendarClock, Bell, Smartphone, Link2, Loader2,
   ChevronDown, FlaskConical, Plus, Trash2, Languages, FileText,
   MousePointerClick, X, Repeat, Images, Timer, ArrowUp, ArrowDown,
   Check, ChevronRight, AlertCircle, ClipboardList, Globe,
   LayoutTemplate, Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Page, PageHeader } from '@/components/page';
+import { formatDate, formatDateTime } from '@/lib/format';
 import {
   Card, CardContent, CardHeader, CardTitle, CardDescription,
 } from '@/components/ui/card';
@@ -363,7 +366,7 @@ function getTimerError(
   const sendsAt = scheduledAt ?? new Date();
   if (endsAt.getTime() > sendsAt.getTime()) return null;
   return scheduledAt
-    ? `The countdown ends before this campaign sends on ${scheduledAt.toLocaleString()}, `
+    ? `The countdown ends before this campaign sends on ${formatDateTime(scheduledAt)}, `
       + 'so it would arrive already expired.'
     : 'The countdown has already ended, so it would arrive expired.';
 }
@@ -532,7 +535,7 @@ function describeRecurrence(
   const days = frequency === 'weekly' && daysOfWeek.length > 0
     ? ` on ${[...daysOfWeek].sort((a, b) => a - b).map((d) => WEEKDAYS[d].label).join(', ')}`
     : '';
-  const ending = endsAt ? ` until ${endsAt.toLocaleDateString()}` : ' until you cancel it';
+  const ending = endsAt ? ` until ${formatDate(endsAt)}` : ' until you cancel it';
   return `${cadence}${days} at ${atTime} ${timezone}${ending}`;
 }
 
@@ -597,14 +600,14 @@ function Stepper({
 
         return (
           <div key={step.key} className="flex items-center">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               disabled={!reachable}
               onClick={() => onSelect(step.key)}
               aria-current={isCurrent ? 'step' : undefined}
               className={[
-                'flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors',
-                reachable ? 'hover:bg-muted' : 'cursor-not-allowed opacity-50',
+                'h-auto gap-2 px-3 py-2 text-left font-normal',
                 isCurrent ? 'bg-muted' : '',
               ].join(' ')}
             >
@@ -634,7 +637,7 @@ function Stepper({
                   {problem ?? step.hint}
                 </span>
               </span>
-            </button>
+            </Button>
             {index < COMPOSER_STEPS.length - 1 && (
               <ChevronRight className="mx-0.5 h-4 w-4 shrink-0 text-muted-foreground/40" />
             )}
@@ -1497,7 +1500,7 @@ export default function PushCampaignComposerPage() {
         description: recurring
           ? `Repeats ${recurrenceSummary}, reaching about ${result.totalTokens} device(s) each time.`
           : isScheduling
-            ? `Will send to ${result.totalTokens} device(s) at ${sendAt!.toLocaleString()}.`
+            ? `Will send to ${result.totalTokens} device(s) at ${formatDateTime(sendAt)}.`
             : experimentMode
               ? `Splitting ${result.totalTokens} device(s) across ${variants.length} variant(s) and control.`
               : `Sending to ${result.totalTokens} device(s).`,
@@ -1513,30 +1516,26 @@ export default function PushCampaignComposerPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">New push campaign</h1>
-          <p className="text-muted-foreground mt-1">
-            {/* Spelled out because the stepper hides its labels on small
-                screens, where bare numbered circles say nothing. */}
-            Step {stepIndex + 1} of {COMPOSER_STEPS.length} ·{' '}
-            {COMPOSER_STEPS[stepIndex].hint}
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title="New push campaign"
+        back={{ to: backToList, label: 'Push Notifications' }}
+        description={
+          // Spelled out because the stepper hides its labels on small
+          // screens, where bare numbered circles say nothing.
+          `Step ${stepIndex + 1} of ${COMPOSER_STEPS.length} · ${COMPOSER_STEPS[stepIndex].hint}`
+        }
+      />
 
       {!isConfigured && (
-        <Card className="border-destructive/40">
-          <CardContent className="text-sm">
+        <Alert variant="warning">
+          <AlertDescription>
             Push is not set up for this project, so nothing can be sent yet.
-            Add your Firebase or Apple credentials under Settings on the push
-            notifications page.
-          </CardContent>
-        </Card>
+            Add your Firebase or Apple credentials under{' '}
+            <Link to={`${backToList}?tab=settings`} className="underline">Settings</Link>{' '}
+            on the push notifications page.
+          </AlertDescription>
+        </Alert>
       )}
 
       <Stepper
@@ -1677,13 +1676,15 @@ export default function PushCampaignComposerPage() {
                         {!user.pushEnabled && (
                           <span className="text-destructive">no push token</span>
                         )}
-                        <button
+                        <Button
                           type="button"
+                          variant="ghost"
+                          size="icon-xs"
                           aria-label={`Remove ${user.displayName}`}
                           onClick={() => removeDevice(user.id)}
                         >
-                          <X className="h-3 w-3" />
-                        </button>
+                          <X />
+                        </Button>
                       </Badge>
                     ))}
                   </div>
@@ -1936,13 +1937,15 @@ export default function PushCampaignComposerPage() {
                 {Object.entries(customData).map(([key, value]) => (
                   <Badge key={key} variant="secondary" className="gap-1 font-normal">
                     {key}: {value}
-                    <button
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="icon-xs"
                       aria-label={`Remove ${key}`}
                       onClick={() => removeDataKey(key)}
                     >
-                      <X className="h-3 w-3" />
-                    </button>
+                      <X />
+                    </Button>
                   </Badge>
                 ))}
               </div>
@@ -2705,7 +2708,7 @@ export default function PushCampaignComposerPage() {
                       {!timerEndsAt
                         ? 'Leave this empty to send without a countdown.'
                         : scheduledSendAt
-                          ? `Checked against ${scheduledSendAt.toLocaleString()}, when this campaign goes out — not against now, or a countdown could be over before anyone receives it.`
+                          ? `Checked against ${formatDateTime(scheduledSendAt)}, when this campaign goes out — not against now, or a countdown could be over before anyone receives it.`
                           : 'This campaign goes out as soon as you submit, so the countdown is checked against now.'}
                     </p>
                   </div>
@@ -2792,7 +2795,7 @@ export default function PushCampaignComposerPage() {
                 {timerKind === 'fixed' && timerEndsAt && recurring && (
                   <p className="text-xs text-muted-foreground">
                     A fixed end is one instant shared by every occurrence, so
-                    each one after {timerEndsAt.toLocaleString()} arrives
+                    each one after {formatDateTime(timerEndsAt)} arrives
                     expired and shows the copy above. Switch to a duration to
                     give every occurrence a fresh countdown.
                   </p>
@@ -3185,10 +3188,10 @@ export default function PushCampaignComposerPage() {
               <p className="text-xs text-muted-foreground">
                 {recurring
                   ? isScheduling
-                    ? `The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. The series starts at ${sendAt!.toLocaleString()}.`
+                    ? `The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. The series starts at ${formatDateTime(sendAt)}.`
                     : 'The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. Left empty, the first one is the next slot the rule allows.'
                   : isScheduling
-                    ? `Held until ${sendAt!.toLocaleString()}. You can cancel it any time before then.`
+                    ? `Held until ${formatDateTime(sendAt)}. You can cancel it any time before then.`
                     : 'Leave empty to send as soon as you submit.'}
               </p>
             </div>
@@ -3218,16 +3221,17 @@ export default function PushCampaignComposerPage() {
             {COMPOSER_STEPS.some((entry) => stepProblems[entry.key]) && (
               <div className="mb-4 space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
                 {COMPOSER_STEPS.filter((entry) => stepProblems[entry.key]).map((entry) => (
-                  <button
+                  <Button
                     key={entry.key}
                     type="button"
+                    variant="ghost"
                     onClick={() => goToStep(entry.key)}
-                    className="flex w-full items-center gap-2 text-left text-sm text-destructive hover:underline"
+                    className="h-auto w-full justify-start gap-2 whitespace-normal px-0 py-1 text-left text-destructive hover:bg-transparent hover:text-destructive hover:underline"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span className="font-medium">{entry.label}:</span>
                     <span>{stepProblems[entry.key]}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -3318,7 +3322,7 @@ export default function PushCampaignComposerPage() {
                 ) : isScheduling ? (
                   <span className="flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
-                    {sendAt!.toLocaleString()}
+                    {formatDateTime(sendAt)}
                   </span>
                 ) : (
                   'As soon as you send'
@@ -3342,7 +3346,7 @@ export default function PushCampaignComposerPage() {
       {/* Sticky rather than fixed: a fixed bar sits outside the dashboard's
           scroll container, so no amount of page padding reliably reserves
           space for it and it covered the last field even at full scroll. */}
-      <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 backdrop-blur">
+      <div className="sticky bottom-0 -mx-6 border-t bg-background px-6">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 py-4">
           {/* On the editing stages this says what is wrong with *this* stage;
               only the review restates the whole send, because that is the only
@@ -3461,6 +3465,6 @@ export default function PushCampaignComposerPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

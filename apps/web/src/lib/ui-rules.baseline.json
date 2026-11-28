@@ -36,15 +36,6 @@
   "pages/projects/journey-editor.tsx": {
     "raw-h1": 1
   },
-  "pages/projects/push-campaign-composer.tsx": {
-    "raw-date": 8,
-    "raw-h1": 1
-  },
-  "pages/projects/push-settings-panel.tsx": {
-    "palette": 2,
-    "hand-skeleton": 4,
-    "raw-date": 6
-  },
   "pages/projects/segment-editor.tsx": {
     "raw-date": 1,
     "raw-h1": 1,
