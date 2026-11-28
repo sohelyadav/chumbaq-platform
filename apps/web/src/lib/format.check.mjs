@@ -63,6 +63,10 @@ checkTrue('money symbol', money.includes('₹'), money);
 check('money null', formatMoney(null, 'INR'), '—');
 check('money bad code', formatMoney(10, 'not-a-code'), '—');
 check('number null', formatNumber(null), '—');
+check('number fixed digits', formatNumber(3.4, 2), '3.40');
+check('number fixed digits whole', formatNumber(3, 2), '3.00');
+check('number fixed digits rounds', formatNumber(0.333, 2), '0.33');
+check('number fixed digits null', formatNumber(undefined, 2), '—');
 check('number grouping', formatNumber(1234567), new Intl.NumberFormat().format(1234567));
 
 check('humanise snake', humanise('social_media'), 'Social media');

@@ -53,7 +53,7 @@ export function InvoicesTable() {
   if (error) {
     return (
       <TableCard title="Invoices">
-        <div className="p-4">
+        <div className="p-6">
           <QueryError error={error} onRetry={() => refetch()} what="your invoices" />
         </div>
       </TableCard>

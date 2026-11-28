@@ -81,9 +81,9 @@ export default function TouchpointsPage() {
 
       {/* Journey Search */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">User Journey</CardTitle>
-          <CardDescription className="text-xs">
+        <CardHeader>
+          <CardTitle>User Journey</CardTitle>
+          <CardDescription>
             Search by distinct ID to view a user's touchpoint timeline
           </CardDescription>
         </CardHeader>
@@ -134,8 +134,8 @@ export default function TouchpointsPage() {
                     {/* Content */}
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <Badge variant="outline" className="text-xs">{humanise(tp.touchpointType)}</Badge>
-                        {tp.channel && <Badge variant="secondary" className="text-xs">{humanise(tp.channel)}</Badge>}
+                        <Badge variant="outline">{humanise(tp.touchpointType)}</Badge>
+                        {tp.channel && <Badge variant="secondary">{humanise(tp.channel)}</Badge>}
                         {tp.platform && (
                           <span className="text-xs text-muted-foreground">{humanise(tp.platform)}</span>
                         )}
@@ -174,9 +174,9 @@ export default function TouchpointsPage() {
         }
       >
         {channelQ.isLoading ? (
-          <Skeleton className="m-4 h-48 rounded-lg" />
+          <Skeleton className="m-6 h-48 rounded-lg" />
         ) : channelQ.error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={channelQ.error} onRetry={() => channelQ.refetch()} what="channel data" />
           </div>
         ) : !channelSummary || channelSummary.length === 0 ? (

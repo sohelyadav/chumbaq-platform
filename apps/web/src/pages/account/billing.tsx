@@ -234,135 +234,135 @@ export default function BillingPage() {
 
   return (
     <div className="px-4 py-8">
-    <Page>
-      <PageHeader
-        title="Billing"
-        description="Your plan, usage and invoices, for every project billed to you."
-        back={{ to: '/projects', label: 'Back to your projects' }}
-      />
+      <Page>
+        <PageHeader
+          title="Billing"
+          description="Your plan, usage and invoices, for every project billed to you."
+          back={{ to: '/projects', label: 'Back to your projects' }}
+        />
 
-      {billing.isLoading && <Skeleton className="h-40 rounded-xl" />}
-      {billing.isError && <QueryError error={billing.error} onRetry={() => billing.refetch()} what="billing" />}
+        {billing.isLoading && <Skeleton className="h-40 rounded-xl" />}
+        {billing.isError && <QueryError error={billing.error} onRetry={() => billing.refetch()} what="billing" />}
 
-      {payment && (
-        <Alert role="status" variant={payment.phase === 'received' ? 'success' : 'default'}>
-          <AlertDescription>
-            {payment.phase === 'processing' && 'Processing payment...'}
-            {payment.phase === 'received' &&
-              (payment.op === 'change'
-                ? 'Change authorised. Its limits start once its first charge goes through.'
-                : 'Payment received. Your plan is updated.')}
-            {payment.phase === 'still' && 'Still processing. This page will update when Razorpay confirms.'}
-          </AlertDescription>
-        </Alert>
-      )}
+        {payment && (
+          <Alert role="status" variant={payment.phase === 'received' ? 'success' : 'default'}>
+            <AlertDescription>
+              {payment.phase === 'processing' && 'Processing payment...'}
+              {payment.phase === 'received' &&
+                (payment.op === 'change'
+                  ? 'Change authorised. Its limits start once its first charge goes through.'
+                  : 'Payment received. Your plan is updated.')}
+              {payment.phase === 'still' && 'Still processing. This page will update when Razorpay confirms.'}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      {o && (
-        <>
-          <Card>
-            <CardHeader>
-              <div className="flex flex-wrap items-center gap-2">
-                <CardTitle>{o.effectivePlan.name}</CardTitle>
-                <Badge variant={o.state === 'halted' || o.state === 'past_due' ? 'destructive' : 'secondary'}>
-                  {BILLING_STATE_LABELS[o.state]}
-                </Badge>
-              </div>
-              {scheduleLine(o) && <CardDescription>{scheduleLine(o)}</CardDescription>}
-              {o.state === 'past_due' && (
-                <CardDescription>
-                  Your last payment is being retried. Update your payment method from Razorpay's email.
-                </CardDescription>
-              )}
-            </CardHeader>
-            <CardContent>
-              <Usage o={o} />
-            </CardContent>
-          </Card>
-
-          <section className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <h2 className="text-base font-medium">Plans</h2>
-              <IntervalToggle value={shownInterval} onChange={setChosenInterval} />
-            </div>
-            <PlanCards overview={o} interval={shownInterval} busyPlan={busyPlan} onPick={onPick} />
-            <p className="text-sm text-muted-foreground">
-              {taxed && 'Prices exclude GST, which is added at checkout. '}Need more than the largest plan? Contact us.
-            </p>
-            {offer !== 'none' && (
-              <Button variant="outline" onClick={() => setConfirmCancel(true)}>
-                Cancel plan
-              </Button>
-            )}
-          </section>
-
-          <Card>
-            <CardHeader>
-              <CardTitle>Billing details</CardTitle>
-              <CardDescription>{taxed ? 'Printed on your GST invoices.' : 'Shown on your invoices.'}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              {editingDetails || !o.details ? (
-                <BillingDetailsForm
-                  initial={o.details}
-                  taxed={taxed}
-                  onSaved={onDetailsSaved}
-                  onCancel={
-                    o.details || waitingPick
-                      ? () => {
-                          setEditingDetails(false);
-                          setWaitingPick(null);
-                        }
-                      : undefined
-                  }
-                />
-              ) : (
-                <div className="space-y-1 text-sm">
-                  <p className="font-medium">{o.details.legalName}</p>
-                  {o.details.gstin && <p className="font-mono text-xs">GSTIN {o.details.gstin}</p>}
-                  <p className="text-muted-foreground">
-                    {[o.details.address.line1, o.details.address.line2, o.details.address.city, o.details.address.postalCode]
-                      .filter(Boolean)
-                      .join(', ')}
-                  </p>
-                  <Button variant="link" className="h-auto px-0" onClick={() => setEditingDetails(true)}>
-                    Edit
-                  </Button>
+        {o && (
+          <>
+            <Card>
+              <CardHeader>
+                <div className="flex flex-wrap items-center gap-2">
+                  <CardTitle>{o.effectivePlan.name}</CardTitle>
+                  <Badge variant={o.state === 'halted' || o.state === 'past_due' ? 'destructive' : 'secondary'}>
+                    {BILLING_STATE_LABELS[o.state]}
+                  </Badge>
                 </div>
+                {scheduleLine(o) && <CardDescription>{scheduleLine(o)}</CardDescription>}
+                {o.state === 'past_due' && (
+                  <CardDescription>
+                    Your last payment is being retried. Update your payment method from Razorpay's email.
+                  </CardDescription>
+                )}
+              </CardHeader>
+              <CardContent>
+                <Usage o={o} />
+              </CardContent>
+            </Card>
+
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <h2 className="text-base font-medium">Plans</h2>
+                <IntervalToggle value={shownInterval} onChange={setChosenInterval} />
+              </div>
+              <PlanCards overview={o} interval={shownInterval} busyPlan={busyPlan} onPick={onPick} />
+              <p className="text-sm text-muted-foreground">
+                {taxed && 'Prices exclude GST, which is added at checkout. '}Need more than the largest plan? Contact us.
+              </p>
+              {offer !== 'none' && (
+                <Button variant="outline" onClick={() => setConfirmCancel(true)}>
+                  Cancel plan
+                </Button>
               )}
-            </CardContent>
-          </Card>
+            </section>
 
-          <InvoicesTable />
+            <Card>
+              <CardHeader>
+                <CardTitle>Billing details</CardTitle>
+                <CardDescription>{taxed ? 'Printed on your GST invoices.' : 'Shown on your invoices.'}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {editingDetails || !o.details ? (
+                  <BillingDetailsForm
+                    initial={o.details}
+                    taxed={taxed}
+                    onSaved={onDetailsSaved}
+                    onCancel={
+                      o.details || waitingPick
+                        ? () => {
+                            setEditingDetails(false);
+                            setWaitingPick(null);
+                          }
+                        : undefined
+                    }
+                  />
+                ) : (
+                  <div className="space-y-1 text-sm">
+                    <p className="font-medium">{o.details.legalName}</p>
+                    {o.details.gstin && <p className="font-mono text-xs">GSTIN {o.details.gstin}</p>}
+                    <p className="text-muted-foreground">
+                      {[o.details.address.line1, o.details.address.line2, o.details.address.city, o.details.address.postalCode]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                    <Button variant="link" className="h-auto px-0" onClick={() => setEditingDetails(true)}>
+                      Edit
+                    </Button>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
 
-          <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Cancel your plan?</DialogTitle>
-                <DialogDescription>
-                  {offer === 'cancel_now'
-                    ? 'Your plan ends now and the failed payment is not tried again.'
-                    : offer === 'drop_change' && scheduled
-                    ? `${keeping ? 'Keeping your plan is undone' : `Your scheduled change to ${scheduled.planName} is dropped`} and your plan ends ${periodEnd ? `on ${periodEnd}` : 'at the end of this period'}.`
-                    : periodEnd
-                      ? `Your plan stays until ${periodEnd}.`
-                      : 'Your plan stays until the end of this period.'}{' '}
-                  {offer === 'cancel_now' ? 'Your account moves to Free' : 'After that your account moves to Free'}; nothing
-                  is deleted.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter>
-                <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
-                  Keep it
-                </Button>
-                <Button variant="destructive" disabled={cancel.isPending} onClick={() => void doCancel()}>
-                  {cancel.isPending ? 'Cancelling...' : 'Cancel plan'}
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </>
-      )}
-    </Page>
+            <InvoicesTable />
+
+            <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>Cancel your plan?</DialogTitle>
+                  <DialogDescription>
+                    {offer === 'cancel_now'
+                      ? 'Your plan ends now and the failed payment is not tried again.'
+                      : offer === 'drop_change' && scheduled
+                      ? `${keeping ? 'Keeping your plan is undone' : `Your scheduled change to ${scheduled.planName} is dropped`} and your plan ends ${periodEnd ? `on ${periodEnd}` : 'at the end of this period'}.`
+                      : periodEnd
+                        ? `Your plan stays until ${periodEnd}.`
+                        : 'Your plan stays until the end of this period.'}{' '}
+                    {offer === 'cancel_now' ? 'Your account moves to Free' : 'After that your account moves to Free'}; nothing
+                    is deleted.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                  <Button variant="ghost" onClick={() => setConfirmCancel(false)}>
+                    Keep it
+                  </Button>
+                  <Button variant="destructive" disabled={cancel.isPending} onClick={() => void doCancel()}>
+                    {cancel.isPending ? 'Cancelling...' : 'Cancel plan'}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </>
+        )}
+      </Page>
     </div>
   );
 }

@@ -49,9 +49,10 @@ export function formatRelative(value: string | Date | null | undefined, now: Dat
   return formatDate(date);
 }
 
-export function formatNumber(value: number | null | undefined): string {
+export function formatNumber(value: number | null | undefined, digits?: number): string {
   if (value == null || !Number.isFinite(value)) return NONE;
-  return new Intl.NumberFormat().format(value);
+  if (digits === undefined) return new Intl.NumberFormat().format(value);
+  return new Intl.NumberFormat(undefined, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
 }
 
 // Does not clamp: a ratio over 100% is a sign of a wrong count and should stay visible.

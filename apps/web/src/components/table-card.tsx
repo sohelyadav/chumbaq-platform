@@ -12,16 +12,16 @@ interface TableCardProps {
 // The Table inside already scrolls sideways, so no second overflow wrapper here.
 export function TableCard({ title, description, actions, footer, children }: TableCardProps) {
   return (
-    <Card className="gap-0 overflow-hidden py-0">
+    <Card className="gap-0 overflow-hidden py-0 [&_td:first-child]:pl-6 [&_td:last-child]:pr-6 [&_th:first-child]:pl-6 [&_th:last-child]:pr-6">
       {(title || description || actions) && (
-        <CardHeader className="border-b py-4">
+        <CardHeader className="border-b pt-6">
           {title && <CardTitle>{title}</CardTitle>}
           {description && <CardDescription>{description}</CardDescription>}
           {actions && <CardAction>{actions}</CardAction>}
         </CardHeader>
       )}
       {children}
-      {footer && <div className="border-t px-4 py-3">{footer}</div>}
+      {footer && <div className="border-t px-6 py-3">{footer}</div>}
     </Card>
   );
 }

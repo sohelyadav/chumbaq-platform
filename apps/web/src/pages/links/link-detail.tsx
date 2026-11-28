@@ -113,7 +113,7 @@ export default function LinkDetailPage() {
   if (isLoading) return <PageLoading />;
 
   // A missing, foreign or malformed id is answered 404; anything else is a failed load.
-  if (error && !(axios.isAxiosError(error) && error.response?.status === 404)) {
+  if (error && !link && !(axios.isAxiosError(error) && error.response?.status === 404)) {
     return (
       <Page>
         <QueryError error={error} onRetry={() => refetch()} what="this link" />

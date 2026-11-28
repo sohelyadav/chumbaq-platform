@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import {
   MousePointerClick, Users, Store, Smartphone, TrendingUp, BarChart3, Globe, Link2, Share2,
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell, Legend } from 'recharts';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -25,6 +25,7 @@ import { TableCard } from '@/components/table-card';
 import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { StatLoading } from '@/components/loading';
+import { DeviceBreakdownView } from '@/components/analytics/device-breakdown';
 import { formatDay, formatNumber, formatPercent } from '@/lib/format';
 
 const ranges = [
@@ -39,35 +40,6 @@ const tooltipStyle = {
   borderRadius: '0.5rem',
   fontSize: '0.75rem',
 };
-
-// One measure, one hue: the bar's length carries the count.
-function BarRows({ title, entries }: { title: string; entries: Array<{ name: string; count: number }> }) {
-  const max = Math.max(...entries.map((e) => e.count));
-  const total = entries.reduce((s, e) => s + e.count, 0);
-  return (
-    <div>
-      <h4 className="mb-2 text-xs font-medium text-muted-foreground">{title}</h4>
-      <div className="space-y-2">
-        {entries.map((entry, i) => (
-          <div key={entry.name || i}>
-            <div className="mb-0.5 flex items-center justify-between text-xs">
-              <span className="truncate font-medium">{entry.name || 'Unknown'}</span>
-              <span className="tabular-nums text-muted-foreground">
-                {formatNumber(entry.count)} ({formatPercent(entry.count, total, 0)})
-              </span>
-            </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-              <div
-                className="h-full rounded-full"
-                style={{ width: `${max > 0 ? (entry.count / max) * 100 : 0}%`, backgroundColor: 'var(--chart-1)' }}
-              />
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 export default function ProjectAnalyticsPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -97,7 +69,6 @@ export default function ProjectAnalyticsPage() {
     label: formatDay(point.date),
   }));
 
-  const pieData = devices?.deviceTypes?.map((d) => ({ name: d.name || 'Unknown', value: d.count })) || [];
   const referrerTotal = referrers?.reduce((sum, r) => sum + r.count, 0) || 0;
   const geoTotal = geo?.countries?.reduce((sum, c) => sum + c.count, 0) || 0;
 
@@ -172,30 +143,16 @@ export default function ProjectAnalyticsPage() {
             ) : !devices || devices.deviceTypes.length === 0 ? (
               <EmptyState icon={Smartphone} title="No device data" />
             ) : (
-              <div className="space-y-6">
-                <ResponsiveContainer width="100%" height={200}>
-                  <PieChart>
-                    <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value">
-                      {pieData.map((_, index) => (
-                        <Cell key={index} fill={`var(--chart-${(index % 3) + 1})`} stroke="var(--card)" strokeWidth={1} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={tooltipStyle} />
-                    <Legend iconSize={8} wrapperStyle={{ fontSize: '12px' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <BarRows title="Operating System" entries={devices.operatingSystems} />
-                <BarRows title="Browser" entries={devices.browsers} />
-              </div>
+              <DeviceBreakdownView data={devices} className="lg:grid-cols-1" />
             )}
           </CardContent>
         </Card>
 
         <TableCard title="Geographic Distribution">
           {geoQ.isLoading ? (
-            <Skeleton className="m-4 h-64 rounded-lg" />
+            <Skeleton className="m-6 h-64 rounded-lg" />
           ) : geoQ.error ? (
-            <div className="p-4">
+            <div className="p-6">
               <QueryError error={geoQ.error} onRetry={() => geoQ.refetch()} what="geographic data" />
             </div>
           ) : !geo || geo.countries.length === 0 ? (
@@ -231,9 +188,9 @@ export default function ProjectAnalyticsPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <TableCard title="Top Referrers" description="Where your traffic is coming from">
           {referrersQ.isLoading ? (
-            <Skeleton className="m-4 h-48 rounded-lg" />
+            <Skeleton className="m-6 h-48 rounded-lg" />
           ) : referrersQ.error ? (
-            <div className="p-4">
+            <div className="p-6">
               <QueryError error={referrersQ.error} onRetry={() => referrersQ.refetch()} what="referrers" />
             </div>
           ) : !referrers || referrers.length === 0 ? (
@@ -272,9 +229,9 @@ export default function ProjectAnalyticsPage() {
           }
         >
           {dashQ.isLoading ? (
-            <Skeleton className="m-4 h-48 rounded-lg" />
+            <Skeleton className="m-6 h-48 rounded-lg" />
           ) : dashQ.error ? (
-            <div className="p-4">
+            <div className="p-6">
               <QueryError error={dashQ.error} onRetry={() => dashQ.refetch()} what="top links" />
             </div>
           ) : dashStats?.topLinks && dashStats.topLinks.length > 0 ? (

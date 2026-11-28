@@ -38,10 +38,10 @@ const DATE_RANGES = [
 
 // The API's credit is a sum of per-conversion shares (each conversion hands out 1 in total),
 // so it counts credited conversions; it is not a percentage and can exceed 100.
-const credit = (value: number) => formatNumber(Math.round(value * 10) / 10);
+const credit = (value: number) => formatNumber(value, 2);
 
 function Loading() {
-  return <Skeleton className="m-4 h-48 rounded-lg" />;
+  return <Skeleton className="m-6 h-48 rounded-lg" />;
 }
 
 export default function AttributionDashboardPage() {
@@ -98,7 +98,7 @@ export default function AttributionDashboardPage() {
         {channelsQ.isLoading ? (
           <Loading />
         ) : channelsQ.error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={channelsQ.error} onRetry={() => channelsQ.refetch()} what="channel attribution" />
           </div>
         ) : !channels || channels.length === 0 ? (
@@ -131,7 +131,7 @@ export default function AttributionDashboardPage() {
         {campaignsQ.isLoading ? (
           <Loading />
         ) : campaignsQ.error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={campaignsQ.error} onRetry={() => campaignsQ.refetch()} what="campaign attribution" />
           </div>
         ) : !campaigns || campaigns.length === 0 ? (
@@ -151,7 +151,7 @@ export default function AttributionDashboardPage() {
                 <TableRow key={`${entry.campaign}-${entry.channel}`}>
                   <TableCell className="font-medium">{entry.campaign}</TableCell>
                   <TableCell>
-                    <Badge variant="secondary">{humanise(entry.channel)}</Badge>
+                    <Badge variant="outline">{humanise(entry.channel)}</Badge>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{credit(entry.credit)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatNumber(entry.conversions)}</TableCell>
@@ -166,7 +166,7 @@ export default function AttributionDashboardPage() {
         {comparisonQ.isLoading ? (
           <Loading />
         ) : comparisonQ.error ? (
-          <div className="p-4">
+          <div className="p-6">
             <QueryError error={comparisonQ.error} onRetry={() => comparisonQ.refetch()} what="the model comparison" />
           </div>
         ) : !comparison || comparison.length === 0 ? (
