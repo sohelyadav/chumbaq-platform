@@ -604,14 +604,6 @@ export async function holdRequests(page: Page, matches: (url: string) => boolean
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** date-fns `MMM d, HH:mm` (`MMM d, yyyy HH:mm` with `year`) in UTC, for pages run with timezoneId UTC. */
-export function formatUtc(value: Date | string, year = false): string {
-  const d = new Date(value);
-  const hh = String(d.getUTCHours()).padStart(2, '0');
-  const mm = String(d.getUTCMinutes()).padStart(2, '0');
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()},${year ? ` ${d.getUTCFullYear()}` : ''} ${hh}:${mm}`;
-}
-
 /** The dashboard's date-time ("27 Nov 2026, 09:16") in UTC, for pages run with timezoneId UTC. */
 export function shownUtc(value: Date | string): string {
   const d = new Date(value);
