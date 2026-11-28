@@ -11,7 +11,7 @@ import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const jiti = createJiti(import.meta.url, { interopDefault: true });
-const { formatDate, formatDateTime, formatDay, formatRelative, formatPercent, formatMoney, formatNumber } =
+const { formatDate, formatDateTime, formatTime, formatDay, formatRelative, formatPercent, formatMoney, formatNumber } =
   await jiti.import(path.join(here, 'format.ts'));
 const { humanise } = await jiti.import(path.join(here, 'labels.ts'));
 const { statusOf } = await jiti.import(path.join(here, 'status.ts'));
@@ -61,7 +61,12 @@ const money = formatMoney(480.83, 'INR');
 checkTrue('money amount', money.includes('480.83'), money);
 checkTrue('money symbol', money.includes('₹'), money);
 check('money null', formatMoney(null, 'INR'), '—');
-check('money bad code', formatMoney(10, 'not-a-code'), '—');
+check('money bad code', formatMoney(12, 'Rs'), 'Rs 12.00');
+check('money symbol as code', formatMoney(12.5, '$'), '$ 12.50');
+check('money empty code', formatMoney(12, ''), '12.00');
+check('time 24 hour', formatTime(new Date(2026, 10, 26, 7, 5)), '07:05');
+check('time evening', formatTime(new Date(2026, 10, 26, 19, 56)), '19:56');
+check('time missing', formatTime(null), '—');
 check('number null', formatNumber(null), '—');
 check('number fixed digits', formatNumber(3.4, 2), '3.40');
 check('number fixed digits whole', formatNumber(3, 2), '3.00');
@@ -84,6 +89,9 @@ check('status unknown', statusOf('inApp', 'something_new'), { label: 'Something 
 check('status link expired', statusOf('link', 'expired'), { label: 'Expired', tone: 'warning' });
 check('status cohort failed', statusOf('cohort', 'failed'), { label: 'Failed', tone: 'danger' });
 check('status cohort error', statusOf('cohort', 'error'), { label: 'Failed', tone: 'danger' });
+check('status widget item live', statusOf('widgetItem', 'live'), { label: 'Live', tone: 'success' });
+check('status widget item expired', statusOf('widgetItem', 'expired'), { label: 'Expired', tone: 'warning' });
+check('status cohort member', statusOf('cohortMember', 'unresolved'), { label: 'Unresolved', tone: 'neutral' });
 check('status prototype key', statusOf('link', 'constructor'), { label: 'Constructor', tone: 'neutral' });
 check('status audience error', statusOf('audience', 'error'), { label: 'Error', tone: 'danger' });
 

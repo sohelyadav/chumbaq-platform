@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import axios from 'axios';
 import {
   ArrowLeft, AlertTriangle, Ban, BellOff, ExternalLink, Eye, EyeOff, MousePointerClick,
   CheckCheck, Percent, Server, Globe, Layers, Smartphone, FlaskConical,
@@ -28,6 +27,7 @@ import {
 } from '@/hooks/use-push-notifications';
 import { useSegments } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
+import { isNotFound } from '@/lib/api';
 import { Page, PageHeader } from '@/components/page';
 import { StatGrid, StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
@@ -155,8 +155,8 @@ export default function PushCampaignDetailPage() {
 
   if (logsLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (campaignError && !campaign && !(axios.isAxiosError(campaignError) && campaignError.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (campaignError && !campaign && !isNotFound(campaignError)) {
     return (
       <Page>
         <QueryError error={campaignError} onRetry={() => refetchCampaign()} what="this campaign" />
@@ -605,6 +605,9 @@ export default function PushCampaignDetailPage() {
       {/* ── Experiment results ───────────────────────────────────── */}
       {/* Only rendered for a campaign that was actually split into variants —
           an ordinary campaign's page is untouched by any of this. */}
+      {!experiment && experimentReport.error && (!!campaign.variantKey || (campaign.variants?.length ?? 0) > 0) && (
+        <QueryError error={experimentReport.error} onRetry={() => experimentReport.refetch()} what="the experiment results" />
+      )}
       {experiment && experiment.isExperiment && (
         <Card>
           <CardHeader>

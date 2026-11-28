@@ -14,6 +14,8 @@ export type StatusKind =
   | 'widget'
   | 'link'
   | 'cohort'
+  | 'widgetItem'
+  | 'cohortMember'
   | 'apiKey'
   | 'person';
 
@@ -73,6 +75,17 @@ const cohort = {
   failed: { label: 'Failed', tone: 'danger' },
 } satisfies Record<MixpanelCohort['status'] | 'failed', Entry>;
 
+const widgetItem = {
+  scheduled: { label: 'Scheduled', tone: 'info' },
+  live: { label: 'Live', tone: 'success' },
+  expired: { label: 'Expired', tone: 'warning' },
+} satisfies Record<string, Entry>;
+
+const cohortMember = {
+  resolved: { label: 'Resolved', tone: 'success' },
+  unresolved: { label: 'Unresolved', tone: 'neutral' },
+} satisfies Record<string, Entry>;
+
 const apiKey = {
   active: { label: 'Active', tone: 'success' },
   revoked: { label: 'Revoked', tone: 'neutral' },
@@ -91,6 +104,8 @@ const TABLE: Record<StatusKind, Record<string, Entry>> = {
   widget,
   link,
   cohort,
+  widgetItem,
+  cohortMember,
   apiKey,
   person,
 };

@@ -1,14 +1,13 @@
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
 import { ArrowLeft, Eye, MousePointer, TrendingUp, Image, BarChart3 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { apiGet } from '@/lib/api';
+import { apiGet, isNotFound } from '@/lib/api';
 import { useBannerCategoryDetail, type InAppBanner, type WidgetTimeseriesPoint } from '@/hooks/use-inline-banners';
 import { Page, PageHeader } from '@/components/page';
 import { StatGrid, StatCard } from '@/components/stat-card';
@@ -88,8 +87,8 @@ export default function ItemReportPage() {
 
   if (isLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (error && !banner && !(axios.isAxiosError(error) && error.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !banner && !isNotFound(error)) {
     return (
       <Page>
         <QueryError error={error} onRetry={() => refetch()} what="this item" />
@@ -177,8 +176,13 @@ export default function ItemReportPage() {
                   />
                   <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} allowDecimals={false} />
                   <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => formatDay(d)} />
-                  <Bar dataKey="impressions" fill="var(--chart-2)" fillOpacity={0.75} radius={[4, 4, 0, 0]} name="Impressions" />
-                  <Bar dataKey="clicks" fill="var(--chart-3)" fillOpacity={1} radius={[4, 4, 0, 0]} name="Clicks" />
+                  <Legend
+                    iconSize={8}
+                    wrapperStyle={{ fontSize: '12px' }}
+                    formatter={(value) => <span className="text-muted-foreground">{value}</span>}
+                  />
+                  <Bar dataKey="impressions" fill="var(--chart-2)" radius={[4, 4, 0, 0]} name="Impressions" />
+                  <Bar dataKey="clicks" fill="var(--chart-3)" radius={[4, 4, 0, 0]} name="Clicks" />
                 </BarChart>
               </ResponsiveContainer>
             ) : (

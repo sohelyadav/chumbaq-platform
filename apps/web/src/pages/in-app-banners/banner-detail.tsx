@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
 import { ArrowLeft, Plus, Trash2, GripVertical, ChevronUp, ChevronDown, Eye, MousePointer, Image, Copy, Pencil, BarChart3, Type, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -29,6 +28,7 @@ import {
 } from '@/hooks/use-inline-banners';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
+import { isNotFound } from '@/lib/api';
 import { Page, PageHeader } from '@/components/page';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/empty-state';
@@ -40,11 +40,9 @@ import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { humanise } from '@/lib/labels';
 import { sectionFor } from '@/lib/nav';
 
-// Schedule state reuses the shared status table, so the labels and tones match everywhere else.
+// A live item needs no badge in a list; scheduled and expired ones do.
 function ScheduleBadge({ status }: { status: string }) {
-  if (status === 'scheduled') return <StatusBadge kind="campaign" status="scheduled" />;
-  if (status === 'expired') return <StatusBadge kind="link" status="expired" />;
-  return null;
+  return status === 'live' ? null : <StatusBadge kind="widgetItem" status={status} />;
 }
 
 const ASPECT_RATIOS = [
@@ -293,8 +291,8 @@ export default function BannerCategoryDetailPage() {
 
   if (categoryLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (categoryError && !category && !(axios.isAxiosError(categoryError) && categoryError.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (categoryError && !category && !isNotFound(categoryError)) {
     return (
       <Page>
         <QueryError error={categoryError} onRetry={() => refetchCategory()} what="this widget" />
@@ -403,7 +401,7 @@ export default function BannerCategoryDetailPage() {
           <SingleBannerView
             banner={singleBanner}
             onEdit={() => openEditBanner(singleBanner)}
-            onDelete={() => deleteBanner.mutate(singleBanner.id)}
+            onDelete={() => deleteItem(singleBanner)}
             onToggleActive={(checked) => updateBanner.mutate({ id: singleBanner.id, isActive: checked })}
             getScheduleStatus={getScheduleStatus}
           />
@@ -677,7 +675,7 @@ function SingleBannerView({
             <div className="flex items-center gap-2">
               <h3 className="text-lg font-semibold">{banner.title}</h3>
               <ScheduleBadge status={scheduleStatus} />
-              {scheduleStatus === 'live' && banner.isActive && <Badge variant="success">Live</Badge>}
+              {scheduleStatus === 'live' && banner.isActive && <StatusBadge kind="widgetItem" status="live" />}
             </div>
             <p className="text-sm text-muted-foreground truncate">{banner.clickUrl}</p>
             {banner.ctaText && <p className="text-sm">CTA: {banner.ctaText}</p>}

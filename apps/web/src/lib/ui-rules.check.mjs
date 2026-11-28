@@ -27,7 +27,7 @@ const EXEMPT = {
   'components/push-preview.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
   'components/push-template-gallery.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
   'components/in-app-template-gallery.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
-  // Only the story phone preview in the item dialog uses these; the rest of the page follows the rules.
+  // Whole file, for these two rules only, because the story phone preview in the item dialog uses them.
   'pages/in-app-banners/banner-detail.tsx': { rules: ['palette', 'tiny-text'], reason: PREVIEW },
 };
 

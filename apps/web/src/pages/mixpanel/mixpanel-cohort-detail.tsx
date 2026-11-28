@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
 import { Controller, useForm } from 'react-hook-form';
 import { ArrowLeft, RefreshCw, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,7 +7,6 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -21,6 +19,7 @@ import {
 } from '@/hooks/use-mixpanel-cohorts';
 import { toast } from '@/components/ui/use-toast';
 import { TableCard } from '@/components/table-card';
+import { isNotFound } from '@/lib/api';
 import { Page, PageHeader } from '@/components/page';
 import { StatGrid, StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
@@ -106,9 +105,8 @@ export default function MixpanelCohortDetailPage() {
 
   if (cohortLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404 and a malformed one 400; anything else is a failed load.
-  const missing = axios.isAxiosError(cohortError) && [400, 404].includes(cohortError.response?.status ?? 0);
-  if (cohortError && !cohort && !missing) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (cohortError && !cohort && !isNotFound(cohortError)) {
     return (
       <Page>
         <QueryError error={cohortError} onRetry={() => refetchCohort()} what="this cohort" />
@@ -272,9 +270,7 @@ export default function MixpanelCohortDetailPage() {
                 <TableRow key={member.id}>
                   <TableCell className="font-mono text-xs">{member.mixpanelDistinctId}</TableCell>
                   <TableCell>
-                    <Badge variant={member.isResolved ? 'success' : 'secondary'}>
-                      {member.isResolved ? 'Resolved' : 'Unresolved'}
-                    </Badge>
+                    <StatusBadge kind="cohortMember" status={member.isResolved ? 'resolved' : 'unresolved'} />
                   </TableCell>
                   <TableCell className="text-muted-foreground">
                     {member.resolvedBy ? humanise(member.resolvedBy) : '—'}

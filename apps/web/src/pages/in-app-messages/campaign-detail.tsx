@@ -1,13 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
 import {
   ArrowLeft, Pencil, Play, Pause, Send, MoreVertical,
   Eye, MousePointer, TrendingUp, Users, XCircle,
   MessageSquare, PanelBottom, PanelTop, Maximize, BarChart3,
   type LucideIcon,
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
 import { Button } from '@/components/ui/button';
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -28,6 +27,7 @@ import {
   useTriggerMessage,
 } from '@/hooks/use-in-app-messages';
 import { toast } from '@/components/ui/use-toast';
+import { isNotFound } from '@/lib/api';
 import { Page, PageHeader } from '@/components/page';
 import { StatGrid, StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
@@ -88,8 +88,8 @@ export default function CampaignDetailPage() {
 
   if (isLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (error && !message && !(axios.isAxiosError(error) && error.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !message && !isNotFound(error)) {
     return (
       <Page>
         <QueryError error={error} onRetry={() => refetch()} what="this campaign" />
@@ -123,7 +123,7 @@ export default function CampaignDetailPage() {
     { name: 'Delivered', value: analytics.totalDelivered, fill: 'var(--chart-1)' },
     { name: 'Impressions', value: analytics.totalImpressions, fill: 'var(--chart-2)' },
     { name: 'Clicks', value: clicks, fill: 'var(--chart-3)' },
-    { name: 'Dismissed', value: analytics.totalDismissals, fill: 'var(--destructive)' },
+    { name: 'Dismissed', value: analytics.totalDismissals, fill: 'var(--chart-4)' },
   ] : [];
 
   const handleTrigger = async (targetType: 'all' | 'cohort' | 'users') => {
@@ -238,9 +238,14 @@ export default function CampaignDetailPage() {
                       />
                       <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} allowDecimals={false} />
                       <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => formatDay(d)} />
+                      <Legend
+                        iconSize={8}
+                        wrapperStyle={{ fontSize: '12px' }}
+                        formatter={(value) => <span className="text-muted-foreground">{value}</span>}
+                      />
                       <Bar dataKey="impressions" fill="var(--chart-2)" radius={[4, 4, 0, 0]} name="Impressions" />
                       <Bar dataKey="clicks" fill="var(--chart-3)" radius={[4, 4, 0, 0]} name="Clicks" />
-                      <Bar dataKey="dismissals" fill="var(--destructive)" radius={[4, 4, 0, 0]} name="Dismissals" />
+                      <Bar dataKey="dismissals" fill="var(--chart-4)" radius={[4, 4, 0, 0]} name="Dismissals" />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
@@ -252,7 +257,7 @@ export default function CampaignDetailPage() {
         </div>
 
         {/* Funnel / Button Breakdown; fed by the same query as the stat tiles, whose error panel is above */}
-        {!analyticsQ.error && (
+        {!(analyticsQ.error && !analytics) && (
           <Card>
             <CardHeader>
               <CardTitle>Conversion Funnel</CardTitle>
@@ -261,6 +266,8 @@ export default function CampaignDetailPage() {
               <div className="h-64">
                 {analyticsQ.isLoading ? (
                   <Skeleton className="h-full rounded-lg" />
+                ) : !analytics ? (
+                  <EmptyState icon={BarChart3} title="No analytics data yet" />
                 ) : (
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={funnelData} layout="vertical" margin={{ left: 20 }}>

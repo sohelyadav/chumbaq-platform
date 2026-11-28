@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import axios from 'axios';
 import {
   ArrowLeft, MapPin, Clock, Search, Calendar, Copy, Check,
   ChevronDown, ChevronRight, Smartphone, Eye, Filter, Users,
@@ -10,19 +9,19 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUserMemberDetail } from '@/hooks/use-users';
 import { usePersonPushHistory, type PersonCampaign } from '@/hooks/use-push-notifications';
 import { PersonPrivacyActions } from '@/components/person-privacy-actions';
+import { isNotFound } from '@/lib/api';
 import { Page, PageHeader } from '@/components/page';
 import { StatGrid, StatCard } from '@/components/stat-card';
 import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { PageLoading } from '@/components/loading';
-import { formatDate, formatDateTime, formatDay, formatMoney, formatNumber, formatRelative } from '@/lib/format';
+import { formatDate, formatDateTime, formatTime, formatDay, formatMoney, formatNumber, formatRelative } from '@/lib/format';
 import { humanise } from '@/lib/labels';
 
 /* ─── Utility: Copy to clipboard with feedback ─── */
@@ -141,8 +140,8 @@ function EventRow({ event }: { event: any }) {
         onClick={() => setExpanded(!expanded)}
         className="group flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-muted/40"
       >
-        <span className="w-[140px] shrink-0 text-xs tabular-nums text-muted-foreground">
-          {formatDateTime(event.timestamp)}
+        <span className="w-12 shrink-0 text-xs tabular-nums text-muted-foreground">
+          {formatTime(event.timestamp)}
         </span>
         <span className="flex-1 font-mono text-sm font-medium">{event.eventName}</span>
         {allProps.length > 0 && (
@@ -297,8 +296,8 @@ export default function UserMemberDetailPage() {
 
   if (isLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (error && !person && !(axios.isAxiosError(error) && error.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !person && !isNotFound(error)) {
     return (
       <Page>
         <QueryError error={error} onRetry={() => refetch()} what="this person" />
@@ -428,21 +427,18 @@ export default function UserMemberDetailPage() {
       />
 
       <StatGrid>
-        {person.totalSessions > 0 && <StatCard label="Sessions" icon={Eye} value={formatNumber(person.totalSessions)} />}
-        {person.totalRevenue > 0 && (
-          <StatCard label="Lifetime value" value={formatMoney(Number(person.totalRevenue), currency)} />
-        )}
-        <StatCard label="Period" value="Last 30 days" />
+        <StatCard label="Sessions" icon={Eye} value={formatNumber(person.totalSessions)} />
+        <StatCard label="Events" value={formatNumber(eventTotal)} />
+        <StatCard
+          label="Lifetime value"
+          value={person.totalRevenue > 0 ? formatMoney(Number(person.totalRevenue), currency) : '—'}
+        />
       </StatGrid>
 
       <div className="grid gap-4 xl:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4 xl:sticky xl:top-4 self-start">
           <Card>
-            <CardHeader className="items-center text-center">
-              {/* Initials, never the SDK-set avatar URL (see users-list.tsx). */}
-              <div className="mx-auto mb-1 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-primary/20 to-primary/5 text-primary ring-2 ring-border">
-                <span className="text-xl font-semibold">{(person.displayName || '?').charAt(0).toUpperCase()}</span>
-              </div>
+            <CardHeader>
               <CardTitle>User Profile</CardTitle>
             </CardHeader>
             <CardContent>
@@ -461,29 +457,10 @@ export default function UserMemberDetailPage() {
                   <SidebarInfo icon={Smartphone} label="Devices" value={`${person.devices.length} linked devices`} />
                 )}
               </div>
-
-              <Separator className="my-3" />
-
-              <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-md border border-border/60 px-2 py-1.5 text-center">
-                  <p className="text-xs text-muted-foreground">Sessions</p>
-                  <p className="text-sm font-semibold tabular-nums">{formatNumber(person.totalSessions)}</p>
-                </div>
-                <div className="rounded-md border border-border/60 px-2 py-1.5 text-center">
-                  <p className="text-xs text-muted-foreground">Events</p>
-                  <p className="text-sm font-semibold tabular-nums">{formatNumber(eventTotal)}</p>
-                </div>
-                <div className="rounded-md border border-border/60 px-2 py-1.5 text-center">
-                  <p className="text-xs text-muted-foreground">Revenue</p>
-                  <p className="text-sm font-semibold tabular-nums">
-                    {person.totalRevenue > 0 ? formatMoney(Number(person.totalRevenue), currency) : '—'}
-                  </p>
-                </div>
-              </div>
             </CardContent>
           </Card>
 
-          <Card size="sm">
+          <Card>
             <CardHeader>
               <CardTitle>Profile Properties</CardTitle>
             </CardHeader>
@@ -511,7 +488,7 @@ export default function UserMemberDetailPage() {
           </Card>
 
           {person.devices && person.devices.length > 1 && (
-            <Card size="sm">
+            <Card>
               <CardHeader>
                 <CardTitle>Linked Devices</CardTitle>
               </CardHeader>

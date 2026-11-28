@@ -24,6 +24,12 @@ export function formatDate(value: string | Date | null | undefined): string {
   return `${date.getDate()} ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
+export function formatTime(value: string | Date | null | undefined): string {
+  const date = toDate(value);
+  if (!date) return NONE;
+  return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export function formatDateTime(value: string | Date | null | undefined): string {
   const date = toDate(value);
   if (!date) return NONE;
@@ -66,6 +72,8 @@ export function formatMoney(amount: number | null | undefined, currency: string)
   try {
     return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
   } catch {
-    return NONE; // an invalid currency code throws RangeError
+    // A code Intl does not know ("Rs", "$") throws RangeError: keep the amount, with the code as written.
+    const plain = amount.toFixed(2);
+    return currency ? `${currency} ${plain}` : plain;
   }
 }

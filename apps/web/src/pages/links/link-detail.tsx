@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import axios from 'axios';
 import {
   Copy, Check, ExternalLink, Pencil, Trash2, ArrowLeft, Download,
   FlaskConical, Plus, MousePointerClick, Users, Store, Smartphone, TrendingUp,
@@ -20,7 +19,7 @@ import { Separator } from '@/components/ui/separator';
 import { useLink, useDeleteLink, useLinkQrCode } from '@/hooks/use-links';
 import { useLinkAnalytics } from '@/hooks/use-analytics';
 import { useLinkVariants, useCreateLinkVariant, useDeleteLinkVariant } from '@/hooks/use-link-variants';
-import api from '@/lib/api';
+import api, { isNotFound } from '@/lib/api';
 import { ClicksChart, ranges as clickRanges } from '@/components/analytics/clicks-chart';
 import { DeviceBreakdown } from '@/components/analytics/device-breakdown';
 import { ReferrerTable } from '@/components/analytics/referrer-table';
@@ -112,8 +111,8 @@ export default function LinkDetailPage() {
 
   if (isLoading) return <PageLoading />;
 
-  // A missing, foreign or malformed id is answered 404; anything else is a failed load.
-  if (error && !link && !(axios.isAxiosError(error) && error.response?.status === 404)) {
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !link && !isNotFound(error)) {
     return (
       <Page>
         <QueryError error={error} onRetry={() => refetch()} what="this link" />
