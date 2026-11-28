@@ -1345,7 +1345,7 @@ test('PPL-186 Another person\'s device sharing the distinct id looks linked but 
   await signIn(page, p.owner);
   await openProfile(page, p, y1.id);
   await expect(page.getByText('Devices', { exact: true }).locator('..')).toContainText('2 linked devices');
-  const linked = cardTitle(page, 'Linked Devices').locator('..');
+  const linked = profileSection(page, 'Linked Devices');
   await expect(linked).toContainText('android');
   await expect(linked).toContainText('ios');
   const push = profileSection(page, 'Push Notifications');

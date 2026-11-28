@@ -106,8 +106,9 @@ export default function MixpanelCohortDetailPage() {
 
   if (cohortLoading) return <PageLoading />;
 
-  // A missing or foreign id is answered 404; anything else is a failed load.
-  if (cohortError && !cohort && !(axios.isAxiosError(cohortError) && cohortError.response?.status === 404)) {
+  // A missing or foreign id is answered 404 and a malformed one 400; anything else is a failed load.
+  const missing = axios.isAxiosError(cohortError) && [400, 404].includes(cohortError.response?.status ?? 0);
+  if (cohortError && !cohort && !missing) {
     return (
       <Page>
         <QueryError error={cohortError} onRetry={() => refetchCohort()} what="this cohort" />

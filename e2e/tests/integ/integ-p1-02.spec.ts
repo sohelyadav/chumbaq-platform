@@ -561,7 +561,8 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
   await page.reload();
   await checkPage();
 
-  await page.locator('main').getByRole('link', { name: 'Mixpanel Cohorts', exact: true }).click();
+  // The back link, after the breadcrumb that names the same page.
+  await page.locator('main').getByRole('link', { name: 'Mixpanel Cohorts', exact: true }).last().click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts$`));
   await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
 });
