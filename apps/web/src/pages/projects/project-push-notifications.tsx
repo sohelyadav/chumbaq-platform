@@ -17,9 +17,9 @@ import { PushSettingsPanel } from './push-settings-panel';
 import { PushTemplatesPanel } from './push-templates-panel';
 import { Page, PageHeader } from '@/components/page';
 import { TableCard } from '@/components/table-card';
+import { QueryError } from '@/components/query-error';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/empty-state';
-import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { formatDateTime, formatNumber } from '@/lib/format';
 
@@ -44,7 +44,7 @@ export default function ProjectPushNotificationsPage() {
   const [tab, setTab] = useState(
     requestedTab === 'settings' || requestedTab === 'templates' ? requestedTab : 'campaigns',
   );
-  const { data: configStatus, isLoading: configLoading, isError: configFailed } = usePushConfigStatus(projectId);
+  const { data: configStatus, isLoading: configLoading, isError: configFailed, error: configError, refetch: refetchConfig } = usePushConfigStatus(projectId);
   const { data: logsResponse, isLoading: logsLoading, error: logsError, refetch } = usePushLogs(projectId);
   const [filter, setFilter] = useState('all');
 
@@ -80,6 +80,9 @@ export default function ProjectPushNotificationsPage() {
         </TabsList>
 
         <TabsContent value="campaigns" className="space-y-6 pt-4">
+          {configFailed && !configStatus && (
+            <QueryError error={configError} onRetry={() => refetchConfig()} what="push status" />
+          )}
           {!configLoading && !configFailed && !isConfigured && (
             <Alert variant="warning">
               <AlertTriangle />
