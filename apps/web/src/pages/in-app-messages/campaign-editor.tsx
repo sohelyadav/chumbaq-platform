@@ -12,7 +12,7 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Page, PageHeader } from '@/components/page';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
 import { EmptyState } from '@/components/empty-state';
@@ -1144,7 +1144,7 @@ export default function CampaignEditorPage() {
         </aside>
       </div>
 
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+      <PageActionBar>
         <p className="text-sm text-muted-foreground">{saveStatus}</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => navigate(listPath)}>
@@ -1155,7 +1155,7 @@ export default function CampaignEditorPage() {
             {isSaving ? 'Saving...' : isEditing ? 'Update' : 'Save Campaign'}
           </Button>
         </div>
-      </div>
+      </PageActionBar>
 
       <Dialog
         open={pendingPreset !== null}

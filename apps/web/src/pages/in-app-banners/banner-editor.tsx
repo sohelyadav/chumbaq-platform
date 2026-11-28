@@ -10,7 +10,7 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
-import { Page, PageHeader } from '@/components/page';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
 import { EmptyState } from '@/components/empty-state';
@@ -1163,7 +1163,7 @@ export default function BannerEditorPage() {
         </div>
       )}
 
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+      <PageActionBar>
         <p className="text-sm text-muted-foreground">{saveStatus}</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={goBack}>Cancel</Button>
@@ -1171,7 +1171,7 @@ export default function BannerEditorPage() {
             {saving ? 'Saving...' : isEdit ? 'Save' : 'Create'}
           </Button>
         </div>
-      </div>
+      </PageActionBar>
     </Page>
   );
 }

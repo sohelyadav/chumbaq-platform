@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Page, PageHeader } from '@/components/page';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
 import { EmptyState } from '@/components/empty-state';
@@ -1228,7 +1228,7 @@ export default function JourneyEditorPage() {
       {/* Sticky rather than fixed, for the same reason as the push composer:
           a fixed bar sits outside the dashboard's scroll container and covers
           the last field. */}
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+      <PageActionBar>
         <p className="text-sm text-muted-foreground">{actionBarMessage}</p>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => navigate(backToList)}>
@@ -1239,7 +1239,7 @@ export default function JourneyEditorPage() {
             {isCreate ? 'Save draft' : 'Save changes'}
           </Button>
         </div>
-      </div>
+      </PageActionBar>
     </Page>
   );
 }

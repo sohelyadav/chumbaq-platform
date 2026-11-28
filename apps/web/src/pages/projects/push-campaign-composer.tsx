@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
-import { Page, PageHeader } from '@/components/page';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { formatDate, formatDateTime } from '@/lib/format';
 import {
   Card, CardContent, CardHeader, CardTitle, CardDescription,
@@ -3345,7 +3345,7 @@ export default function PushCampaignComposerPage() {
       {/* Sticky rather than fixed: a fixed bar sits outside the dashboard's
           scroll container, so no amount of page padding reliably reserves
           space for it and it covered the last field even at full scroll. */}
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+      <PageActionBar>
           <p
             className={`text-sm ${
               step !== 'review' && stepProblems[step]
@@ -3411,7 +3411,7 @@ export default function PushCampaignComposerPage() {
             </Button>
             )}
           </div>
-      </div>
+      </PageActionBar>
 
       {/* Applying a template or a preset overwrites every content field, so a
           draft the user has already typed is confirmed before it is thrown

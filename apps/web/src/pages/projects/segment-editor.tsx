@@ -17,7 +17,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Page, PageHeader } from '@/components/page';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
 import { EmptyState } from '@/components/empty-state';
@@ -845,7 +845,7 @@ export default function SegmentEditorPage() {
         </Card>
       </fieldset>
 
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 border-t bg-background py-3">
+      <PageActionBar>
         {/* The count is the one piece of feedback that tells a marketer
             whether the rules mean what they intended, so it stays visible
             while editing rather than hiding behind a preview button. */}
@@ -870,7 +870,7 @@ export default function SegmentEditorPage() {
             {isCreate ? 'Create audience' : 'Save'}
           </Button>
         </div>
-      </div>
+      </PageActionBar>
     </Page>
   );
 }

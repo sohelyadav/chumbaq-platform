@@ -11,6 +11,18 @@ export function Page({ width = 'wide', children }: { width?: keyof typeof WIDTHS
   return <div className={cn('mx-auto w-full min-w-0 space-y-6', WIDTHS[width])}>{children}</div>;
 }
 
+/** The bar that ends a long editor: status text on the left, Cancel then the primary action on the right. */
+export function PageActionBar({ className, ...props }: React.ComponentProps<'div'>) {
+  return (
+    <div
+      data-slot="page-action-bar"
+      // The negative bottom offsets the layout's scroll padding (p-4 lg:p-6), so nothing shows under the bar.
+      className={cn('sticky -bottom-4 z-10 flex items-center justify-between gap-4 border-t bg-background py-3 lg:-bottom-6', className)}
+      {...props}
+    />
+  );
+}
+
 interface PageHeaderProps {
   title: string;
   description?: ReactNode;
