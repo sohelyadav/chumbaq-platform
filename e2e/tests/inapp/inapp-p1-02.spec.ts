@@ -598,8 +598,6 @@ test('INAPP-099 stats with no events', async ({ page }) => {
 });
 
 test('INAPP-101 time range buttons', async ({ page }) => {
-  test.info().annotations.push({ type: 'issue', description: 'INAPP-101' });
-  test.fail();
   const p = await inAppProject('inapp-101');
   const message = await messageIn(p.owner, p.project.id, 'active', { name: 'Over time' });
   const device = await identifyDevice(p);

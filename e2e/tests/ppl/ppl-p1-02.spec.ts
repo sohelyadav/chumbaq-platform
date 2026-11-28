@@ -1346,8 +1346,8 @@ test('PPL-186 Another person\'s device sharing the distinct id looks linked but 
   await openProfile(page, p, y1.id);
   await expect(page.getByText('Devices', { exact: true }).locator('..')).toContainText('2 linked devices');
   const linked = profileSection(page, 'Linked Devices');
-  await expect(linked).toContainText('android');
-  await expect(linked).toContainText('ios');
+  await expect(linked).toContainText('Android');
+  await expect(linked).toContainText('iOS');
   const push = profileSection(page, 'Push Notifications');
   await expect(push.getByText("Merged across 2 of this person's devices.")).toBeVisible();
   await expect(push.getByText('Y own campaign')).toBeVisible();
