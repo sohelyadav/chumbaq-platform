@@ -29,6 +29,10 @@ const EXEMPT = {
   'components/in-app-template-gallery.tsx': { rules: PREVIEW_RULES, reason: PREVIEW },
   // Whole file, for these two rules only, because the story phone preview in the item dialog uses them.
   'pages/in-app-banners/banner-detail.tsx': { rules: ['palette', 'tiny-text'], reason: PREVIEW },
+  // Whole file, for these two rules only, because the phone preview pane of the banner editor uses them; its form is not exempt.
+  'pages/in-app-banners/banner-editor.tsx': { rules: ['palette', 'tiny-text'], reason: PREVIEW },
+  // Only creates a link: it loads nothing, so there is no query to fail.
+  'pages/links/link-create.tsx': { rules: ['no-error-state'], reason: 'writes only, no query' },
 };
 
 // Line rules: test(line) true means one hit.

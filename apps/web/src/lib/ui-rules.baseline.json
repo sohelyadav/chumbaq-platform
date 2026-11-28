@@ -8,20 +8,8 @@
   "components/login-form.tsx": {
     "raw-h1": 1
   },
-  "components/passkeys-card.tsx": {
-    "raw-date": 2
-  },
   "components/second-factor-step.tsx": {
     "raw-h1": 1
-  },
-  "components/two-factor-card.tsx": {
-    "palette": 1
-  },
-  "pages/in-app-banners/banner-editor.tsx": {
-    "palette": 1,
-    "tiny-text": 2,
-    "raw-h1": 1,
-    "no-error-state": 1
   },
   "pages/in-app-messages/campaign-editor.tsx": {
     "palette": 1,
@@ -33,31 +21,6 @@
     "no-error-state": 1
   },
   "pages/invite.tsx": {
-    "no-error-state": 1
-  },
-  "pages/links/link-bulk-import.tsx": {
-    "palette": 3,
-    "raw-h1": 1
-  },
-  "pages/links/link-create.tsx": {
-    "palette": 8,
-    "tiny-text": 14,
-    "raw-control": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/links/link-edit.tsx": {
-    "palette": 8,
-    "tiny-text": 14,
-    "hand-skeleton": 1,
-    "raw-control": 1,
-    "raw-h1": 3,
-    "no-error-state": 1
-  },
-  "pages/mixpanel/mixpanel-configure.tsx": {
-    "palette": 1,
-    "raw-date": 1,
-    "raw-h1": 1,
     "no-error-state": 1
   },
   "pages/projects/email-campaign-composer.tsx": {
@@ -72,12 +35,6 @@
   },
   "pages/projects/journey-editor.tsx": {
     "raw-h1": 1
-  },
-  "pages/projects/project-settings.tsx": {
-    "hand-skeleton": 2,
-    "raw-date": 2,
-    "raw-h1": 2,
-    "no-error-state": 1
   },
   "pages/projects/push-campaign-composer.tsx": {
     "raw-date": 8,
@@ -114,8 +71,5 @@
   },
   "pages/reset-password.tsx": {
     "raw-date": 1
-  },
-  "pages/settings/user-settings.tsx": {
-    "raw-h1": 1
   }
 }

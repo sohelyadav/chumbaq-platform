@@ -5,14 +5,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { User, Key } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { newPassword } from '@/lib/password';
 import { toast } from '@/components/ui/use-toast';
-import { useNavigate } from 'react-router-dom';
-import { ChevronLeft } from 'lucide-react';
+import { Page, PageHeader } from '@/components/page';
 import { PasskeysCard } from '@/components/passkeys-card';
 import { RecoveryCodesCard } from '@/components/recovery-codes-card';
 import { TwoFactorCard } from '@/components/two-factor-card';
@@ -34,7 +32,6 @@ type PasswordForm = z.infer<typeof passwordSchema>;
 export default function UserSettingsPage() {
   const { user } = useAuth();
   const updatePassword = useUpdatePassword();
-  const navigate = useNavigate();
 
   const form = useForm<PasswordForm>({
     resolver: zodResolver(passwordSchema),
@@ -56,38 +53,33 @@ export default function UserSettingsPage() {
   };
 
   return (
-    <div className="container max-w-4xl py-10 space-y-8">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-          <ChevronLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Account Settings</h1>
-          <p className="text-muted-foreground">Manage your personal profile and security preferences.</p>
-        </div>
-      </div>
+    <div className="px-4 py-8">
+      <Page width="narrow">
+        <PageHeader
+          title="Account Settings"
+          description="Manage your personal profile and security preferences."
+          back={{ to: '/projects', label: 'Projects' }}
+        />
 
-      <FactorResetBanner />
+        <FactorResetBanner />
 
-      <div className="grid gap-8 md:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <User className="h-5 w-5" />
-              Profile Details
-            </CardTitle>
+            <CardTitle>Profile Details</CardTitle>
             <CardDescription>Your personal information</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label>Name</Label>
-              <Input value={user?.name || ''} disabled />
-            </div>
-            <div className="space-y-2">
-              <Label>Email</Label>
-              <Input value={user?.email || ''} disabled />
-            </div>
-            <p className="text-sm text-muted-foreground mt-4">
+            <dl className="space-y-4 text-sm">
+              <div className="space-y-2">
+                <dt className="text-xs text-muted-foreground">Name</dt>
+                <dd>{user?.name || '—'}</dd>
+              </div>
+              <div className="space-y-2">
+                <dt className="text-xs text-muted-foreground">Email</dt>
+                <dd>{user?.email || '—'}</dd>
+              </div>
+            </dl>
+            <p className="text-xs text-muted-foreground">
               To change your email or name, please contact support.
             </p>
           </CardContent>
@@ -95,36 +87,33 @@ export default function UserSettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Key className="h-5 w-5" />
-              Change Password
-            </CardTitle>
+            <CardTitle>Change Password</CardTitle>
             <CardDescription>Update your login password here.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
-                <Label>Current Password</Label>
-                <Input type="password" {...form.register('currentPassword')} />
+                <Label htmlFor="current-password">Current Password</Label>
+                <Input id="current-password" type="password" {...form.register('currentPassword')} />
                 {form.formState.errors.currentPassword && (
-                  <p className="text-sm text-destructive">{form.formState.errors.currentPassword.message}</p>
+                  <p className="text-xs text-destructive">{form.formState.errors.currentPassword.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label>New Password</Label>
-                <Input type="password" {...form.register('newPassword')} />
+                <Label htmlFor="new-password">New Password</Label>
+                <Input id="new-password" type="password" {...form.register('newPassword')} />
                 {form.formState.errors.newPassword && (
-                  <p className="text-sm text-destructive">{form.formState.errors.newPassword.message}</p>
+                  <p className="text-xs text-destructive">{form.formState.errors.newPassword.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Confirm New Password</Label>
-                <Input type="password" {...form.register('confirmPassword')} />
+                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Input id="confirm-password" type="password" {...form.register('confirmPassword')} />
                 {form.formState.errors.confirmPassword && (
-                  <p className="text-sm text-destructive">{form.formState.errors.confirmPassword.message}</p>
+                  <p className="text-xs text-destructive">{form.formState.errors.confirmPassword.message}</p>
                 )}
               </div>
-              <Button type="submit" disabled={form.formState.isSubmitting} className="w-full mt-2">
+              <Button type="submit" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? 'Updating...' : 'Update Password'}
               </Button>
             </form>
@@ -140,7 +129,7 @@ export default function UserSettingsPage() {
         <DevicesCard />
 
         <ActivityCard />
-      </div>
+      </Page>
     </div>
   );
 }

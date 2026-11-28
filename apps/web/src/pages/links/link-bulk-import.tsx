@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Upload, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 import api from '@/lib/api';
+import { Page, PageHeader } from '@/components/page';
 
 interface BulkResult {
   total: number;
@@ -16,7 +17,6 @@ interface BulkResult {
 
 export default function LinkBulkImportPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const navigate = useNavigate();
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState<BulkResult | null>(null);
@@ -41,11 +41,8 @@ export default function LinkBulkImportPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Bulk Import Links</h1>
-        <Button variant="outline" onClick={() => navigate(`/projects/${projectId}/links`)}>Back to Links</Button>
-      </div>
+    <Page width="narrow">
+      <PageHeader title="Bulk Import Links" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
 
       <Card>
         <CardHeader>
@@ -81,7 +78,7 @@ export default function LinkBulkImportPage() {
             </div>
           </div>
 
-          <Button onClick={handleUpload} disabled={!file || !projectId || isUploading} className="w-full">
+          <Button onClick={handleUpload} disabled={!file || !projectId || isUploading}>
             {isUploading ? 'Uploading...' : 'Import Links'}
           </Button>
         </CardContent>
@@ -95,12 +92,12 @@ export default function LinkBulkImportPage() {
           <CardContent>
             <div className="flex gap-4 mb-4">
               <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-green-600" />
+                <CheckCircle2 className="h-5 w-5 text-success" />
                 <span className="font-medium">{result.created} created</span>
               </div>
               {result.errors.length > 0 && (
                 <div className="flex items-center gap-2">
-                  <AlertCircle className="h-5 w-5 text-red-600" />
+                  <AlertCircle className="h-5 w-5 text-destructive" />
                   <span className="font-medium">{result.errors.length} errors</span>
                 </div>
               )}
@@ -108,7 +105,7 @@ export default function LinkBulkImportPage() {
             {result.errors.length > 0 && (
               <div className="space-y-1 max-h-60 overflow-y-auto">
                 {result.errors.map((err, i) => (
-                  <div key={i} className="text-sm text-red-600">
+                  <div key={i} className="text-sm text-destructive">
                     Row {err.row}: {err.error}
                   </div>
                 ))}
@@ -117,6 +114,6 @@ export default function LinkBulkImportPage() {
           </CardContent>
         </Card>
       )}
-    </div>
+    </Page>
   );
 }

@@ -1,4 +1,5 @@
-import { useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Globe } from 'lucide-react';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -11,6 +12,12 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useLink, useUpdateLink } from '@/hooks/use-links';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Page, PageHeader } from '@/components/page';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { PageLoading } from '@/components/loading';
+import { isNotFound } from '@/lib/api';
 import { toast } from '@/components/ui/use-toast';
 
 const linkSchema = z.object({
@@ -31,10 +38,15 @@ const linkSchema = z.object({
 
 type LinkForm = z.infer<typeof linkSchema>;
 
+// The form keeps the `datetime-local` string the API has always been sent: local wall time, no zone.
+const pad = (n: number) => String(n).padStart(2, '0');
+const toLocalInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+
 export default function LinkEditPage() {
   const { projectId, linkId } = useParams<{ projectId: string; linkId: string }>();
   const navigate = useNavigate();
-  const { data: link, isLoading } = useLink(linkId);
+  const { data: link, isLoading, error, refetch } = useLink(linkId);
   const updateLink = useUpdateLink(linkId!);
 
   const {
@@ -125,40 +137,50 @@ export default function LinkEditPage() {
     }
   };
 
-  if (isLoading) {
+  if (isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !link && !isNotFound(error)) {
     return (
-      <div className="space-y-6 w-full max-w-7xl">
-        <h1 className="text-3xl font-bold">Edit Link</h1>
-        <Card>
-          <CardContent>
-            <div className="h-40 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
-      </div>
+      <Page width="narrow">
+        <QueryError error={error} onRetry={() => refetch()} what="this link" />
+      </Page>
     );
   }
 
   if (!link) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Link not found</h1>
-        <Button variant="outline" onClick={() => navigate(`/projects/${projectId}/links`)}>
-          Back to links
-        </Button>
-      </div>
+      <Page width="narrow">
+        <EmptyState
+          icon={Globe}
+          title="Link not found"
+          action={
+            <Button variant="outline" asChild>
+              <Link to={`/projects/${projectId}/links`}>
+                <ArrowLeft /> Back to links
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   return (
-    <div className="space-y-6 w-full max-w-7xl">
-      <h1 className="text-3xl font-bold">Edit Link</h1>
-      <p className="text-muted-foreground">
-        Short code: <code className="font-mono">{link.shortCode}</code>
-      </p>
+    <Page width="narrow">
+      <PageHeader
+        title="Edit Link"
+        description={
+          <>
+            Short code: <code className="font-mono">{link.shortCode}</code>
+          </>
+        }
+        back={{ to: `/projects/${projectId}/links`, label: 'Links' }}
+      />
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic">
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="basic">Basic</TabsTrigger>
             <TabsTrigger value="deeplink">Deep Linking</TabsTrigger>
             <TabsTrigger value="social">Social Preview</TabsTrigger>
@@ -174,7 +196,7 @@ export default function LinkEditPage() {
                 <div className="space-y-2">
                   <Label>Destination URL</Label>
                   <Input placeholder="https://example.com/page" {...register('longUrl')} />
-                  {errors.longUrl && <p className="text-sm text-destructive">{errors.longUrl.message}</p>}
+                  {errors.longUrl && <p className="text-xs text-destructive">{errors.longUrl.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Title</Label>
@@ -189,7 +211,7 @@ export default function LinkEditPage() {
           </TabsContent>
 
           <TabsContent value="deeplink">
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Deep Linking</CardTitle>
@@ -220,7 +242,7 @@ export default function LinkEditPage() {
                 </CardContent>
               </Card>
 
-              <Card className="h-fit">
+              <Card>
                 <CardHeader>
                   <CardTitle>Deep Link Flow</CardTitle>
                 </CardHeader>
@@ -247,22 +269,22 @@ export default function LinkEditPage() {
                       </defs>
 
                       <rect x="310" y="20" width="280" height="44" rx="8" className="fill-background stroke-muted-foreground" />
-                      <text x="450" y="48" textAnchor="middle" className="fill-foreground text-[14px] font-semibold">
+                      <text x="450" y="48" textAnchor="middle" className="fill-foreground text-sm font-semibold">
                         Your Dynamic Link
                       </text>
 
-                      <rect x="70" y="110" width="220" height="34" rx="6" className="fill-emerald-500/20 stroke-emerald-500" />
-                      <text x="180" y="132" textAnchor="middle" className="fill-emerald-700 text-[13px] font-semibold">
+                      <rect x="70" y="110" width="220" height="34" rx="6" className="fill-success/20 stroke-success" />
+                      <text x="180" y="132" textAnchor="middle" className="fill-success text-sm font-semibold">
                         Android
                       </text>
 
-                      <rect x="340" y="110" width="220" height="34" rx="6" className="fill-sky-500/20 stroke-sky-500" />
-                      <text x="450" y="132" textAnchor="middle" className="fill-sky-700 text-[13px] font-semibold">
+                      <rect x="340" y="110" width="220" height="34" rx="6" className="fill-info/20 stroke-info" />
+                      <text x="450" y="132" textAnchor="middle" className="fill-info text-sm font-semibold">
                         iOS
                       </text>
 
-                      <rect x="610" y="110" width="220" height="34" rx="6" className="fill-fuchsia-500/20 stroke-fuchsia-500" />
-                      <text x="720" y="132" textAnchor="middle" className="fill-fuchsia-700 text-[13px] font-semibold">
+                      <rect x="610" y="110" width="220" height="34" rx="6" className="fill-primary/20 stroke-primary" />
+                      <text x="720" y="132" textAnchor="middle" className="fill-primary text-sm font-semibold">
                         Desktop
                       </text>
 
@@ -270,33 +292,33 @@ export default function LinkEditPage() {
                       <line x1="450" y1="64" x2="450" y2="110" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <line x1="450" y1="64" x2="720" y2="110" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
 
-                      <text x="120" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Click</text>
+                      <text x="120" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Click</text>
                       <line x1="180" y1="144" x2="180" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
 
-                      <rect x="80" y="230" width="200" height="30" rx="15" className="fill-emerald-500/10 stroke-emerald-500" />
-                      <text x="180" y="250" textAnchor="middle" className="fill-emerald-700 text-[12px] font-semibold">
+                      <rect x="80" y="230" width="200" height="30" rx="15" className="fill-success/10 stroke-success" />
+                      <text x="180" y="250" textAnchor="middle" className="fill-success text-xs font-semibold">
                         App Installed?
                       </text>
 
-                      <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-[11px]">Yes</text>
+                      <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">Yes</text>
                       <line x1="140" y1="260" x2="140" y2="320" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="80" y="330" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="140" y="355" textAnchor="middle" className="fill-foreground text-[11px]">App with deep link</text>
+                      <text x="140" y="355" textAnchor="middle" className="fill-foreground text-xs">App with deep link</text>
 
-                      <text x="250" y="300" textAnchor="middle" className="fill-muted-foreground text-[11px]">No</text>
+                      <text x="250" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">No</text>
                       <line x1="220" y1="260" x2="220" y2="320" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="200" y="330" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="260" y="355" textAnchor="middle" className="fill-foreground text-[11px]">Play Store</text>
+                      <text x="260" y="355" textAnchor="middle" className="fill-foreground text-xs">Play Store</text>
 
-                      <text x="450" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Type into browser</text>
+                      <text x="450" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Type into browser</text>
                       <line x1="450" y1="144" x2="450" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="390" y="230" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="450" y="255" textAnchor="middle" className="fill-foreground text-[11px]">Web link</text>
+                      <text x="450" y="255" textAnchor="middle" className="fill-foreground text-xs">Web link</text>
 
-                      <text x="720" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Type into browser</text>
+                      <text x="720" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Type into browser</text>
                       <line x1="720" y1="144" x2="720" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="660" y="230" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="720" y="255" textAnchor="middle" className="fill-foreground text-[11px]">Web link</text>
+                      <text x="720" y="255" textAnchor="middle" className="fill-foreground text-xs">Web link</text>
                     </svg>
                   </div>
                 </CardContent>
@@ -305,7 +327,7 @@ export default function LinkEditPage() {
           </TabsContent>
 
           <TabsContent value="social">
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Social Preview</CardTitle>
@@ -367,7 +389,7 @@ export default function LinkEditPage() {
                 <div className="flex items-center justify-between">
                   <div>
                     <Label>Active</Label>
-                    <p className="text-sm text-muted-foreground">Enable or disable this link</p>
+                    <p className="text-xs text-muted-foreground">Enable or disable this link</p>
                   </div>
                   <Controller
                     name="isActive"
@@ -378,15 +400,26 @@ export default function LinkEditPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Expiration Date</Label>
-                  <Input type="datetime-local" {...register('expiresAt')} />
+                  <Label htmlFor="expiresAt">Expiration Date</Label>
+                  <Controller
+                    name="expiresAt"
+                    control={control}
+                    render={({ field }) => (
+                      <DateTimePicker
+                        id="expiresAt"
+                        value={field.value ? new Date(field.value) : undefined}
+                        onChange={(date) => field.onChange(date ? toLocalInput(date) : '')}
+                        placeholder="No expiry"
+                      />
+                    )}
+                  />
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
 
-        <div className="flex gap-3 mt-6">
+        <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
             {isSubmitting ? 'Saving...' : 'Save Changes'}
           </Button>
@@ -395,6 +428,6 @@ export default function LinkEditPage() {
           </Button>
         </div>
       </form>
-    </div>
+    </Page>
   );
 }

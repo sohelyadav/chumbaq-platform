@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { MonitorSmartphone } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { QueryError } from '@/components/query-error';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { toast } from '@/components/ui/use-toast';
 import { getImpersonation } from '@/lib/auth';
@@ -18,7 +19,7 @@ import {
 /** Where this account is signed in, with a way to end any session but this one. */
 export function DevicesCard() {
   const queryClient = useQueryClient();
-  const { data: sessions, isError } = useQuery({
+  const { data: sessions, error, refetch } = useQuery({
     queryKey: SESSIONS_QUERY_KEY,
     queryFn: listSessions,
     enabled: !getImpersonation(),
@@ -56,21 +57,18 @@ export function DevicesCard() {
   const others = sessions?.filter((session) => !session.current) ?? [];
 
   return (
-    <Card className="md:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <MonitorSmartphone className="h-5 w-5" />
-          Where you're signed in
-        </CardTitle>
+        <CardTitle>Where you're signed in</CardTitle>
         <CardDescription>
           If you see a device you don't recognise, sign it out and change your password.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {isError ? (
-          <p className="text-sm text-muted-foreground">Could not load your devices.</p>
+        {error && !sessions ? (
+          <QueryError error={error} onRetry={() => refetch()} what="your devices" />
         ) : !sessions ? (
-          <p className="text-sm text-muted-foreground">Loading...</p>
+          <Skeleton className="h-24" aria-busy="true" />
         ) : (
           <ul className="divide-y rounded-md border">
             {sessions.map((session) => (

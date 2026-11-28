@@ -3,13 +3,14 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, LogOut, Trash2, Wallet } from 'lucide-react';
-import { format } from 'date-fns';
+import { Copy, FolderOpen, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { SelectContent, SelectItem, SelectRoot as Select, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProject, useUpdateProject, useDeleteProject, useVerifyDomain } from '@/hooks/use-projects';
@@ -26,6 +27,13 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { can } from '@/lib/project-role';
 import { toast } from '@/components/ui/use-toast';
+import { Page, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
+import { copyText } from '@/lib/clipboard';
+import { formatDate } from '@/lib/format';
 
 const projectSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -45,7 +53,7 @@ type ProjectForm = z.infer<typeof projectSchema>;
 export default function ProjectSettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { data: project, isLoading } = useProject(projectId);
+  const { data: project, isLoading, error, refetch } = useProject(projectId);
   const updateProject = useUpdateProject(projectId!);
   const deleteProject = useDeleteProject(projectId!);
   const [showDelete, setShowDelete] = useState(false);
@@ -178,43 +186,41 @@ export default function ProjectSettingsPage() {
     setShowDelete(false);
   };
 
-  if (isLoading) {
+  if (isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !project && !isNotFound(error)) {
     return (
-      <div className="space-y-6 max-w-3xl">
-        <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-        <Card>
-          <CardContent>
-            <div className="h-60 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
-      </div>
+      <Page width="narrow">
+        <QueryError error={error} onRetry={() => refetch()} what="this project" />
+      </Page>
     );
   }
 
   if (!project) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Project not found</h1>
-        <Button variant="outline" onClick={() => navigate('/')}>
-          Back to projects
-        </Button>
-      </div>
+      <Page width="narrow">
+        <EmptyState
+          icon={FolderOpen}
+          title="Project not found"
+          action={
+            <Button variant="outline" onClick={() => navigate('/')}>
+              Back to projects
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-3xl font-bold">{project.name}</h1>
-      </div>
+    <Page width="narrow">
+      <PageHeader title="Project settings" />
 
       {!administers && (
-        <p role="status" className="rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Only owners can change these settings.
-        </p>
+        <Alert role="status">
+          <AlertDescription>Only owners can change these settings.</AlertDescription>
+        </Alert>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -230,13 +236,13 @@ export default function ProjectSettingsPage() {
               <div className="space-y-2">
                 <Label>Project Name</Label>
                 <Input {...register('name')} />
-                {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="project-domain">Domain (optional)</Label>
                 <Input id="project-domain" placeholder="example.com" {...register('domain')} />
                 <p className="text-xs text-muted-foreground">Only needed for app links.</p>
-                {errors.domain && <p className="text-sm text-destructive">{errors.domain.message}</p>}
+                {errors.domain && <p className="text-xs text-destructive">{errors.domain.message}</p>}
               </div>
             </div>
             <DomainProof projectId={projectId as string} />
@@ -244,7 +250,7 @@ export default function ProjectSettingsPage() {
               <Label>Web Fallback URL</Label>
               <Input placeholder="https://example.com" {...register('webFallbackUrl')} />
               {errors.webFallbackUrl && (
-                <p className="text-sm text-destructive">{errors.webFallbackUrl.message}</p>
+                <p className="text-xs text-destructive">{errors.webFallbackUrl.message}</p>
               )}
             </div>
           </CardContent>
@@ -330,12 +336,10 @@ export default function ProjectSettingsPage() {
       {offerIsMine && billingOffer && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" /> Take over billing
-            </CardTitle>
+            <CardTitle>Take over billing</CardTitle>
             <CardDescription>
               You have been offered billing ownership of this project, until{' '}
-              {format(new Date(billingOffer.expiresAt), 'MMM d, yyyy')}. It then counts towards your
+              {formatDate(billingOffer.expiresAt)}. It then counts towards your
               project limit and its members use your seats.
             </CardDescription>
           </CardHeader>
@@ -353,9 +357,7 @@ export default function ProjectSettingsPage() {
       {administers && project.isBillingOwner && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" /> Billing owner
-            </CardTitle>
+            <CardTitle>Billing owner</CardTitle>
             <CardDescription>
               This project is billed to you. You can hand billing to another owner; it moves once they accept.
             </CardDescription>
@@ -365,7 +367,7 @@ export default function ProjectSettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">
                   Offered to {offeredTo?.name || offeredTo?.email || 'another owner'}, until{' '}
-                  {format(new Date(billingOffer.expiresAt), 'MMM d, yyyy')}.
+                  {formatDate(billingOffer.expiresAt)}.
                 </p>
                 <Button variant="outline" onClick={() => void handleCancelOffer()} disabled={cancelBillingOffer.isPending}>
                   Cancel offer
@@ -400,9 +402,7 @@ export default function ProjectSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LogOut className="h-5 w-5" /> Leave project
-          </CardTitle>
+          <CardTitle>Leave project</CardTitle>
           <CardDescription>
             {project.isBillingOwner
               ? 'This project is billed to you, so you cannot leave it. Move billing to another owner first.'
@@ -428,7 +428,7 @@ export default function ProjectSettingsPage() {
           </CardHeader>
           <CardContent>
             <Button variant="destructive" type="button" onClick={() => setShowDelete(true)}>
-              <Trash2 className="mr-2 h-4 w-4" /> Delete Project
+              <Trash2 /> Delete Project
             </Button>
           </CardContent>
         </Card>
@@ -472,7 +472,7 @@ export default function ProjectSettingsPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 
@@ -493,12 +493,13 @@ function DomainProof({ projectId }: { projectId: string }) {
   }
   const canVerify = can(project, 'project.admin');
   return (
-    <div className="space-y-2 rounded-md border border-border/60 p-3 text-sm">
+    <div className="space-y-4 rounded-md border p-4 text-sm">
       <p>
         To open app links on <span className="font-medium">{project.domain}</span>, prove you control it: add a TXT
-        record named <code className="break-all">_chumbaq-verify.{project.domain}</code> with the value{' '}
-        <code className="break-all">chumbaq-verify={project.domainVerificationToken}</code>, then verify.
+        record with this name and value, then verify.
       </p>
+      <CopyField label="Record name" value={`_chumbaq-verify.${project.domain}`} />
+      <CopyField label="Record value" value={`chumbaq-verify=${project.domainVerificationToken}`} />
       {canVerify && (
         <Button
           type="button"
@@ -522,6 +523,29 @@ function DomainProof({ projectId }: { projectId: string }) {
           {verify.isPending ? 'Checking...' : 'Verify domain'}
         </Button>
       )}
+    </div>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const copy = async () => {
+    const ok = await copyText(value);
+    toast(ok ? { title: 'Copied' } : { title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' });
+  };
+  return (
+    <div className="space-y-2">
+      <Label>{label}</Label>
+      <div className="flex items-start gap-2">
+        <code className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all">{value}</code>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
+              <Copy />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Copy</TooltipContent>
+        </Tooltip>
+      </div>
     </div>
   );
 }

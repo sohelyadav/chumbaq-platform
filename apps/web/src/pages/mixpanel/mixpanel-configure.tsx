@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
-import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Page, PageHeader } from '@/components/page';
+import { QueryError } from '@/components/query-error';
+import { formatDateTime } from '@/lib/format';
 import { useMixpanelStatus, useConfigureMixpanel } from '@/hooks/use-mixpanel-cohorts';
 import { toast } from '@/components/ui/use-toast';
 import { useCurrentProject } from '@/contexts/project-context';
@@ -21,7 +25,7 @@ interface ConfigureForm {
 export default function MixpanelConfigurePage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { data: status, isLoading: statusLoading } = useMixpanelStatus(projectId);
+  const { data: status, isLoading: statusLoading, error: statusError, refetch: refetchStatus } = useMixpanelStatus(projectId);
   const configureMixpanel = useConfigureMixpanel(projectId!);
   const [showPassword, setShowPassword] = useState(false);
   const { project } = useCurrentProject();
@@ -44,13 +48,17 @@ export default function MixpanelConfigurePage() {
   };
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate(`/projects/${projectId}/mixpanel/cohorts`)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-3xl font-bold">Mixpanel Integration</h1>
-      </div>
+    <Page width="narrow">
+      <PageHeader
+        title="Mixpanel Integration"
+        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel Cohorts' }}
+      />
+
+      {statusLoading && <Skeleton className="h-32 rounded-xl" aria-busy="true" />}
+
+      {statusError && !status && (
+        <QueryError error={statusError} onRetry={() => refetchStatus()} what="the Mixpanel status" />
+      )}
 
       {!statusLoading && status && (
         <Card>
@@ -60,11 +68,11 @@ export default function MixpanelConfigurePage() {
           <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">Status:</span>
-              <Badge variant={status.configured ? 'default' : 'secondary'}>
+              <Badge variant={status.configured ? 'success' : 'secondary'}>
                 {status.configured ? 'Configured' : 'Not Configured'}
               </Badge>
               {status.isActive && (
-                <Badge variant="default" className="bg-green-500">Active</Badge>
+                <Badge variant="secondary">Active</Badge>
               )}
             </div>
             {status.configured && (
@@ -78,7 +86,7 @@ export default function MixpanelConfigurePage() {
             )}
             {status.lastTestAt && (
               <p className="text-sm text-muted-foreground">
-                Last tested: {new Date(status.lastTestAt).toLocaleString()}
+                Last tested: {formatDateTime(status.lastTestAt)}
               </p>
             )}
           </CardContent>
@@ -86,9 +94,9 @@ export default function MixpanelConfigurePage() {
       )}
 
       {!manages && (
-        <p role="status" className="rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Only owners and admins can connect Mixpanel.
-        </p>
+        <Alert role="status">
+          <AlertDescription>Only owners and admins can connect Mixpanel.</AlertDescription>
+        </Alert>
       )}
 
       {manages && (
@@ -108,7 +116,7 @@ export default function MixpanelConfigurePage() {
                 {...register('serviceAccountUsername', { required: 'Username is required' })}
               />
               {errors.serviceAccountUsername && (
-                <p className="text-sm text-destructive">{errors.serviceAccountUsername.message}</p>
+                <p className="text-xs text-destructive">{errors.serviceAccountUsername.message}</p>
               )}
             </div>
             <div className="space-y-2">
@@ -128,7 +136,7 @@ export default function MixpanelConfigurePage() {
                 </button>
               </div>
               {errors.serviceAccountPassword && (
-                <p className="text-sm text-destructive">{errors.serviceAccountPassword.message}</p>
+                <p className="text-xs text-destructive">{errors.serviceAccountPassword.message}</p>
               )}
             </div>
             <div className="space-y-2">
@@ -138,13 +146,13 @@ export default function MixpanelConfigurePage() {
                 {...register('mixpanelProjectId', { required: 'Project ID is required' })}
               />
               {errors.mixpanelProjectId && (
-                <p className="text-sm text-destructive">{errors.mixpanelProjectId.message}</p>
+                <p className="text-xs text-destructive">{errors.mixpanelProjectId.message}</p>
               )}
             </div>
           </CardContent>
         </Card>
 
-        <div className="flex gap-3">
+        <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting || configureMixpanel.isPending}>
             {isSubmitting || configureMixpanel.isPending ? 'Saving...' : 'Save Configuration'}
           </Button>
@@ -158,6 +166,6 @@ export default function MixpanelConfigurePage() {
         </div>
       </form>
       )}
-    </div>
+    </Page>
   );
 }
