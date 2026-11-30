@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert } from 'lucide-react';
 import type { AccountFactorResetState } from '@chumbaq/shared';
+import { cn } from '@/lib/utils';
 import { NOTICE_BAR } from '@/components/notice-bar';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
@@ -21,7 +22,7 @@ const QUERY_KEY = ['factor-reset'];
  * Support has been asked to remove this account's second factors. If the person reading
  * this did not ask, this is where they stop it, so it sits above everything else.
  */
-export function FactorResetBanner() {
+export function FactorResetBanner({ className }: { className?: string }) {
   const queryClient = useQueryClient();
   const { data } = useQuery({
     queryKey: QUERY_KEY,
@@ -52,7 +53,7 @@ export function FactorResetBanner() {
   if (!pending) return null;
 
   return (
-    <div role="alert" className={`${NOTICE_BAR} bg-destructive/10`}>
+    <div role="alert" className={cn(NOTICE_BAR, 'bg-destructive/10', className)}>
       <ShieldAlert className="size-4 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1">
         <span className="font-medium">

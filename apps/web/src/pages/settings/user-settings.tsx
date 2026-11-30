@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useAuth, useUpdatePassword } from '@/hooks/use-auth';
 import { removeTokens } from '@/lib/auth';
 import { Button } from '@/components/ui/button';
@@ -61,7 +60,7 @@ export default function UserSettingsPage() {
           back={{ to: '/projects', label: 'Projects' }}
         />
 
-        <FactorResetBanner />
+        <FactorResetBanner className="rounded-md border" />
 
         <Card>
           <CardHeader>
