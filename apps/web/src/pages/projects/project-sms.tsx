@@ -264,7 +264,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
 
 export default function ProjectSmsPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { data: status, isLoading, isError } = useSmsSettings(projectId);
+  const { data: status, isLoading, isError, error, refetch } = useSmsSettings(projectId);
   const ready = !!status?.readyToSend;
   const [tab, setTab] = useState(ready || isLoading ? 'campaigns' : 'settings');
 
@@ -290,6 +290,9 @@ export default function ProjectSmsPage() {
         </TabsList>
 
         <TabsContent value="campaigns" className="space-y-6 pt-4">
+          {isError && !status && (
+            <QueryError error={error} onRetry={() => refetch()} what="SMS settings" />
+          )}
           {!isLoading && !isError && !ready && (
             <Alert variant="warning">
               <AlertTriangle />

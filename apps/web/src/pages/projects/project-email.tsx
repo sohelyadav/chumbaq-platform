@@ -275,7 +275,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
 
 export default function ProjectEmailPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { data: status, isLoading, isError } = useEmailSettings(projectId);
+  const { data: status, isLoading, isError, error, refetch } = useEmailSettings(projectId);
   const ready = !!status?.readyToSend;
   const [tab, setTab] = useState(ready || isLoading ? 'campaigns' : 'settings');
 
@@ -301,6 +301,9 @@ export default function ProjectEmailPage() {
         </TabsList>
 
         <TabsContent value="campaigns" className="space-y-6 pt-4">
+          {isError && !status && (
+            <QueryError error={error} onRetry={() => refetch()} what="email settings" />
+          )}
           {!isLoading && !isError && !ready && (
             <Alert variant="warning">
               <AlertTriangle />

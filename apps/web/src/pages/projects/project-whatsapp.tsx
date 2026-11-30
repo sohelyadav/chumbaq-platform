@@ -266,7 +266,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
 
 export default function ProjectWhatsAppPage() {
   const { projectId } = useParams<{ projectId: string }>();
-  const { data: status, isLoading, isError } = useWhatsAppSettings(projectId);
+  const { data: status, isLoading, isError, error, refetch } = useWhatsAppSettings(projectId);
   const ready = !!status?.readyToSend;
   const [tab, setTab] = useState(ready || isLoading ? 'campaigns' : 'settings');
 
@@ -292,6 +292,9 @@ export default function ProjectWhatsAppPage() {
         </TabsList>
 
         <TabsContent value="campaigns" className="space-y-6 pt-4">
+          {isError && !status && (
+            <QueryError error={error} onRetry={() => refetch()} what="WhatsApp settings" />
+          )}
           {!isLoading && !isError && !ready && (
             <Alert variant="warning">
               <AlertTriangle />

@@ -1,8 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus, RefreshCw, Send, Trash2, Users } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Send, Trash2, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
@@ -50,11 +55,14 @@ function TemplateEditor({
   onChange,
   templates,
   canList,
+  request,
 }: {
   value: WhatsAppContent;
   onChange: (next: WhatsAppContent) => void;
   templates: WhatsAppTemplate[];
   canList: boolean;
+  /** The template list's own request, so a pending or failed list never reads as "no templates". */
+  request: { isLoading: boolean; error: unknown; loaded: boolean; refetch: () => void };
 }) {
   const approved = templates.filter((t) => t.status === 'APPROVED');
   const selected = templates.find((t) => templateKey(t) === templateKey(value.template));
@@ -67,6 +75,11 @@ function TemplateEditor({
       {canList ? (
         <div className="space-y-2">
           <Label>Template</Label>
+          {request.isLoading ? (
+            <Skeleton className="h-9 w-full" />
+          ) : request.error && !request.loaded ? (
+            <QueryError error={request.error} onRetry={request.refetch} what="templates" />
+          ) : (
           <Select
             value={value.template.id ? templateKey(value.template) : ''}
             onValueChange={(key) => {
@@ -83,7 +96,8 @@ function TemplateEditor({
               ))}
             </SelectContent>
           </Select>
-          {approved.length === 0 && (
+          )}
+          {request.loaded && approved.length === 0 && (
             <p className="text-xs text-muted-foreground">
               No approved templates yet. Create one in your provider's console and
               wait for Meta to approve it, then refresh.
@@ -189,12 +203,23 @@ export default function WhatsAppCampaignComposerPage() {
   const queryClient = useQueryClient();
   const backToList = `/projects/${projectId}/whatsapp`;
 
-  const { data: status } = useWhatsAppSettings(projectId);
+  const { data: status, error: statusError, refetch: refetchStatus } = useWhatsAppSettings(projectId);
   const ready = !!status?.readyToSend;
-  const { data: templateList, isFetching: templatesLoading } = useWhatsAppTemplates(projectId, ready);
+  const {
+    data: templateList, isFetching: templatesFetching, isLoading: templatesLoading,
+    error: templatesError, refetch: refetchTemplates,
+  } = useWhatsAppTemplates(projectId, ready);
+  const templateRequest = {
+    isLoading: templatesLoading,
+    error: templatesError,
+    loaded: !!templateList,
+    refetch: () => { void refetchTemplates(); },
+  };
   const canList = templateList?.canList ?? true;
   const templates = templateList?.templates ?? [];
-  const { data: segments = [], isLoading: segmentsLoading } = useSegments(projectId);
+  const {
+    data: segments = [], isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+  } = useSegments(projectId);
   const preview = useWhatsAppAudiencePreview(projectId!);
   const send = useSendWhatsAppCampaign(projectId!);
   const testSend = useTestSendWhatsApp(projectId!);
@@ -304,20 +329,17 @@ export default function WhatsAppCampaignComposerPage() {
   const previewText = selectedTemplate ? fillPreview(selectedTemplate.bodyText, content.bodyParams, selectedTemplate.paramNames) : null;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link to={backToList}><ArrowLeft className="mr-1 h-4 w-4" /> WhatsApp</Link>
-        </Button>
-        <h1 className="mt-2 text-3xl font-bold">New WhatsApp campaign</h1>
-      </div>
+    <Page>
+      <PageHeader title="New WhatsApp campaign" back={{ to: backToList, label: 'WhatsApp' }} />
 
-      {status && !ready && (
-        <Card className="border-destructive/40">
-          <CardContent className="text-sm">
+      {statusError && !status ? (
+        <QueryError error={statusError} onRetry={() => refetchStatus()} what="WhatsApp settings" />
+      ) : status && !ready && (
+        <Alert variant="warning">
+          <AlertDescription>
             WhatsApp is not set up yet. <Link className="underline" to={backToList}>Connect a provider</Link> first.
-          </CardContent>
-        </Card>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -334,14 +356,19 @@ export default function WhatsAppCampaignComposerPage() {
                   </CardDescription>
                 </div>
                 {canList && ready && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title="Refresh templates"
-                    onClick={() => queryClient.invalidateQueries({ queryKey: ['whatsapp-templates', projectId] })}
-                  >
-                    <RefreshCw className={`h-4 w-4 ${templatesLoading ? 'animate-spin' : ''}`} />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label="Refresh templates"
+                        onClick={() => queryClient.invalidateQueries({ queryKey: ['whatsapp-templates', projectId] })}
+                      >
+                        <RefreshCw className={`size-4 ${templatesFetching ? 'animate-spin' : ''}`} />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Refresh templates</TooltipContent>
+                  </Tooltip>
                 )}
               </div>
             </CardHeader>
@@ -350,7 +377,7 @@ export default function WhatsAppCampaignComposerPage() {
                 <Label htmlFor="wa-name">Campaign name (optional)</Label>
                 <Input id="wa-name" maxLength={255} placeholder="Defaults to the template name" value={name} onChange={(e) => setName(e.target.value)} />
               </div>
-              <TemplateEditor value={content} onChange={setContent} templates={templates} canList={canList} />
+              <TemplateEditor value={content} onChange={setContent} templates={templates} canList={canList} request={templateRequest} />
               {problem && content.template.id && <p className="text-sm text-destructive">{problem}</p>}
             </CardContent>
           </Card>
@@ -371,7 +398,9 @@ export default function WhatsAppCampaignComposerPage() {
                   <SelectItem value="segment">A segment</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (
+              {audience === 'segment' && (segmentsError ? (
+                <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="segments" />
+              ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
                   <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
                   <SelectContent>
@@ -380,21 +409,7 @@ export default function WhatsAppCampaignComposerPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-              <p className="flex items-center gap-2 text-sm">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                {preview.isPending ? (
-                  <span className="text-muted-foreground">Counting…</span>
-                ) : reach === undefined ? (
-                  <span className="text-muted-foreground">Choose an audience to see its reach.</span>
-                ) : reach === 0 ? (
-                  <span className="text-destructive">
-                    Nobody here can be messaged{preview.data?.requireOptIn ? ' (no one has opted in to WhatsApp yet)' : ''}.
-                  </span>
-                ) : (
-                  <span><strong>{reach}</strong> recipient(s)</span>
-                )}
-              </p>
+              ))}
             </CardContent>
           </Card>
 
@@ -448,9 +463,19 @@ export default function WhatsAppCampaignComposerPage() {
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                         {arms.length > 2 && (
-                          <Button size="sm" variant="ghost" onClick={() => setArms(reweigh(arms.filter((_, i) => i !== index)))}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Remove arm ${arm.key}`}
+                                onClick={() => setArms(reweigh(arms.filter((_, i) => i !== index)))}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Remove arm {arm.key}</TooltipContent>
+                          </Tooltip>
                         )}
                       </div>
                     </div>
@@ -459,6 +484,7 @@ export default function WhatsAppCampaignComposerPage() {
                       onChange={(next) => setArms(arms.map((a, i) => (i === index ? { ...a, content: next } : a)))}
                       templates={templates}
                       canList={canList}
+                      request={templateRequest}
                     />
                   </div>
                 ))}
@@ -523,14 +549,39 @@ export default function WhatsAppCampaignComposerPage() {
                   {testSend.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Test'}
                 </Button>
               </div>
-              <Button className="w-full" onClick={submit} disabled={!canSend || send.isPending}>
-                {send.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                {experiment ? 'Start experiment' : later || localTime ? 'Schedule campaign' : 'Send campaign'}
-              </Button>
             </CardContent>
           </Card>
         </div>
       </div>
-    </div>
+
+      <PageActionBar>
+        <p className="flex items-center gap-2 text-sm">
+          <Users className="size-4 text-muted-foreground" />
+          {preview.isPending ? (
+            <span className="text-muted-foreground">Counting…</span>
+          ) : preview.isError ? (
+            <span className="text-destructive">
+              Could not count the audience.{' '}
+              <Button variant="link" className="h-auto p-0" onClick={() => previewMutate(audienceInput)}>Retry</Button>
+            </span>
+          ) : reach === undefined ? (
+            <span className="text-muted-foreground">Choose an audience to see its reach.</span>
+          ) : reach === 0 ? (
+            <span className="text-destructive">
+              Nobody here can be messaged{preview.data?.requireOptIn ? ' (no one has opted in to WhatsApp yet)' : ''}.
+            </span>
+          ) : (
+            <span><strong>{reach}</strong> recipient(s)</span>
+          )}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>Cancel</Button>
+          <Button onClick={submit} disabled={!canSend || send.isPending}>
+            {send.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Send className="mr-2 size-4" />}
+            {experiment ? 'Start experiment' : later || localTime ? 'Schedule campaign' : 'Send campaign'}
+          </Button>
+        </div>
+      </PageActionBar>
+    </Page>
   );
 }

@@ -8,6 +8,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
 import {
   useConnectSmsProvider,
   useSmsSettings,
@@ -185,7 +188,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       <CardContent className="space-y-4">
         {stored && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
             {manages
               ? `Account ${stored.accountSid ?? '…'}, auth token ending ${stored.keyHint ?? '••••'}.`
               : 'Connected. Only owners and admins can see the account details.'}
@@ -234,17 +237,22 @@ function ProviderCard({ projectId }: { projectId: string }) {
               reports need no setup: every text asks Twilio to report back.
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">
+              <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">
                 {shownValue(status.inboundWebhookUrl, project)}
               </code>
               {manages && (
-                <Button size="sm" variant="outline" onClick={() => copy(status.inboundWebhookUrl!)}>
-                  <Copy className="h-3 w-3" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(status.inboundWebhookUrl!)}>
+                      <Copy className="size-3" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Copy webhook URL</TooltipContent>
+                </Tooltip>
               )}
             </div>
             {!status.webhooksReachable && (
-              <p className="flex items-start gap-2 text-xs text-yellow-700">
+              <p className="flex items-start gap-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 This API's public URL is a local address, so Twilio cannot reach
                 it. Texts still send, but delivery reports and STOP replies will
@@ -290,16 +298,14 @@ function TestSendCard({ projectId }: { projectId: string }) {
           account can only text numbers verified in its console.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
-          <Input placeholder="+919876543210" value={to} onChange={(e) => setTo(e.target.value)} />
-          <Button onClick={send} disabled={testSend.isPending || !to.trim().startsWith('+')}>
-            {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-            Send test
-          </Button>
-        </div>
+      <CardContent className="space-y-4">
+        <Input placeholder="+919876543210" value={to} onChange={(e) => setTo(e.target.value)} />
+        <Button onClick={send} disabled={testSend.isPending || !to.trim().startsWith('+')}>
+          {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          Send test
+        </Button>
         {result && (
-          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-green-700' : 'text-destructive'}`}>
+          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-success' : 'text-destructive'}`}>
             {result.delivered ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
             {result.delivered ? 'Accepted by Twilio. Check the phone.' : result.error}
           </p>
@@ -310,8 +316,13 @@ function TestSendCard({ projectId }: { projectId: string }) {
 }
 
 export function SmsSettingsPanel({ projectId }: { projectId: string }) {
+  const { data: status, isLoading, error, refetch } = useSmsSettings(projectId);
+
+  if (isLoading) return <Skeleton className="h-64 max-w-3xl rounded-xl" />;
+  if (error && !status) return <QueryError error={error} onRetry={() => refetch()} what="SMS settings" />;
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <SenderCard projectId={projectId} />
       <ProviderCard projectId={projectId} />
       <TestSendCard projectId={projectId} />

@@ -17,7 +17,8 @@ export type StatusKind =
   | 'widgetItem'
   | 'cohortMember'
   | 'apiKey'
-  | 'person';
+  | 'person'
+  | 'provider';
 
 type Entry = { label: string; tone: Tone };
 
@@ -96,6 +97,10 @@ const person = {
   inactive: { label: 'Inactive', tone: 'neutral' },
 } satisfies Record<string, Entry>;
 
+const provider = {
+  active: { label: 'Active', tone: 'success' },
+} satisfies Record<string, Entry>;
+
 const TABLE: Record<StatusKind, Record<string, Entry>> = {
   campaign,
   inApp,
@@ -108,6 +113,7 @@ const TABLE: Record<StatusKind, Record<string, Entry>> = {
   cohortMember,
   apiKey,
   person,
+  provider,
 };
 
 export function statusOf(kind: StatusKind, status: string): Entry {

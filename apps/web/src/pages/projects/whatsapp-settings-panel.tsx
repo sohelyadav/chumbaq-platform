@@ -4,12 +4,16 @@ import { Button } from '@/components/ui/button';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
+import { StatusBadge } from '@/components/status-badge';
 import {
   WHATSAPP_PROVIDER_LABEL,
   WhatsAppProviderName,
@@ -164,7 +168,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsList>
             {(Object.keys(FIELDS) as WhatsAppProviderName[]).map((name) => (
               <TabsTrigger key={name} value={name}>
-                {WHATSAPP_PROVIDER_LABEL[name]} {active === name && <Badge className="ml-2">Active</Badge>}
+                {WHATSAPP_PROVIDER_LABEL[name]} {active === name && <StatusBadge kind="provider" status="active" />}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -172,21 +176,23 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsContent value={tab} className="space-y-4 pt-4">
             {summary && (
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success" />
                 {Object.entries(summary.identifiers).map(([key, value]) => `${key} ${shownValue(value, project)}`).join(', ')}
                 {summary.keyHint && ` · secret ending ${summary.keyHint}`}
                 {!summary.webhooksSigned && (
-                  <span className="text-yellow-700">
+                  <span className="text-warning">
                     · webhooks unsigned: events are checked against your users before they count, and a START reply cannot undo a STOP
                   </span>
                 )}
               </p>
             )}
             {tab === 'interakt' && (
-              <p className="rounded-md border border-yellow-300 bg-yellow-50 p-2 text-xs text-yellow-900">
-                Interakt has no API to list templates, so campaigns take the
-                template's code name and language as you typed them, unchecked.
-              </p>
+              <Alert variant="warning">
+                <AlertDescription>
+                  Interakt has no API to list templates, so campaigns take the
+                  template's code name and language as you typed them, unchecked.
+                </AlertDescription>
+              </Alert>
             )}
             {manages && (
             <>
@@ -224,26 +230,36 @@ function ProviderCard({ projectId }: { projectId: string }) {
             <p className="text-sm font-medium">Webhook</p>
             <p className="text-xs text-muted-foreground">{WEBHOOK_HELP[tab]}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{shownValue(webhook, project)}</code>
+              <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(webhook, project)}</code>
               {manages && (
-                <Button size="sm" variant="outline" onClick={() => copy(webhook)}>
-                  <Copy className="h-3 w-3" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(webhook)}>
+                      <Copy className="size-3" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Copy webhook URL</TooltipContent>
+                </Tooltip>
               )}
             </div>
             {tab === 'meta' && status?.verifyToken && (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">Verify token</span>
-                <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{shownValue(status.verifyToken, project)}</code>
+                <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(status.verifyToken, project)}</code>
                 {manages && (
-                  <Button size="sm" variant="outline" onClick={() => copy(status.verifyToken!)}>
-                    <Copy className="h-3 w-3" />
-                  </Button>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button size="sm" variant="outline" aria-label="Copy verify token" onClick={() => copy(status.verifyToken!)}>
+                        <Copy className="size-3" />
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent>Copy verify token</TooltipContent>
+                  </Tooltip>
                 )}
               </div>
             )}
             {!status?.webhooksReachable && (
-              <p className="flex items-start gap-2 text-xs text-yellow-700">
+              <p className="flex items-start gap-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 This API's public URL is a local address, so no provider can reach
                 it. Messages still send, but delivery reports and STOP replies will
@@ -259,8 +275,13 @@ function ProviderCard({ projectId }: { projectId: string }) {
 }
 
 export function WhatsAppSettingsPanel({ projectId }: { projectId: string }) {
+  const { data: status, isLoading, error, refetch } = useWhatsAppSettings(projectId);
+
+  if (isLoading) return <Skeleton className="h-64 max-w-3xl rounded-xl" />;
+  if (error && !status) return <QueryError error={error} onRetry={() => refetch()} what="WhatsApp settings" />;
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <ProviderCard projectId={projectId} />
       <PolicyCard projectId={projectId} />
     </div>

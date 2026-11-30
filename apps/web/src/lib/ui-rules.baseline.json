@@ -15,33 +15,7 @@
     "no-error-state": 1
   },
   "pages/projects/email-campaign-composer.tsx": {
-    "palette": 1,
-    "raw-h1": 2,
-    "no-error-state": 1
-  },
-  "pages/projects/email-settings-panel.tsx": {
-    "palette": 5,
-    "browser-confirm": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/sms-campaign-composer.tsx": {
-    "palette": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/sms-settings-panel.tsx": {
-    "palette": 3,
-    "no-error-state": 1
-  },
-  "pages/projects/whatsapp-campaign-composer.tsx": {
-    "palette": 1,
-    "hex": 1,
-    "raw-h1": 1,
-    "no-error-state": 1
-  },
-  "pages/projects/whatsapp-settings-panel.tsx": {
-    "palette": 4,
-    "no-error-state": 1
+    "raw-h1": 1
   },
   "pages/reset-password.tsx": {
     "raw-date": 1

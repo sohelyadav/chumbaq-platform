@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
+import { Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
@@ -46,8 +50,10 @@ export default function EmailCampaignComposerPage() {
   const navigate = useNavigate();
   const backToList = `/projects/${projectId}/email`;
 
-  const { data: status } = useEmailSettings(projectId);
-  const { data: segments = [], isLoading: segmentsLoading } = useSegments(projectId);
+  const { data: status, error: statusError, refetch: refetchStatus } = useEmailSettings(projectId);
+  const {
+    data: segments = [], isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+  } = useSegments(projectId);
   const preview = useEmailAudiencePreview(projectId!);
   const send = useSendEmailCampaign(projectId!);
   const testSend = useTestSendEmail(projectId!);
@@ -170,20 +176,17 @@ export default function EmailCampaignComposerPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link to={backToList}><ArrowLeft className="mr-1 h-4 w-4" /> Email</Link>
-        </Button>
-        <h1 className="mt-2 text-3xl font-bold">New email</h1>
-      </div>
+    <Page>
+      <PageHeader title="New email" back={{ to: backToList, label: 'Email' }} />
 
-      {status && !status.readyToSend && (
-        <Card className="border-destructive/40">
-          <CardContent className="text-sm">
+      {statusError && !status ? (
+        <QueryError error={statusError} onRetry={() => refetchStatus()} what="email settings" />
+      ) : status && !status.readyToSend && (
+        <Alert variant="warning">
+          <AlertDescription>
             Email is not set up yet. <Link className="underline" to={backToList}>Finish setup</Link> first.
-          </CardContent>
-        </Card>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -251,7 +254,9 @@ export default function EmailCampaignComposerPage() {
                   <SelectItem value="segment">A segment</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (
+              {audience === 'segment' && (segmentsError ? (
+                <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="segments" />
+              ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
                   <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
                   <SelectContent>
@@ -260,22 +265,7 @@ export default function EmailCampaignComposerPage() {
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-              <p className="flex items-center gap-2 text-sm">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                {preview.isPending ? (
-                  <span className="text-muted-foreground">Counting…</span>
-                ) : reach === undefined ? (
-                  <span className="text-muted-foreground">Choose an audience to see its reach.</span>
-                ) : reach === 0 ? (
-                  <span className="text-destructive">
-                    Nobody here can be emailed
-                    {preview.data?.requireOptIn ? ' (no one has opted in yet)' : ''}.
-                  </span>
-                ) : (
-                  <span><strong>{reach}</strong> recipient(s)</span>
-                )}
-              </p>
+              ))}
             </CardContent>
           </Card>
 
@@ -330,9 +320,19 @@ export default function EmailCampaignComposerPage() {
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                         {variants.length > 2 && (
-                          <Button size="sm" variant="ghost" onClick={() => removeVariant(index)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Remove arm ${variant.key}`}
+                                onClick={() => removeVariant(index)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Remove arm {variant.key}</TooltipContent>
+                          </Tooltip>
                         )}
                       </div>
                     </div>
@@ -403,14 +403,40 @@ export default function EmailCampaignComposerPage() {
                   {testSend.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Test'}
                 </Button>
               </div>
-              <Button className="w-full" onClick={submit} disabled={!canSend || send.isPending}>
-                {send.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                {experiment ? 'Start experiment' : later || localTime ? 'Schedule email' : 'Send email'}
-              </Button>
             </CardContent>
           </Card>
         </div>
       </div>
-    </div>
+
+      <PageActionBar>
+        <p className="flex items-center gap-2 text-sm">
+          <Users className="size-4 text-muted-foreground" />
+          {preview.isPending ? (
+            <span className="text-muted-foreground">Counting…</span>
+          ) : preview.isError ? (
+            <span className="text-destructive">
+              Could not count the audience.{' '}
+              <Button variant="link" className="h-auto p-0" onClick={() => previewMutate(audienceInput)}>Retry</Button>
+            </span>
+          ) : reach === undefined ? (
+            <span className="text-muted-foreground">Choose an audience to see its reach.</span>
+          ) : reach === 0 ? (
+            <span className="text-destructive">
+              Nobody here can be emailed
+              {preview.data?.requireOptIn ? ' (no one has opted in yet)' : ''}.
+            </span>
+          ) : (
+            <span><strong>{reach}</strong> recipient(s)</span>
+          )}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>Cancel</Button>
+          <Button onClick={submit} disabled={!canSend || send.isPending}>
+            {send.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Send className="mr-2 size-4" />}
+            {experiment ? 'Start experiment' : later || localTime ? 'Schedule email' : 'Send email'}
+          </Button>
+        </div>
+      </PageActionBar>
+    </Page>
   );
 }

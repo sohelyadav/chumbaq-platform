@@ -4,13 +4,17 @@ import { Button } from '@/components/ui/button';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { QueryError } from '@/components/query-error';
+import { StatusBadge } from '@/components/status-badge';
+import { useConfirm } from '@/components/confirm';
 import {
   EmailProviderName,
   useConnectEmailProvider,
@@ -167,6 +171,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
   const connect = useConnectEmailProvider(projectId);
   const resetTopic = useResetSesTopic(projectId);
   const rotateToken = useRotateEmailWebhookToken(projectId);
+  const confirm = useConfirm();
   const { project } = useCurrentProject();
   const manages = can(project, 'channels.manage');
   const [tab, setTab] = useState<EmailProviderName>('resend');
@@ -233,13 +238,14 @@ function ProviderCard({ projectId }: { projectId: string }) {
 
   const replaceUrl = async () => {
     // One secret is in every provider's URL, so all of them change.
-    if (
-      !window.confirm(
-        'Replace the webhook URL? The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
-      )
-    ) {
-      return;
-    }
+    const ok = await confirm({
+      title: 'Replace the webhook URL?',
+      description:
+        'The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
+      confirmLabel: 'Replace URL',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await rotateToken.mutateAsync();
       toast({ title: 'Webhook URL replaced', description: 'Give your provider the new URL.' });
@@ -261,20 +267,20 @@ function ProviderCard({ projectId }: { projectId: string }) {
         <Tabs value={tab} onValueChange={(v) => setTab(v as EmailProviderName)}>
           <TabsList>
             <TabsTrigger value="resend">
-              Resend {active === 'resend' && <Badge className="ml-2">Active</Badge>}
+              Resend {active === 'resend' && <StatusBadge kind="provider" status="active" />}
             </TabsTrigger>
             <TabsTrigger value="ses">
-              Amazon SES {active === 'ses' && <Badge className="ml-2">Active</Badge>}
+              Amazon SES {active === 'ses' && <StatusBadge kind="provider" status="active" />}
             </TabsTrigger>
             <TabsTrigger value="brevo">
-              Brevo {active === 'brevo' && <Badge className="ml-2">Active</Badge>}
+              Brevo {active === 'brevo' && <StatusBadge kind="provider" status="active" />}
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="brevo" className="space-y-4 pt-4">
             {stored('brevo') && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success" />
                 Key ending {stored('brevo')!.keyHint ?? '••••'} is stored.
               </p>
             )}
@@ -306,10 +312,10 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsContent value="resend" className="space-y-4 pt-4">
             {stored('resend') && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success" />
                 Key ending {stored('resend')!.keyHint ?? '••••'} is stored.
                 {!stored('resend')!.hasWebhookSecret && (
-                  <span className="text-yellow-700">
+                  <span className="text-warning">
                     No webhook secret: bounces and opens will not be recorded.
                   </span>
                 )}
@@ -351,7 +357,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsContent value="ses" className="space-y-4 pt-4">
             {stored('ses') && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success" />
                 Access key ending {stored('ses')!.keyHint ?? '••••'} in {stored('ses')!.region}
                 {stored('ses')!.configurationSetName
                   ? `, configuration set ${stored('ses')!.configurationSetName}`
@@ -423,11 +429,16 @@ function ProviderCard({ projectId }: { projectId: string }) {
                 : 'In Resend, add a webhook for email.delivered, opened, clicked, bounced and complained pointing at this URL, then paste its signing secret above.'}
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{shownValue(webhook, project)}</code>
+              <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(webhook, project)}</code>
               {manages && (
-                <Button size="sm" variant="outline" onClick={() => copy(webhook)}>
-                  <Copy className="h-3 w-3" />
-                </Button>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(webhook)}>
+                      <Copy className="size-3" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Copy webhook URL</TooltipContent>
+                </Tooltip>
               )}
             </div>
             {manages && (
@@ -491,16 +502,14 @@ function TestSendCard({ projectId }: { projectId: string }) {
           unsubscribe headers.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
-          <Input type="email" placeholder="you@yourapp.com" value={to} onChange={(e) => setTo(e.target.value)} />
-          <Button onClick={send} disabled={testSend.isPending || !to.includes('@')}>
-            {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-            Send test
-          </Button>
-        </div>
+      <CardContent className="space-y-4">
+        <Input type="email" placeholder="you@yourapp.com" value={to} onChange={(e) => setTo(e.target.value)} />
+        <Button onClick={send} disabled={testSend.isPending || !to.includes('@')}>
+          {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          Send test
+        </Button>
         {result && (
-          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-green-700' : 'text-destructive'}`}>
+          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-success' : 'text-destructive'}`}>
             {result.delivered ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
             {result.delivered ? 'Accepted by the provider. Check the inbox.' : result.error}
           </p>
@@ -511,8 +520,13 @@ function TestSendCard({ projectId }: { projectId: string }) {
 }
 
 export function EmailSettingsPanel({ projectId }: { projectId: string }) {
+  const { data: status, isLoading, error, refetch } = useEmailSettings(projectId);
+
+  if (isLoading) return <Skeleton className="h-64 max-w-3xl rounded-xl" />;
+  if (error && !status) return <QueryError error={error} onRetry={() => refetch()} what="email settings" />;
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <SenderCard projectId={projectId} />
       <ProviderCard projectId={projectId} />
       <TestSendCard projectId={projectId} />
