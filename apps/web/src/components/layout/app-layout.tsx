@@ -65,7 +65,7 @@ export function AppLayout() {
                       <BreadcrumbPage className="flex min-w-0 items-center gap-1.5">
                         <span className="truncate">{override.label}</span>
                         {override.badge && (
-                          <Badge variant={override.badge.variant} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={override.badge.variant}>
                             {override.badge.text}
                           </Badge>
                         )}

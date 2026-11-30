@@ -4,6 +4,7 @@ import {
   getEndedImpersonationTenantId,
   getImpersonation,
 } from '@/lib/auth';
+import { Button } from '@/components/ui/button';
 import { adminTenantUrl } from '@/lib/admin-app';
 
 const CHECK_INTERVAL_MS = 1000;
@@ -71,18 +72,14 @@ export function ImpersonationBanner() {
       <div
         role="region"
         aria-label="Impersonation session"
-        className="pointer-events-auto fixed inset-x-0 top-0 z-[60] flex h-10 items-center justify-between gap-3 bg-amber-400 px-4 text-sm font-medium text-black"
+        className="pointer-events-auto fixed inset-x-0 top-0 z-[60] flex h-10 items-center justify-between gap-3 border-b bg-warning/10 px-4 py-1 text-sm font-medium"
       >
         <p className="min-w-0 truncate">
           Viewing {session.tenant.email} as Super Admin · read-only · ends in {minutes} min
         </p>
-        <button
-          type="button"
-          onClick={exit}
-          className="shrink-0 rounded bg-black px-3 py-1 text-xs font-semibold text-white hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-black"
-        >
+        <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={exit}>
           Exit
-        </button>
+        </Button>
       </div>
     </>
   );

@@ -55,7 +55,7 @@ export function EmailVerificationBanner() {
     <div
       role="region"
       aria-label="Confirm your email address"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted px-4 py-2 text-sm"
+      className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm bg-muted"
     >
       <p className="min-w-0 flex-1">
         Confirm {user.email} so you can recover this account.
@@ -64,7 +64,7 @@ export function EmailVerificationBanner() {
       <Button type="button" variant="outline" size="sm" onClick={resend} disabled={sending}>
         {sending ? 'Sending...' : 'Resend email'}
       </Button>
-      <Button type="button" variant="ghost" size="icon" onClick={dismiss} aria-label="Dismiss">
+      <Button type="button" variant="ghost" size="icon-sm" onClick={dismiss} aria-label="Dismiss">
         <X className="size-4" />
       </Button>
     </div>

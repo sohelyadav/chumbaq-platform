@@ -51,24 +51,19 @@ export function FactorResetBanner() {
   if (!pending) return null;
 
   return (
-    <div
-      role="alert"
-      className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-    >
-      <div className="flex gap-3">
-        <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-        <div className="space-y-1">
-          <p className="font-medium">
-            Support will remove your passkeys, authenticator app and recovery codes on{' '}
-            {formatWhen(pending.executeAfter)}.
-          </p>
-          <p className="text-muted-foreground">
-            This was requested because your second factors were reported lost. If you did not ask for this,
-            cancel it and contact support.
-          </p>
-        </div>
-      </div>
-      <Button variant="destructive" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
+    <div role="alert" className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm bg-warning/10">
+      <ShieldAlert className="size-4 shrink-0 text-warning" />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">
+          Support will remove your passkeys, authenticator app and recovery codes on{' '}
+          {formatWhen(pending.executeAfter)}.
+        </span>{' '}
+        <span className="text-muted-foreground">
+          This was requested because your second factors were reported lost. If you did not ask for this,
+          cancel it and contact support.
+        </span>
+      </p>
+      <Button variant="destructive" size="sm" disabled={cancel.isPending} onClick={() => cancel.mutate()}>
         {cancel.isPending ? 'Cancelling...' : 'Cancel'}
       </Button>
     </div>
@@ -83,9 +78,5 @@ export function FactorResetPendingBanner() {
   const noted = useSyncExternalStore(subscribeFactorResetPending, isFactorResetPending);
   const { pathname } = useLocation();
   if (!noted || pathname === '/settings') return null;
-  return (
-    <div className="px-4 pt-4 lg:px-6">
-      <FactorResetBanner />
-    </div>
-  );
+  return <FactorResetBanner />;
 }
