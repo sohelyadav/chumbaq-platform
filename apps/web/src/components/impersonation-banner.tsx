@@ -23,6 +23,7 @@ const RESERVE_SPACE = `
   [data-slot="sidebar-wrapper"] { min-height: calc(100svh - 2.5rem); }
   [data-slot="sidebar-container"] { top: 2.5rem; height: calc(100svh - 2.5rem); }
   [data-slot="sidebar-inset"] { height: calc(100svh - 2.5rem); }
+  @media (min-width: 768px) { [data-slot="sidebar-inset"] { height: calc(100svh - 3.5rem); } }
 `;
 
 export function ImpersonationBanner() {
@@ -72,12 +73,12 @@ export function ImpersonationBanner() {
       <div
         role="region"
         aria-label="Impersonation session"
-        className="pointer-events-auto fixed inset-x-0 top-0 z-[60] flex h-10 items-center justify-between gap-3 border-b bg-warning/10 px-4 py-1 text-sm font-medium"
+        className="pointer-events-auto fixed inset-x-0 top-0 z-[60] flex h-10 items-center justify-between gap-3 border-b bg-warning px-4 py-1 text-sm font-medium text-background"
       >
         <p className="min-w-0 truncate">
           Viewing {session.tenant.email} as Super Admin · read-only · ends in {minutes} min
         </p>
-        <Button type="button" variant="outline" size="sm" className="shrink-0" onClick={exit}>
+        <Button type="button" variant="secondary" size="sm" className="shrink-0" onClick={exit}>
           Exit
         </Button>
       </div>

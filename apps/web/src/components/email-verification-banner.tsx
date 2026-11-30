@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { ResendVerificationResponse } from '@chumbaq/shared';
 import { useAuth } from '@/hooks/use-auth';
+import { NOTICE_BAR } from '@/components/notice-bar';
 import { Button } from '@/components/ui/button';
 import { apiPost } from '@/lib/api';
 import { getImpersonation } from '@/lib/auth';
@@ -55,7 +56,7 @@ export function EmailVerificationBanner() {
     <div
       role="region"
       aria-label="Confirm your email address"
-      className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm bg-muted"
+      className={`${NOTICE_BAR} bg-muted`}
     >
       <p className="min-w-0 flex-1">
         Confirm {user.email} so you can recover this account.

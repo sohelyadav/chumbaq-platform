@@ -80,9 +80,9 @@ export default function RegisterPage() {
           <Button type="submit" className="w-full" disabled={isSubmitting}>
             {isSubmitting ? 'Sending...' : 'Continue'}
           </Button>
-          <p className="text-sm text-muted-foreground text-center">
+          <p className="text-center text-sm">
             Already have an account?{' '}
-            <Link to="/login" className="text-primary underline-offset-4 hover:underline">
+            <Link to="/login" className="underline underline-offset-4">
               Sign in
             </Link>
           </p>

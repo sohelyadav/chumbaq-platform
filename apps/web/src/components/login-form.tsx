@@ -87,69 +87,69 @@ export function LoginForm({ notices }: { notices?: React.ReactNode }) {
 
   return (
     <AccountPageShell title="Login to your account" description="Enter your email below to login to your account">
-    {notices}
-    <form className="flex flex-col gap-6" onSubmit={handleSubmit(onSubmit)}>
-      {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="grid gap-6">
-        <div className="grid gap-2">
-          <Label htmlFor="email">Email</Label>
-          <Input
-            id="email"
-            type="email"
-            placeholder="you@example.com"
-            /* "webauthn" lets the browser list passkeys here; "username" keeps password managers. */
-            autoComplete="username webauthn"
-            {...register("email")}
-          />
-          {errors.email && (
-            <p className="text-sm text-destructive">{errors.email.message}</p>
-          )}
-        </div>
-        <div className="grid gap-2">
-          <div className="flex items-center">
-            <Label htmlFor="password">Password</Label>
-            <Link
-              to="/forgot-password"
-              className="ml-auto text-sm underline-offset-4 hover:underline"
-            >
-              Forgot password?
-            </Link>
+      {notices}
+      <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
+        {error && <Alert variant="destructive">{error}</Alert>}
+        <div className="grid gap-4">
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <Input
+              id="email"
+              type="email"
+              placeholder="you@example.com"
+              /* "webauthn" lets the browser list passkeys here; "username" keeps password managers. */
+              autoComplete="username webauthn"
+              {...register("email")}
+            />
+            {errors.email && (
+              <p className="text-sm text-destructive">{errors.email.message}</p>
+            )}
           </div>
-          <PasswordInput
-            id="password"
-            placeholder="Enter your password"
-            autoComplete="current-password"
-            {...register("password")}
-          />
-          {errors.password && (
-            <p className="text-sm text-destructive">
-              {errors.password.message}
-            </p>
-          )}
+          <div className="grid gap-2">
+            <div className="flex items-center">
+              <Label htmlFor="password">Password</Label>
+              <Link
+                to="/forgot-password"
+                className="ml-auto text-sm underline-offset-4 hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <PasswordInput
+              id="password"
+              placeholder="Enter your password"
+              autoComplete="current-password"
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-sm text-destructive">
+                {errors.password.message}
+              </p>
+            )}
+          </div>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? "Signing in..." : "Login"}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            className="w-full"
+            disabled={usingPasskey}
+            onClick={() => {
+              autofill.stop();
+              void runPasskey(loginWithPasskey);
+            }}
+          >
+            {usingPasskey ? "Waiting for your passkey..." : "Sign in with a passkey"}
+          </Button>
         </div>
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
-          {isSubmitting ? "Signing in..." : "Login"}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          className="w-full"
-          disabled={usingPasskey}
-          onClick={() => {
-            autofill.stop();
-            void runPasskey(loginWithPasskey);
-          }}
-        >
-          {usingPasskey ? "Waiting for your passkey..." : "Sign in with a passkey"}
-        </Button>
-      </div>
-      <div className="text-center text-sm">
-        Don&apos;t have an account?{" "}
-        <Link to="/register" className="underline underline-offset-4">
-          Sign up
-        </Link>
-      </div>
-    </form>
+        <div className="text-center text-sm">
+          Don&apos;t have an account?{" "}
+          <Link to="/register" className="underline underline-offset-4">
+            Sign up
+          </Link>
+        </div>
+      </form>
     </AccountPageShell>
   );
 }

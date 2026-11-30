@@ -50,10 +50,8 @@ export function MinimalLayout() {
       </header>
 
       <EmailVerificationBanner />
-      <div className="container mx-auto">
-        <FactorResetPendingBanner />
-        <StaffLinkBanner />
-      </div>
+      <FactorResetPendingBanner />
+      <StaffLinkBanner />
       <main>
         <Outlet />
       </main>

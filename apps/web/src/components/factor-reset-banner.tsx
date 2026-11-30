@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ShieldAlert } from 'lucide-react';
 import type { AccountFactorResetState } from '@chumbaq/shared';
+import { NOTICE_BAR } from '@/components/notice-bar';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { apiDelete, apiGet } from '@/lib/api';
@@ -51,8 +52,8 @@ export function FactorResetBanner() {
   if (!pending) return null;
 
   return (
-    <div role="alert" className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b px-4 py-1 text-sm bg-warning/10">
-      <ShieldAlert className="size-4 shrink-0 text-warning" />
+    <div role="alert" className={`${NOTICE_BAR} bg-destructive/10`}>
+      <ShieldAlert className="size-4 shrink-0 text-destructive" />
       <p className="min-w-0 flex-1">
         <span className="font-medium">
           Support will remove your passkeys, authenticator app and recovery codes on{' '}
