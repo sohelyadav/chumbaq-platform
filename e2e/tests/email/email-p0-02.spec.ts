@@ -727,10 +727,17 @@ test('EMAIL-192 view-as writes are refused', async ({ page, browser, baseURL }) 
     own: 'Could not connect',
   });
 
-  page.once('dialog', (dialog) => dialog.accept());
-  await expectRefused('POST', '/rotate-webhook-token', () => provider.getByRole('button', { name: 'Replace URL' }).click(), {
-    own: 'Could not replace the URL',
-  });
+  await expectRefused(
+    'POST',
+    '/rotate-webhook-token',
+    async () => {
+      await provider.getByRole('button', { name: 'Replace URL' }).click();
+      const confirm = confirmDialog(page, 'Replace the webhook URL?');
+      await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
+      await confirm.getByRole('button', { name: 'Replace URL' }).click();
+    },
+    { own: 'Could not replace the URL' },
+  );
 
   await provider.getByRole('tab', { name: /Amazon SES/ }).click();
   // Switch topic adds nothing of its own.

@@ -213,7 +213,9 @@ test('SMSWA-081 choose a segment', async ({ page }) => {
   await page.getByRole('option', { name: 'A segment', exact: true }).click();
   const segmentSelect = audience.getByRole('combobox').nth(1);
   await expect(segmentSelect).toHaveText('Choose a segment');
-  await expect(page.getByText('3 recipient(s)', { exact: true })).toBeVisible();
+  // With no segment chosen the earlier count is gone, not left standing.
+  await expect(page.getByText('3 recipient(s)', { exact: true })).toHaveCount(0);
+  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
   await expect(send).toBeDisabled();
 
   await segmentSelect.click();

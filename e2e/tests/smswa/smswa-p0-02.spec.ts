@@ -501,7 +501,8 @@ test('SMSWA-191 view-as on the WhatsApp pages', async ({ page, browser, baseURL 
   expect((await templatesAnswer).status()).toBe(200);
   expect((await previewAnswer).status()).toBe(403);
   await expect(page.getByText('Read-only session', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Choose an audience to see its reach.', { exact: true })).toBeVisible();
+  // A refused count is said so, not shown as "choose an audience".
+  await expect(page.getByText('Could not count the audience.')).toBeVisible();
 
   const after = await waSettingsRow(id);
   expect(after?.updated_at).toEqual(before?.updated_at);

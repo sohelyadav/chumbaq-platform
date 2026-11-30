@@ -546,8 +546,10 @@ test("EMAIL-188 admin has the owner's email powers", async ({ page }) => {
   const box = page.locator('div.rounded-md.border').filter({ has: page.getByText('Delivery events', { exact: true }) });
   await expect(box.getByRole('button').filter({ has: page.locator('svg.lucide-copy') })).toBeVisible();
   await expect(page.getByText(HIDDEN_FROM_ROLE)).toHaveCount(0);
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
+  await confirm.getByRole('button', { name: 'Replace URL' }).click();
   await expect(toastWith(page, 'Webhook URL replaced', 'Give your provider the new URL.')).toBeVisible();
   const fresh = (await emailSettingsRow(p.project.id))!.webhook_token as string;
   expect(fresh).not.toBe(token);
@@ -688,7 +690,9 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
   ]);
   expect(preview.status()).toBe(404);
   expect(((await preview.json()) as { message: string }).message).toBe(gone);
-  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  // A failed count is said so; it no longer reads as "choose an audience".
+  await expect(reachLine(page)).toContainText('Could not count the audience.');
+  await expect(page.locator('[data-slot="page-action-bar"]').getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(toasts(page)).toHaveCount(0);
   await expect(sendButton(page)).toBeEnabled();
 
@@ -1249,10 +1253,12 @@ test('EMAIL-238 view-as: Copy, Switch topic and Replace URL', async ({ page, bro
   await expect(box.getByText(`Accepting events from ${TOPIC}`, { exact: true })).toBeVisible();
   await expect(toasts(page)).toHaveCount(0, { timeout: 10_000 });
 
-  page.once('dialog', (dialog) => dialog.accept());
+  await box.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
   const [replaced] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/rotate-webhook-token') && r.request().method() === 'POST'),
-    box.getByRole('button', { name: 'Replace URL' }).click(),
+    confirm.getByRole('button', { name: 'Replace URL' }).click(),
   ]);
   expect(replaced.status()).toBe(403);
   await expect(toasts(page).filter({ hasText: 'Read-only session' })).toContainText(READ_ONLY);

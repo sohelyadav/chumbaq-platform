@@ -581,7 +581,8 @@ test('SMSWA-106 view-as: SMS pages read-only with secrets hidden', async ({ page
   ]);
   expect(previewAnswer.status()).toBe(403);
   await expect(page.getByText('Read-only session', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Choose an audience to see its reach.', { exact: true })).toBeVisible();
+  // A refused count is said so, not shown as "choose an audience".
+  await expect(page.getByText('Could not count the audience.')).toBeVisible();
   const [send] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/sms/send')),
     page.getByRole('button', { name: 'Send text' }).click(),

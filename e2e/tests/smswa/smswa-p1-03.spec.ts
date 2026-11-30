@@ -498,7 +498,7 @@ test('SMSWA-184 composer on a project without a provider', async ({ page }) => {
   await signIn(page, p.owner);
   await openWaComposer(page, p.project.id);
 
-  const notice = page.locator('[data-slot="card"]').filter({ hasText: COMPOSER_NOT_SET_UP });
+  const notice = page.locator('[data-slot="alert"]').filter({ hasText: COMPOSER_NOT_SET_UP });
   await expect(notice).toHaveText(COMPOSER_NOT_SET_UP);
   const message = card(page, 'Message');
   await expect(message.getByRole('combobox')).toHaveText('Choose an approved template');
