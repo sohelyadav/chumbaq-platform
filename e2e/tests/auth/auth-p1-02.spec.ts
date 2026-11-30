@@ -62,7 +62,7 @@ const isApi = (path: string, method = 'POST') => (response: Response) =>
   new URL(response.url()).pathname === path && response.request().method() === method;
 
 /** A card title on the account pages (a styled div, not a heading). */
-const title = (page: Page, text: string) => page.locator('[data-slot="card-title"]', { hasText: text });
+const title = (page: Page, text: string) => page.getByRole('heading', { level: 1, name: text });
 
 /** Every request the page sends to `path`, as it happens. */
 function recordRequests(page: Page, path: string): Request[] {

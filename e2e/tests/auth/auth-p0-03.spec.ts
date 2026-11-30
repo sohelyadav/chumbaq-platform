@@ -78,7 +78,7 @@ const isApi = (path: string, method = 'POST') => (response: Response) =>
 const pathOf = (request: Request) => new URL(request.url()).pathname;
 
 /** A card title on the account pages (a styled div, not a heading). */
-const cardTitle = (page: Page, text: string) => page.locator('[data-slot="card-title"]', { hasText: text });
+const cardTitle = (page: Page, text: string) => page.getByRole('heading', { level: 1, name: text });
 
 /** A gate the test opens itself, for holding a request while a waiting state is checked. */
 function gate(): { opened: Promise<void>; open: () => void } {

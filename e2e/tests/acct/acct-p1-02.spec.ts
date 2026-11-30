@@ -1300,7 +1300,7 @@ test('ACCT-171 the factor reset banner date while the owner warning is unsent', 
       await page.goto('/settings');
       const body = (await (await state).json()) as { data: { pending: { executeAfter: string } | null } };
       expect(body.data.pending?.executeAfter).toBe(row.execute_after.toISOString());
-      await expect(resetBanner(page).locator('p').first()).toHaveText(expectedText(row.execute_after));
+      await expect(resetBanner(page).locator('p > span').first()).toHaveText(expectedText(row.execute_after));
       if (shift.startsWith('-')) expect(row.execute_after.getTime()).toBeLessThan(Date.now());
     }
     // With the warning unsent, a sweep runs nothing, even past execute_after.
