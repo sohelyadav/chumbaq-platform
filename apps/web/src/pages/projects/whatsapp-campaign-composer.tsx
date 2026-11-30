@@ -238,11 +238,14 @@ export default function WhatsAppCampaignComposerPage() {
   const [testTo, setTestTo] = useState('');
 
   const audienceInput = useMemo(() => (audience === 'segment' ? { segmentId } : {}), [audience, segmentId]);
-  const { mutate: previewMutate } = preview;
+  const { mutate: previewMutate, reset: previewReset } = preview;
   useEffect(() => {
-    if (audience === 'segment' && !segmentId) return;
+    if (audience === 'segment' && !segmentId) {
+      previewReset();
+      return;
+    }
     previewMutate(audienceInput);
-  }, [audience, segmentId, audienceInput, previewMutate]);
+  }, [audience, segmentId, audienceInput, previewMutate, previewReset]);
 
   const startExperiment = (on: boolean) => {
     setExperiment(on);
@@ -555,8 +558,8 @@ export default function WhatsAppCampaignComposerPage() {
       </div>
 
       <PageActionBar>
-        <p className="flex items-center gap-2 text-sm">
-          <Users className="size-4 text-muted-foreground" />
+        <p className="flex min-w-0 items-center gap-2 text-sm">
+          <Users className="size-4 shrink-0 text-muted-foreground" />
           {preview.isPending ? (
             <span className="text-muted-foreground">Counting…</span>
           ) : preview.isError ? (
