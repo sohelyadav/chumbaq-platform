@@ -96,7 +96,7 @@ const NOT_SET_UP_CARD = 'Email is not set up yet. Add a sender and connect a pro
 const SUSPENDED = "This project's account is suspended.";
 
 const sendButton = (page: import('@playwright/test').Page, name = 'Send email') =>
-  card(page, 'Preview').getByRole('button', { name, exact: true });
+  page.locator('[data-slot="page-action-bar"]').getByRole('button', { name, exact: true });
 
 const scheduleSwitch = (page: import('@playwright/test').Page) =>
   page.getByText('Schedule for later', { exact: true }).locator('..').getByRole('switch');
@@ -966,17 +966,17 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
   await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
   await expect(toasts(page)).toHaveCount(0);
 
+  // The list page says the request failed, in place of its warning.
+  await expect(page.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await expect(page.getByLabel('From address')).toHaveValue('');
-  await expect(page.getByLabel('Postal address')).toHaveValue('');
-  await expect(page.getByText('Only email people who opted in', { exact: true }).locator('../..').getByRole('switch')).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(card(page, 'Provider')).toContainText('Save the sender first, then connect Amazon SES, Resend or Brevo.');
+  // The panel offers a retry instead of an empty form or a "save the sender first" sentence.
+  await expect(page.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByLabel('From address')).toHaveCount(0);
+  await expect(page.getByText('Save the sender first, then connect Amazon SES, Resend or Brevo.')).toHaveCount(0);
   await expect(card(page, 'Send a test')).toHaveCount(0);
   await expect(toasts(page)).toHaveCount(0);
-  await expect(page.getByText('boom')).toHaveCount(0);
 
   await page.goto(`/projects/${p.project.id}/email/new`);
   await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
@@ -999,7 +999,8 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
     await expect(memberPage.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(memberPage.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
     await memberPage.getByRole('tab', { name: 'Settings', exact: true }).click();
-    await expect(card(memberPage, 'Provider')).toContainText('Not set up yet. An owner or admin connects a provider.');
+    await expect(memberPage.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+    await expect(memberPage.getByText('Not set up yet. An owner or admin connects a provider.')).toHaveCount(0);
   } finally {
     await context.close();
   }

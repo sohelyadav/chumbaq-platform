@@ -295,17 +295,14 @@ test('EMAIL-071 Replace URL after confirming', async ({ page }) => {
   const webhook = page.locator('code').filter({ hasText: '/api/email/webhooks/' });
   await expect(webhook).toHaveText(publicApiUrl(`/api/email/webhooks/brevo/${t1}`));
 
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
   await page.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText(
+    'The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
+  );
+  await confirm.getByRole('button', { name: 'Replace URL' }).click();
   await expect(page.getByText('Webhook URL replaced', { exact: true })).toBeVisible();
   await expect(page.getByText('Give your provider the new URL.', { exact: true })).toBeVisible();
-  expect(message).toBe(
-    'Replace the webhook URL? The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
-  );
 
   const after = (await emailSettingsRow(p.project.id))!;
   const t2 = after.webhook_token as string;

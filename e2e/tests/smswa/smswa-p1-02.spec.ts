@@ -144,8 +144,8 @@ test('SMSWA-070 segment counter: GSM-7 boundaries without an opt-out line', asyn
   for (const [length, expected, emphasised] of cases) {
     await text.fill('a'.repeat(length));
     await expect(meter).toHaveText(expected);
-    if (emphasised) await expect(segments).toHaveClass(/text-yellow-700/);
-    else await expect(segments).not.toHaveClass(/text-yellow-700/);
+    if (emphasised) await expect(segments).toHaveClass(/text-warning/);
+    else await expect(segments).not.toHaveClass(/text-warning/);
   }
   expect(await smsBubble(page).innerText()).toBe('a'.repeat(307));
 });

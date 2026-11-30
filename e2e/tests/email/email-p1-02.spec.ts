@@ -73,7 +73,7 @@ const backLink = (page: import('@playwright/test').Page, projectId: string) =>
   page.locator(`a[href="/projects/${projectId}/email"]`).filter({ has: page.locator('svg.lucide-arrow-left') });
 
 const sendButton = (page: import('@playwright/test').Page, name = 'Send email') =>
-  card(page, 'Preview').getByRole('button', { name, exact: true });
+  page.locator('[data-slot="page-action-bar"]').getByRole('button', { name, exact: true });
 
 // ------------------------------------------------------------ F. Send a test ---
 
@@ -474,7 +474,7 @@ test('EMAIL-113 composer on a project that is not ready', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/email/new`);
 
-  const notReady = page.locator('[data-slot="card"]').filter({ hasText: 'Email is not set up yet.' });
+  const notReady = page.locator('[data-slot="alert"]').filter({ hasText: 'Email is not set up yet.' });
   await expect(notReady).toHaveText('Email is not set up yet. Finish setup first.');
   await expect(notReady.getByRole('link', { name: 'Finish setup' })).toHaveAttribute('href', `/projects/${p.project.id}/email`);
   // The reach is known and not zero, so only setup holds the buttons back.

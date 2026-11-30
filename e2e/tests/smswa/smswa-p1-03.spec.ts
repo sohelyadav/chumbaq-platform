@@ -127,7 +127,7 @@ test('SMSWA-162 composer with a provider that cannot list templates (Interakt)',
   await expect(message.locator('[data-slot="card-description"]')).toHaveText(
     'Business-started WhatsApp messages must be templates Meta has approved. Fill each value with text or personalisation such as {{firstName|there}}.',
   );
-  await expect(page.getByTitle('Refresh templates')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Refresh templates' })).toHaveCount(0);
   await expect(page.getByLabel('Campaign name (optional)')).toHaveAttribute('placeholder', 'Defaults to the template name');
   const code = labelledInput(message, 'Template code name');
   await expect(code).toHaveValue('');
@@ -247,7 +247,7 @@ test('SMSWA-168 template list from a listing provider (mocked)', async ({ page }
   await expect.poll(list.requests).toBeGreaterThan(0);
 
   const message = card(page, 'Message');
-  await expect(message.getByTitle('Refresh templates')).toBeVisible();
+  await expect(message.getByRole('button', { name: 'Refresh templates' })).toBeVisible();
   const select = message.getByRole('combobox');
   await expect(select).toHaveText('Choose an approved template');
   await expect(message.getByText('Template code name', { exact: true })).toHaveCount(0);
@@ -503,7 +503,7 @@ test('SMSWA-184 composer on a project without a provider', async ({ page }) => {
   const message = card(page, 'Message');
   await expect(message.getByRole('combobox')).toHaveText('Choose an approved template');
   await expect(message.getByText(NO_APPROVED, { exact: true })).toBeVisible();
-  await expect(message.getByTitle('Refresh templates')).toHaveCount(0);
+  await expect(message.getByRole('button', { name: 'Refresh templates' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send campaign' })).toBeDisabled();
   await card(page, 'Preview').getByPlaceholder('Send a test to +…').fill('+14155550111');
   await expect(card(page, 'Preview').getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
