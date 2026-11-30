@@ -1,6 +1,7 @@
 import type { Page, Response } from '@playwright/test';
 import { createAccount, createProject, newClientIp, PASSWORD, signupLinkToken, uniqueEmail } from '../../support/api';
 import { enrolTotp } from '../../support/factors';
+import { formatInPage } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { extractLink, mailsTo, tokenFromLink, waitForMail } from '../../support/mailbox';
 import { runSecrets } from '../../support/stack';
@@ -845,7 +846,7 @@ test('AUTH-168 a staff-issued link still waiting shows when it becomes usable', 
   await page.goto(`/reset-password#token=${token}`);
   const body = (await (await status).json()) as { data: { usableAt: string } };
   expect(body.data.usableAt).toBe(usable_after!.toISOString());
-  const local = await page.evaluate((iso) => new Date(iso).toLocaleString(), body.data.usableAt);
+  const local = await formatInPage(page, body.data.usableAt);
   await expect(page.getByRole('status')).toHaveText(`This link becomes usable at ${local}. Open the link again then.`);
   await expect(newPasswordField(page)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ask for a new link' })).toHaveCount(0);

@@ -1014,7 +1014,9 @@ test('TEAM-113 view-as cannot preview or accept', async ({ browser, baseURL }) =
   expect((await response.json()).message).toBe(READ_ONLY);
   // The invite page sits outside the layouts that mount the toaster, so the page says it itself.
   await expect(viewAs.getByText('Could not open this invite', { exact: true })).toBeVisible();
-  await expect(viewAs.getByRole('alert').filter({ hasText: READ_ONLY })).toHaveText(READ_ONLY);
+  const refused = viewAs.getByRole('alert').filter({ hasText: READ_ONLY });
+  await expect(refused).toContainText(READ_ONLY);
+  await expect(refused.getByRole('button', { name: 'Retry' })).toBeVisible();
   await viewAs.context().close();
 
   const token = await viewAsToken(await viewAsLink(staff, tenant));

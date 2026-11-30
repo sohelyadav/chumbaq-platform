@@ -2,6 +2,7 @@ import type { Page, Response } from '@playwright/test';
 import { adminUrl, enrolAndSignInStaff } from '../../support/admin';
 import { createAccount, createProject, newClientIp, PASSWORD } from '../../support/api';
 import { addAuthenticator, enrolTenantPasskey, enrolTotp, nextTotpCode, settingsCard } from '../../support/factors';
+import { formatInPage } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { waitForMail } from '../../support/mailbox';
 import {
@@ -61,16 +62,6 @@ const RESET_LINE_2 =
 
 const confirmDialog = (page: Page) => page.getByRole('dialog', { name: 'Confirm it is you' });
 const pathOf = (response: Response) => new URL(response.url()).pathname;
-
-/** The date format the settings page uses, as this browser writes it. */
-function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => {
-    const d = new Date(value);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }, iso);
-}
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
 async function openSidebarAccountMenu(page: Page, email: string) {
@@ -536,8 +527,8 @@ test('ACCT-124 the pending reset banner on settings', async ({ page, clientIp })
 
   const banner = page.getByRole('alert').filter({ hasText: 'Support will remove' });
   const when = await formatInPage(page, reset.executeAfter.toISOString());
-  await expect(banner.locator('p').first()).toHaveText(`Support will remove your passkeys, authenticator app and recovery codes on ${when}.`);
-  await expect(banner.locator('p').nth(1)).toHaveText(RESET_LINE_2);
+  await expect(banner.locator('p > span').first()).toHaveText(`Support will remove your passkeys, authenticator app and recovery codes on ${when}.`);
+  await expect(banner.locator('p > span').nth(1)).toHaveText(RESET_LINE_2);
   const cancel = banner.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeEnabled();
   await expect(cancel).toHaveClass(/destructive/);

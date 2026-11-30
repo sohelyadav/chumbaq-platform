@@ -1,5 +1,5 @@
 import type { Page, Response } from '@playwright/test';
-import { shownDateTimeIn } from '../../support/format';
+import { shownDateTimeIn, formatInPage } from '../../support/format';
 import { enrolAndSignInStaff } from '../../support/admin';
 import { createAccount, createProject, newClientIp, PASSWORD } from '../../support/api';
 import { fixedLocaleContext } from '../../support/browser-tools';
@@ -89,16 +89,6 @@ const pathOf = (response: Response) => new URL(response.url()).pathname;
 const isCall = (method: string, path: string) => (response: Response) =>
   response.request().method() === method && pathOf(response) === path;
 const resetBanner = (page: Page) => page.getByRole('alert').filter({ hasText: 'Support will remove' });
-
-/** The date format the settings page uses, as this browser writes it. */
-function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => {
-    const d = new Date(value);
-    const pad = (n: number) => String(n).padStart(2, '0');
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }, iso);
-}
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
 async function openSidebarAccountMenu(page: Page, email: string) {
