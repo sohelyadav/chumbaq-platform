@@ -2,9 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { InvitationPreview } from '@chumbaq/shared';
 import { AccountPageShell } from '@/components/account-page-shell';
+import { QueryError } from '@/components/query-error';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { serverMessage, useAcceptInvitation, usePreviewInvitation } from '@/hooks/use-project-members';
+import { isNotFound } from '@/lib/api';
 import { useTokenFromUrl } from '@/hooks/use-token-from-url';
 import { pendingInvite } from '@/lib/pending-invite';
 import { roleLabel } from '@/lib/project-role';
@@ -30,14 +33,20 @@ export default function InvitePage() {
   const accept = useAcceptInvitation();
   const [details, setDetails] = useState<InvitationPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A failed preview that is not the API's "this invitation is gone" answer (a 400).
+  const [loadError, setLoadError] = useState<unknown>(null);
   const asked = useRef(false);
 
   const load = () => {
     if (!token) return;
     setError(null);
+    setLoadError(null);
     preview.mutate(token, {
       onSuccess: setDetails,
-      onError: (err) => setError(serverMessage(err) ?? 'Could not open this invite. Try again in a minute.'),
+      onError: (err) => {
+        if (isNotFound(err)) setError(serverMessage(err) ?? 'Could not open this invite. Try again in a minute.');
+        else setLoadError(err);
+      },
     });
   };
 
@@ -93,9 +102,9 @@ export default function InvitePage() {
   if (!token) {
     return (
       <AccountPageShell title="This invite link is incomplete">
-        <p role="alert" className="text-center text-sm">
+        <Alert variant="destructive">
           Open the link from the invite email again, or ask whoever invited you for a new one.
-        </p>
+        </Alert>
         {isAuthenticated && toProjects}
       </AccountPageShell>
     );
@@ -125,11 +134,11 @@ export default function InvitePage() {
   if (wrongAccount) {
     return (
       <AccountPageShell title="This invite is for another account">
-        <p role="alert" className="text-center text-sm">
+        <Alert variant="warning">
           {error?.startsWith(WRONG_ACCOUNT)
             ? error
             : `${WRONG_ACCOUNT}${details?.invitedEmailMasked}. Sign in with that address to accept it.`}
-        </p>
+        </Alert>
         <p className="text-center text-sm text-muted-foreground">You are signed in as {user?.email}.</p>
         <Button className="w-full" onClick={switchAccount}>
           Sign out and use another account
@@ -141,14 +150,19 @@ export default function InvitePage() {
 
   if (!details) {
     return (
-      <AccountPageShell title={error ? 'Could not open this invite' : 'Opening your invite...'}>
-        {error && (
+      <AccountPageShell title={error || loadError ? 'Could not open this invite' : 'Opening your invite...'}>
+        {loadError ? (
           <>
-            <p role="alert" className="text-center text-sm">
-              {error}
-            </p>
+            <QueryError error={loadError} what="this invite" onRetry={load} />
             {toProjects}
           </>
+        ) : (
+          error && (
+            <>
+              <Alert variant="destructive">{error}</Alert>
+              {toProjects}
+            </>
+          )
         )}
       </AccountPageShell>
     );
@@ -167,10 +181,10 @@ export default function InvitePage() {
     >
       {details.emailVerificationRequired ? (
         <>
-          <p role="status" className="text-center text-sm">
+          <Alert role="status">
             Verify your email address first, then open the invite again. The link to confirm it is in the
             email we sent when you signed up, and you can send a new one from the banner in your dashboard.
-          </p>
+          </Alert>
           <Button type="button" variant="outline" className="w-full" onClick={load} disabled={preview.isPending}>
             {preview.isPending ? 'Checking...' : 'I have confirmed my email'}
           </Button>
@@ -180,11 +194,7 @@ export default function InvitePage() {
           {accept.isPending ? 'Joining...' : 'Accept invite'}
         </Button>
       )}
-      {error && (
-        <p role="alert" className="text-center text-sm text-destructive">
-          {error}
-        </p>
-      )}
+      {error && <Alert variant="destructive">{error}</Alert>}
       {toProjects}
     </AccountPageShell>
   );

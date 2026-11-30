@@ -59,19 +59,22 @@ import CampaignEditorPage from '@/pages/in-app-messages/campaign-editor';
 import CampaignDetailPage from '@/pages/in-app-messages/campaign-detail';
 import ShortRedirectPage from '@/pages/short-redirect';
 import UserSettingsPage from '@/pages/settings/user-settings';
+import { Spinner } from '@/components/loading';
 import ImpersonatePage from '@/pages/impersonate';
 import { NotFound, RouteError } from '@/components/route-error';
 import { HANDOFF_PATH } from '@/lib/impersonation-handoff';
+
+const FULL_PAGE_SPINNER = (
+  <div className="flex min-h-screen items-center justify-center">
+    <Spinner className="size-8" />
+  </div>
+);
 
 function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return FULL_PAGE_SPINNER;
   }
 
   if (!isAuthenticated) {
@@ -85,11 +88,7 @@ function PublicRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return FULL_PAGE_SPINNER;
   }
 
   if (isAuthenticated) {

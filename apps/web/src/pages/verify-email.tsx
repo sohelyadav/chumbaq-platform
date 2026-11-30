@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AccountPageShell } from '@/components/account-page-shell';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { apiPost } from '@/lib/api';
@@ -51,7 +52,7 @@ export default function VerifyEmailPage() {
   if (state === 'verified') {
     return (
       <AccountPageShell title="Email confirmed">
-        <p role="status" className="text-center text-sm">Thanks. Your email address is confirmed.</p>
+        <Alert variant="success" role="status">Thanks. Your email address is confirmed.</Alert>
         {next}
       </AccountPageShell>
     );
@@ -60,11 +61,11 @@ export default function VerifyEmailPage() {
   if (state === 'invalid') {
     return (
       <AccountPageShell title="Could not confirm your email">
-        <p role="alert" className="text-center text-sm">
+        <Alert variant="destructive">
           This link is invalid, has expired, or is for a different account from the one you are
           signed in to. If you have already confirmed your address there is nothing more to do.
           Otherwise, sign in and send a new link from the banner.
-        </p>
+        </Alert>
         {next}
       </AccountPageShell>
     );
@@ -91,9 +92,7 @@ export default function VerifyEmailPage() {
   return (
     <AccountPageShell title="Confirm your email" description="One click to confirm this address is yours.">
       {state === 'busy' && (
-        <p role="alert" className="text-center text-sm text-destructive">
-          Too many attempts. Wait a minute and try again.
-        </p>
+        <Alert variant="destructive">Too many attempts. Wait a minute and try again.</Alert>
       )}
       <Button type="button" className="w-full" onClick={confirm} disabled={state === 'submitting'}>
         {state === 'submitting' ? 'Confirming...' : 'Confirm email address'}

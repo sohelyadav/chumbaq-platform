@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { AccountPageShell } from '@/components/account-page-shell';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -42,16 +43,10 @@ export default function ForgotPasswordPage() {
       description={sent ? undefined : 'Enter your email and we will send you a link to reset it.'}
     >
       {sent ? (
-        <p role="status" className="rounded-md bg-muted p-3 text-sm">
-          {SENT_MESSAGE}
-        </p>
+        <Alert role="status">{SENT_MESSAGE}</Alert>
       ) : (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-          {error && (
-            <div role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-              {error}
-            </div>
-          )}
+          {error && <Alert variant="destructive">{error}</Alert>}
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>
             <Input

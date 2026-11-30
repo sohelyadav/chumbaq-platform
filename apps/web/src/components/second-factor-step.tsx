@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
+import { AccountPageShell } from '@/components/account-page-shell';
+import { Alert } from '@/components/ui/alert';
 import { FactorCodeForm } from '@/components/factor-code-form';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
@@ -9,10 +11,11 @@ interface SecondFactorStepProps {
   handle: string;
   methods: SecondFactorMethod[];
   onStartAgain: () => void;
+  notices?: ReactNode;
 }
 
 /** After a correct password, offers whatever this account can answer with. */
-export function SecondFactorStep({ handle, methods, onStartAgain }: SecondFactorStepProps) {
+export function SecondFactorStep({ handle, methods, onStartAgain, notices }: SecondFactorStepProps) {
   const { completeWithPasskey, completeWithCode } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -36,18 +39,12 @@ export function SecondFactorStep({ handle, methods, onStartAgain }: SecondFactor
   const showRecovery = usingRecovery || (!hasPasskey && !hasTotp);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col items-center gap-2 text-center">
-        <h1 className="text-2xl font-bold">Confirm it is you</h1>
-        <p className="text-balance text-sm text-muted-foreground">
-          Your password was correct. This account also needs a second step.
-        </p>
-      </div>
-      {error && (
-        <div role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
+    <AccountPageShell
+      title="Confirm it is you"
+      description="Your password was correct. This account also needs a second step."
+    >
+      {notices}
+      {error && <Alert variant="destructive">{error}</Alert>}
       {showRecovery ? (
         <FactorCodeForm
           id="sign-in-recovery-code"
@@ -94,6 +91,6 @@ export function SecondFactorStep({ handle, methods, onStartAgain }: SecondFactor
       <Button type="button" variant="ghost" onClick={onStartAgain}>
         Start again
       </Button>
-    </div>
+    </AccountPageShell>
   );
 }
