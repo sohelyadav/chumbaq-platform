@@ -972,6 +972,7 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
   // The panel offers a retry instead of an empty form or a "save the sender first" sentence.
   await expect(page.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load email settings.' })).toContainText('boom');
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(page.getByLabel('From address')).toHaveCount(0);
   await expect(page.getByText('Save the sender first, then connect Amazon SES, Resend or Brevo.')).toHaveCount(0);
@@ -1260,4 +1261,26 @@ test('EMAIL-238 view-as: Copy, Switch topic and Replace URL', async ({ page, bro
 
   expect(await emailSettingsRow(p.project.id)).toEqual(before);
   expect(await projectActivity(p.project.id)).toEqual([...activity, 'staff.viewed_as']);
+});
+
+test('EMAIL-239 a failed audience count says so and Retry counts again', async ({ page }) => {
+  const p = await emailProject('email-239', { provider: 'brevo', requireOptIn: false });
+  await seedPeople(p, p.owner.ip, ['E1', 'E2']);
+  await signIn(page, p.owner);
+  let failing = true;
+  await page.route('**/api/email/audience-preview', async (route) => {
+    if (failing) return route.fulfill({ status: 500, json: { message: 'boom' } });
+    return route.continue();
+  });
+
+  await page.goto(`/projects/${p.project.id}/email/new`);
+  const bar = page.locator('[data-slot="page-action-bar"]');
+  await expect(bar.getByText('Could not count the audience.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByText('Choose an audience to see its reach.')).toHaveCount(0);
+
+  failing = false;
+  await bar.getByRole('button', { name: 'Retry' }).click();
+  await expect(reachLine(page)).toHaveText('2 recipient(s)');
+  await expect(bar.getByText('Could not count the audience.')).toHaveCount(0);
 });
