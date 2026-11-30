@@ -14,9 +14,6 @@
   "pages/invite.tsx": {
     "no-error-state": 1
   },
-  "pages/projects/email-campaign-composer.tsx": {
-    "raw-h1": 1
-  },
   "pages/reset-password.tsx": {
     "raw-date": 1
   }

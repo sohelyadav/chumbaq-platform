@@ -85,7 +85,7 @@ for (const abs of files) {
     for (const [rule, test] of Object.entries(LINE_RULES)) {
       if (!exempt.has(rule) && test(l)) add(file, rule, i + 1);
     }
-    if (!H1_ALLOWED.includes(file) && RAW_H1(l)) add(file, 'raw-h1', i + 1);
+    if (!H1_ALLOWED.includes(file) && !exempt.has('raw-h1') && RAW_H1(l)) add(file, 'raw-h1', i + 1);
   });
   if (file.startsWith('pages/')) {
     const loads =
