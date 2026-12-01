@@ -745,7 +745,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 }
                 onClick={handleSaveGuardrails}
               >
-                {updateSettings.isPending ? 'Saving…' : 'Save'}
+                {updateSettings.isPending ? 'Saving…' : 'Save changes'}
               </Button>
             )}
           </CardContent>

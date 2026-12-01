@@ -105,7 +105,7 @@ export default function ItemReportPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={widgetUrl}>
-                <ArrowLeft /> Back to {back.label.toLowerCase()}
+                <ArrowLeft /> Back to {back.label}
               </Link>
             </Button>
           }

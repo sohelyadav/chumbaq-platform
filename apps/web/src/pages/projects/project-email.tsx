@@ -88,7 +88,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
               logs.length === 0 && ready ? (
                 <Button asChild variant="outline">
                   <Link to={`/projects/${projectId}/email/new`}>
-                    <Plus /> Create your first email
+                    <Plus /> Create your first campaign
                   </Link>
                 </Button>
               ) : undefined

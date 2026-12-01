@@ -308,7 +308,7 @@ export default function ProjectSettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>SHA-256 Fingerprints</Label>
+              <Label>SHA-256 fingerprints</Label>
               <Input
                 placeholder="AA:BB:CC:DD:..."
                 {...register('androidSha256Fingerprints')}

@@ -1137,7 +1137,7 @@ export default function CampaignEditorPage() {
           </div>
         </section>
 
-        {/* Right: Live preview Panel */}
+        {/* Right: live preview panel */}
         <aside className="flex w-full shrink-0 flex-col items-center gap-3 rounded-xl border bg-muted/40 py-4 lg:sticky lg:top-0 lg:w-[340px]">
           <p className="text-sm font-medium text-muted-foreground">Live preview</p>
           <PhonePreview form={form} />

@@ -190,7 +190,7 @@ export default function LinkDetailPage() {
             <Globe /> Geography
           </TabsTrigger>
           <TabsTrigger value="attribution" className="gap-1.5">
-            <TrendingUp /> Referrers & Conversions
+            <TrendingUp /> Referrers & conversions
           </TabsTrigger>
           <TabsTrigger value="ab" className="gap-1.5">
             <TestTube /> A/B testing
@@ -325,7 +325,7 @@ export default function LinkDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Devices & Browsers</CardTitle>
+              <CardTitle>Devices & browsers</CardTitle>
             </CardHeader>
             <CardContent>
               <DeviceBreakdown linkId={linkId!} />
@@ -346,7 +346,7 @@ export default function LinkDetailPage() {
           </Card>
         </TabsContent>
 
-        {/* ===== TAB 3: Referrers & Conversions ===== */}
+        {/* ===== TAB 3: Referrers & conversions ===== */}
         <TabsContent value="attribution" className="space-y-6">
           <Card>
             <CardHeader>

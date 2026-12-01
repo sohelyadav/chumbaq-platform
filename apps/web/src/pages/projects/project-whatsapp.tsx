@@ -88,7 +88,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
               logs.length === 0 && ready ? (
                 <Button asChild variant="outline">
                   <Link to={`/projects/${projectId}/whatsapp/new`}>
-                    <Plus /> Create your first WhatsApp campaign
+                    <Plus /> Create your first campaign
                   </Link>
                 </Button>
               ) : undefined

@@ -1168,7 +1168,7 @@ export default function BannerEditorPage() {
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={goBack}>Cancel</Button>
           <Button onClick={handleSave} disabled={saving || !isFormValid}>
-            {saving ? 'Saving...' : isEdit ? 'Save changes' : 'Create'}
+            {saving ? 'Saving...' : isEdit ? 'Save changes' : `Create ${widgetInfo.label.toLowerCase()}`}
           </Button>
         </div>
       </PageActionBar>

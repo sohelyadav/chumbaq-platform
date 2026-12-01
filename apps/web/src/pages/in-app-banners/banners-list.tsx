@@ -370,7 +370,7 @@ export default function BannerCategoriesListPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={createCategory.isPending}>
-              {createCategory.isPending ? 'Creating...' : 'Create'}
+              {createCategory.isPending ? 'Creating...' : isSingleLayout ? 'Create banner' : 'Create widget'}
             </Button>
           </DialogFooter>
         </DialogContent>

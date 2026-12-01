@@ -854,21 +854,19 @@ export default function SegmentEditorPage() {
             whether the rules mean what they intended, so it stays visible
             while editing rather than hiding behind a preview button. */}
         <div role="group" aria-label="Matching people" className="flex items-baseline gap-2">
-          {!problem && (
-            <span className="text-sm font-semibold tabular-nums">
-              {countError ? '—' : count === null ? '…' : formatNumber(count)}
-            </span>
+          {!problem && !countError && count !== null && (
+            <span className="text-sm font-semibold tabular-nums">{formatNumber(count)}</span>
           )}
           <span className="text-sm text-muted-foreground">
             {problem
               ? 'Finish the rules to see who matches.'
               : countError
-                ? 'could not count'
+                ? 'Could not count who matches.'
                 : count === null
-                  ? 'counting…'
+                  ? 'Counting who matches…'
                   : count === 1
-                    ? 'person matches'
-                    : 'people match'}
+                    ? 'person matches.'
+                    : 'people match.'}
           </span>
         </div>
         <div className="flex items-center gap-2">

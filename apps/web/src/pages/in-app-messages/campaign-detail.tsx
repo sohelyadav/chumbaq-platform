@@ -330,7 +330,7 @@ export default function CampaignDetailPage() {
         )
       )}
 
-      {/* Message preview Card */}
+      {/* Message preview card */}
       <Card>
         <CardHeader>
           <CardTitle>Message preview</CardTitle>

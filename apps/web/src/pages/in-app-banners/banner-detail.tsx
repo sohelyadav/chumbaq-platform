@@ -568,10 +568,10 @@ export default function BannerCategoryDetailPage() {
       )}
 
       {/* Add Banner Dialog */}
-      <BannerFormDialog open={showAddBanner} onOpenChange={setShowAddBanner} title={isSingleLayout ? 'Set banner' : 'Add item'} form={bannerForm} setForm={setBannerForm} onSubmit={handleAddBanner} isPending={createBanner.isPending} submitLabel={isSingleLayout ? 'Save' : 'Add'} isStories={isStoriesLayout} />
+      <BannerFormDialog open={showAddBanner} onOpenChange={setShowAddBanner} title={isSingleLayout ? 'Set banner' : 'Add item'} form={bannerForm} setForm={setBannerForm} onSubmit={handleAddBanner} isPending={createBanner.isPending} submitLabel={isSingleLayout ? 'Save changes' : 'Add'} isStories={isStoriesLayout} />
 
-      {/* Edit banner Dialog */}
-      <BannerFormDialog open={showEditBanner} onOpenChange={(open) => { setShowEditBanner(open); if (!open) setEditingBanner(null); }} title="Edit banner" form={bannerForm} setForm={setBannerForm} onSubmit={handleEditBanner} isPending={updateBanner.isPending} submitLabel="Save" isStories={isStoriesLayout} />
+      {/* Edit banner dialog */}
+      <BannerFormDialog open={showEditBanner} onOpenChange={(open) => { setShowEditBanner(open); if (!open) setEditingBanner(null); }} title="Edit banner" form={bannerForm} setForm={setBannerForm} onSubmit={handleEditBanner} isPending={updateBanner.isPending} submitLabel="Save changes" isStories={isStoriesLayout} />
 
       {/* Edit Settings Dialog */}
       <Dialog open={showEditSettings} onOpenChange={setShowEditSettings}>
