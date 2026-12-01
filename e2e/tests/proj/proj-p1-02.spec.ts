@@ -76,7 +76,7 @@ function noRecordMessage(domain: string, token: string): string {
 async function openSettings(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/settings`);
   await expect(
-    page.getByRole('button', { name: /^Save Changes$|^Saving\.\.\.$/ }).or(page.getByText('Only owners can change these settings.')),
+    page.getByRole('button', { name: /^Save changes$|^Saving\.\.\.$/ }).or(page.getByText('Only owners can change these settings.')),
   ).toBeVisible();
 }
 
@@ -104,7 +104,7 @@ function isDeleteOf(projectId: string) {
 async function saveSettings(page: Page, projectId: string) {
   const [response] = await Promise.all([
     page.waitForResponse(isPatchOf(projectId)),
-    page.getByRole('button', { name: 'Save Changes' }).click(),
+    page.getByRole('button', { name: 'Save changes' }).click(),
   ]);
   return response;
 }
@@ -133,8 +133,8 @@ async function coOwnedProject(clientIp: string, label: string) {
 }
 
 async function openDeleteDialog(page: Page) {
-  await cardTitled(page, 'Danger Zone').getByRole('button', { name: 'Delete Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Delete Project' });
+  await cardTitled(page, 'Danger zone').getByRole('button', { name: 'Delete project' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete project' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -204,22 +204,22 @@ test('PROJ-074 a co-owner who is not the billing owner can edit settings', async
   await signIn(page, b);
   await openSettings(page, project.id);
   await expect(page.getByText('Only owners can change these settings.')).toHaveCount(0);
-  for (const label of ['Project Name', 'Domain', 'Web Fallback URL', 'Bundle ID', 'Package Name']) {
+  for (const label of ['Project name', 'Domain', 'Web fallback URL', 'Bundle ID', 'Package name']) {
     await expect(settingsInput(page, label), label).toBeEnabled();
   }
-  await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
-  await expect(cardTitled(page, 'Danger Zone').getByRole('button', { name: 'Delete Project' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await expect(cardTitled(page, 'Danger zone').getByRole('button', { name: 'Delete project' })).toBeVisible();
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
   const leave = cardTitled(page, 'Leave project');
   await expect(leave).toContainText('You lose access to this project. Pending invites you sent are cancelled.');
   await expect(leave.getByRole('button', { name: 'Leave project' })).toBeVisible();
 
-  await settingsInput(page, 'Project Name').fill(renamed);
+  await settingsInput(page, 'Project name').fill(renamed);
   const response = await saveSettings(page, project.id);
   expect(response.status()).toBe(200);
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
-  await expect(settingsInput(page, 'Project Name')).toHaveValue(renamed);
+  await expect(settingsInput(page, 'Project name')).toHaveValue(renamed);
   const row = (await projectRow(project.id))!;
   expect(row.name).toBe(renamed);
   expect(row.owner_id).toBe(a.userId);
@@ -231,14 +231,14 @@ test('PROJ-076 saving with no changes writes and logs nothing', async ({ page, c
   const name = `PROJ-076 ${hex()}`;
   await signIn(page, owner);
   // Created through the dialog, so only the name and domain are set.
-  await page.getByRole('button', { name: 'New Project' }).click();
+  await page.getByRole('button', { name: 'New project' }).first().click();
   const dialog = createDialog(page);
   await dialog.getByPlaceholder('My App').fill(name);
   await dialog.getByPlaceholder('example.com').fill(uniqueDomain('p076'));
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/);
   const projectId = page.url().match(/\/projects\/([0-9a-f-]{36})\/settings$/)![1];
-  await expect(settingsInput(page, 'Project Name')).toHaveValue(name);
+  await expect(settingsInput(page, 'Project name')).toHaveValue(name);
   const before = await fullProjectRow(projectId);
   expect(before).toMatchObject({ ios_bundle_id: null, web_fallback_url: null, android_sha256_fingerprints: null });
 
@@ -256,12 +256,12 @@ test('PROJ-077 edit the app-link fields', async ({ page, clientIp }) => {
   const owner = await createAccount(clientIp, 'proj077');
   const project = await createProjectWith(owner, clientIp, { name: `PROJ-077 ${hex()}`, domain: uniqueDomain('p077') });
   const values: Record<string, string> = {
-    'Web Fallback URL': 'https://example.test/home',
+    'Web fallback URL': 'https://example.test/home',
     'Bundle ID': 'com.example.app',
     'Team ID': 'ABCDE12345',
     'App Store URL': 'https://apps.apple.com/app/id123',
     'App Store ID': '123',
-    'Package Name': 'com.example.app',
+    'Package name': 'com.example.app',
     'Play Store URL': 'https://play.google.com/store/apps/details?id=com.example.app',
     'SHA-256 Fingerprints': 'AA:BB',
   };
@@ -321,20 +321,20 @@ test('PROJ-078 settings form validation', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await openSettings(page, project.id);
   const patches = countRequests(page, 'PATCH', `/api/projects/${project.id}`);
-  const save = page.getByRole('button', { name: 'Save Changes' });
+  const save = page.getByRole('button', { name: 'Save changes' });
   const errors = page.locator('form p.text-destructive');
   /** A field's own error line, inside its `div.space-y-2`. */
   const fieldError = (label: string) =>
     page
       .locator('div.space-y-2')
-      .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}$`) }) })
+      .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}( \\(optional\\))?$`) }) })
       .locator('p.text-destructive');
 
   // 1. No name.
-  await settingsInput(page, 'Project Name').fill('');
+  await settingsInput(page, 'Project name').fill('');
   await save.click();
-  await expect(fieldError('Project Name')).toHaveText('Name is required');
-  await settingsInput(page, 'Project Name').fill(name);
+  await expect(fieldError('Project name')).toHaveText('Name is required');
+  await settingsInput(page, 'Project name').fill(name);
 
   // 2. No domain.
   await settingsInput(page, 'Domain').fill('');
@@ -343,10 +343,10 @@ test('PROJ-078 settings form validation', async ({ page, clientIp }) => {
   await settingsInput(page, 'Domain').fill(domain);
 
   // 3. A fallback that is not a URL.
-  await settingsInput(page, 'Web Fallback URL').fill('not a url');
+  await settingsInput(page, 'Web fallback URL').fill('not a url');
   await save.click();
-  await expect(fieldError('Web Fallback URL')).toHaveText('Invalid url');
-  await settingsInput(page, 'Web Fallback URL').fill('');
+  await expect(fieldError('Web fallback URL')).toHaveText('Invalid url');
+  await settingsInput(page, 'Web fallback URL').fill('');
 
   // 4 and 5. The store URLs are checked, but their errors are never rendered: the form
   // focuses the field it refused, and shows nothing (current behaviour).
@@ -378,17 +378,17 @@ test('PROJ-079 server refusals on save show a generic toast', async ({ page, cli
 
   const cases: [string, string, string, string][] = [
     ['Domain', 'localhost', domain, PLATFORM_HOST_MESSAGE],
-    ['Web Fallback URL', 'javascript:alert(1)', '', 'webFallbackUrl must be a URL address'],
-    ['Project Name', 'n'.repeat(256), name, 'name must be shorter than or equal to 255 characters'],
+    ['Web fallback URL', 'javascript:alert(1)', '', 'webFallbackUrl must be a URL address'],
+    ['Project name', 'n'.repeat(256), name, 'name must be shorter than or equal to 255 characters'],
   ];
   for (const [label, value, restore, message] of cases) {
     // The previous case's toast is gone, so the one asserted below is this case's.
-    await expect(toastWith(page, 'Failed to update project'), label).toHaveCount(0);
+    await expect(toastWith(page, 'Could not update project'), label).toHaveCount(0);
     await settingsInput(page, label).fill(value);
     const response = await saveSettings(page, project.id);
     expect(response.status(), label).toBe(400);
     expect(((await response.json()) as { message: string[] }).message, label).toEqual([message]);
-    const toast = toastWith(page, 'Failed to update project').first();
+    const toast = toastWith(page, 'Could not update project').first();
     await expect(toast, label).toContainText('Error');
     // The server's words are not shown.
     await expect(page.getByText(message), label).toHaveCount(0);
@@ -525,7 +525,7 @@ test('PROJ-101 a co-owner can delete a project billed to someone else', async ({
   const dialog = await openDeleteDialog(page);
   const [response] = await Promise.all([
     page.waitForResponse(isDeleteOf(project.id)),
-    dialog.getByRole('button', { name: 'Delete Project' }).click(),
+    dialog.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(response.status()).toBe(200);
   await expect(toastWith(page, 'Project deleted').first()).toBeVisible();
@@ -550,7 +550,7 @@ async function deletedWhileOpenInTwoTabs(page: Page, context: BrowserContext, cl
   const first = await openDeleteDialog(page);
   const [deleted] = await Promise.all([
     page.waitForResponse(isDeleteOf(project.id)),
-    first.getByRole('button', { name: 'Delete Project' }).click(),
+    first.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(deleted.status()).toBe(200);
   await expect(toastWith(page, 'Project deleted').first()).toBeVisible();
@@ -565,11 +565,11 @@ test('PROJ-102 deleting a project a second time from a stale tab is refused as n
   // Tab 2 still shows the project and tries again.
   await tab2.bringToFront();
   await expect(tab2.getByRole('heading', { level: 1 })).toHaveText('Project settings');
-  await expect(settingsInput(tab2, 'Project Name')).toHaveValue(project.name);
+  await expect(settingsInput(tab2, 'Project name')).toHaveValue(project.name);
   const second = await openDeleteDialog(tab2);
   const [again] = await Promise.all([
     tab2.waitForResponse(isDeleteOf(project.id)),
-    second.getByRole('button', { name: 'Delete Project' }).click(),
+    second.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(again.status()).toBe(404);
   expect(((await again.json()) as { message: string }).message).toBe('Project not found');
@@ -583,7 +583,7 @@ test('PROJ-102 going back to a deleted project\'s settings returns to the select
   const { project } = await deletedWhileOpenInTwoTabs(page, context, clientIp);
   await page.goBack();
   await expect(page).toHaveURL(/\/projects$/, { timeout: 10_000 });
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText(project.name, { exact: true })).toHaveCount(0);
 });
 
@@ -621,7 +621,7 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   const viewAs = await staffForViewAs(browser, baseURL, tenant);
   await openViewAs(page, viewAs, tenant);
   await openProject(page, project.id);
-  await expect(statCard(page, 'This project')).toHaveText(new RegExp(`Total Links\\s*${own.totalLinks}\\s*This project`));
+  await expect(statCard(page, 'This project')).toHaveText(new RegExp(`Total links\\s*${own.totalLinks}\\s*This project`));
   await expect(statCard(page, 'Last 24 hours')).toHaveText(new RegExp(`Clicks \\(24h\\)\\s*${own.clicks24h}\\s*Last 24 hours`));
   await expect(statCard(page, 'Last 7 days')).toHaveText(new RegExp(`Clicks \\(7d\\)\\s*${own.clicks7d}\\s*Last 7 days`));
   await expect(statCard(page, 'Total conversions')).toHaveText(new RegExp(`Conversions\\s*${own.totalConversions}\\s*Total conversions`));
@@ -631,14 +631,14 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   await openSettings(page, project.id);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
   for (const [label, value] of [
-    ['Project Name', fields.name],
+    ['Project name', fields.name],
     ['Domain', domain],
-    ['Web Fallback URL', fields.webFallbackUrl],
+    ['Web fallback URL', fields.webFallbackUrl],
     ['Bundle ID', fields.iosBundleId],
     ['Team ID', fields.iosTeamId],
     ['App Store URL', fields.iosAppStoreUrl],
     ['App Store ID', fields.iosAppStoreId],
-    ['Package Name', fields.androidPackageName],
+    ['Package name', fields.androidPackageName],
     ['Play Store URL', fields.androidPlayStoreUrl],
     ['SHA-256 Fingerprints', fields.androidSha256Fingerprints],
   ]) {
@@ -672,7 +672,7 @@ test('PROJ-111 members of a suspended account\'s project keep dashboard access',
 
   await openSettings(page, project.id);
   await expect(page.getByText('Only owners can change these settings.')).toBeVisible();
-  await expect(settingsInput(page, 'Project Name')).toHaveValue(project.name);
+  await expect(settingsInput(page, 'Project name')).toHaveValue(project.name);
   await expect(page.getByText(/suspend/i)).toHaveCount(0);
 });
 
@@ -696,7 +696,7 @@ test('PROJ-115 another tenant\'s project id in the URL does not leak its name', 
   });
   await page.goto(`/projects/${pb.id}/settings`);
   await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText(own.name, { exact: true })).toBeVisible();
 
   // The document itself is the app's page (200 for any path); every API answer about PB is a refusal.
@@ -761,13 +761,13 @@ test('PROJ-119 domains saved from the UI as a URL, with a port or with a leading
   // 4. The create dialog takes the same.
   const created = `PROJ-119 created ${hex()}`;
   await page.goto('/projects');
-  await page.getByRole('button', { name: 'New Project' }).click();
+  await page.getByRole('button', { name: 'New project' }).first().click();
   const dialog = createDialog(page);
   await dialog.getByPlaceholder('My App').fill(created);
   await dialog.getByPlaceholder('example.com').fill('https://links.example.test/app');
   const [response] = await Promise.all([
     page.waitForResponse((r) => new URL(r.url()).pathname === '/api/projects' && r.request().method() === 'POST'),
-    dialog.getByRole('button', { name: 'Create Project' }).click(),
+    dialog.getByRole('button', { name: 'Create project' }).click(),
   ]);
   expect(response.status()).toBe(201);
   const newId = ((await response.json()) as { data: { id: string } }).data.id;
@@ -943,7 +943,7 @@ test('PROJ-135 a failing project load sends the person to the selector without a
     );
     await page.goto(`/projects/${project.id}/links`);
     await expect(page).toHaveURL(/\/projects$/, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     // The first try and the one retry.
     expect(gets.count() - before, failure).toBe(2);
     await expect(page.getByRole('status'), failure).toHaveCount(0);
@@ -964,7 +964,7 @@ test('PROJ-135 a failing project load sends the person to the selector without a
     }
     return route.continue();
   });
-  await settingsInput(page, 'Project Name').fill(`${project.name} renamed`);
+  await settingsInput(page, 'Project name').fill(`${project.name} renamed`);
   const saved = await saveSettings(page, project.id);
   expect(saved.status()).toBe(200);
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
@@ -988,7 +988,7 @@ test('PROJ-141 a co-owner keeps write access while the billing owner is suspende
 
   // 2. Rename.
   const renamed = `PROJ-141 renamed ${hex()}`;
-  await settingsInput(page, 'Project Name').fill(renamed);
+  await settingsInput(page, 'Project name').fill(renamed);
   expect((await saveSettings(page, project.id)).status()).toBe(200);
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
   expect((await activityRows(project.id)).at(-1)).toMatchObject({ action: 'project.renamed', actor_user_id: b.userId });
@@ -1007,7 +1007,7 @@ test('PROJ-141 a co-owner keeps write access while the billing owner is suspende
   const dialog = await openDeleteDialog(page);
   const [deleted] = await Promise.all([
     page.waitForResponse(isDeleteOf(project.id)),
-    dialog.getByRole('button', { name: 'Delete Project' }).click(),
+    dialog.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(deleted.status()).toBe(200);
   await expect(toastWith(page, 'Project deleted').first()).toBeVisible();

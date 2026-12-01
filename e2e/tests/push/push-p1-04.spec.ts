@@ -228,7 +228,7 @@ test('PUSH-232 unregister a token', async ({ page }) => {
   expect(await reachability(p.owner, p.project.id)).toMatchObject({ activeTokens: 0, appRequested: 1, providerRejected: 0, likelyUninstalls: 0 });
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Settings');
-  await expect(statusValue(page, 'Logouts / opt-outs')).toHaveText('1');
+  await expect(statusValue(page, 'Sign-outs / opt-outs')).toHaveText('1');
   await expect(statusValue(page, 'Provider-rejected')).toHaveText('0');
   await expect(card(page, 'Reachability').getByText('Likely uninstalls', { exact: true }).locator('xpath=following-sibling::p[1]')).toHaveText('0');
 });
@@ -559,7 +559,7 @@ test('PUSH-259 upper-case project ids are refused', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${upper}/push-notifications`);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('PUSH-261 weekly, every 2 weeks, on chosen days fires every week', async ({ page }) => {
@@ -934,9 +934,12 @@ test('PUSH-287 a failed config status is reported with a retry, not as "not conf
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
   await expect(card(page, 'Connection status').getByText('Could not load push status.', { exact: true })).toBeVisible();
   await expect(card(page, 'Connection status').getByRole('button', { name: 'Retry' })).toBeVisible();
-  for (const title of ['Delivery channels', 'Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
-  await expect(card(page, 'Upload credentials')).toBeVisible();
-  await expect(card(page, 'Replace credentials')).toHaveCount(0);
+  // Guardrails and reachability need a configured status; the channel list and the credentials form do not.
+  for (const title of ['Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
+  const credentials = card(page, 'Firebase service account (Android and web)');
+  await expect(credentials).toBeVisible();
+  await expect(credentials.getByRole('button', { name: 'Save service account' })).toBeVisible();
+  await expect(credentials.getByRole('button', { name: 'Save and replace' })).toHaveCount(0);
 
   await openComposer(page, p.project.id);
   await expect(reachFigure(page)).toHaveText('1');
