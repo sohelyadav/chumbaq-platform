@@ -220,8 +220,8 @@ export default function ProjectWebhooksPage() {
           <DialogHeader><DialogTitle>New webhook</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Endpoint URL</Label>
-              <Input aria-label="Endpoint URL" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.com/webhook" />
+              <Label htmlFor="project-webhooks-endpoint-url">Endpoint URL</Label>
+              <Input id="project-webhooks-endpoint-url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.com/webhook" />
             </div>
             <div className="space-y-2">
               <Label>Events</Label>

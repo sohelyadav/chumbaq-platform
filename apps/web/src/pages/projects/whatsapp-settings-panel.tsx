@@ -103,14 +103,14 @@ function PolicyCard({ projectId }: { projectId: string }) {
       <CardContent>
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Only message people who opted in to WhatsApp</p>
+            <Label htmlFor="whatsapp-require-opt-in">Only message people who opted in to WhatsApp</Label>
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>whatsappOptIn: true</code>. Separate
               from SMS consent. Turn off only if you collect WhatsApp opt-in some
               other way and everyone you message has given it.
             </p>
           </div>
-          <Switch aria-label="Only message people who opted in to WhatsApp" checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
+          <Switch id="whatsapp-require-opt-in" checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
         </div>
       </CardContent>
     </Card>

@@ -141,14 +141,14 @@ function SenderCard({ projectId }: { projectId: string }) {
         </div>
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Only email people who opted in</p>
+            <Label htmlFor="email-require-opt-in">Only email people who opted in</Label>
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>emailOptIn: true</code>.
               Off: everyone with an address who has not opted out. Leave this on
               if you have people in the EU or India.
             </p>
           </div>
-          <Switch aria-label="Only email people who opted in"
+          <Switch id="email-require-opt-in"
             checked={form.requireOptIn}
             onCheckedChange={(requireOptIn) => setForm({ ...form, requireOptIn })}
           />

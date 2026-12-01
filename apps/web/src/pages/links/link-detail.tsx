@@ -444,24 +444,24 @@ export default function LinkDetailPage() {
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Variant name</Label>
-              <Input aria-label="Variant name"
+              <Label htmlFor="link-detail-variant-name">Variant name</Label>
+              <Input id="link-detail-variant-name"
                 value={variantForm.name}
                 onChange={(e) => setVariantForm({ ...variantForm, name: e.target.value })}
                 placeholder="e.g., Variant B"
               />
             </div>
             <div className="space-y-2">
-              <Label>Destination URL</Label>
-              <Input aria-label="Destination URL"
+              <Label htmlFor="link-detail-destination-url">Destination URL</Label>
+              <Input id="link-detail-destination-url"
                 value={variantForm.longUrl}
                 onChange={(e) => setVariantForm({ ...variantForm, longUrl: e.target.value })}
                 placeholder="https://example.com/page-b"
               />
             </div>
             <div className="space-y-2">
-              <Label>Traffic weight (%)</Label>
-              <Input aria-label="Traffic weight (%)"
+              <Label htmlFor="link-detail-traffic-weight">Traffic weight (%)</Label>
+              <Input id="link-detail-traffic-weight"
                 type="number"
                 min={0}
                 max={100}

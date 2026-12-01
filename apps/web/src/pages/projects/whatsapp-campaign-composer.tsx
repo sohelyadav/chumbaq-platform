@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useId } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Plus, RefreshCw, Send, Trash2, Users } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
@@ -64,6 +64,7 @@ function TemplateEditor({
   /** The template list's own request, so a pending or failed list never reads as "no templates". */
   request: { isLoading: boolean; error: unknown; loaded: boolean; refetch: () => void };
 }) {
+  const uid = useId();
   const approved = templates.filter((t) => t.status === 'APPROVED');
   const selected = templates.find((t) => templateKey(t) === templateKey(value.template));
 
@@ -107,8 +108,8 @@ function TemplateEditor({
       ) : (
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-2 sm:col-span-2">
-            <Label>Template code name</Label>
-            <Input aria-label="Template code name"
+            <Label htmlFor={`${uid}-template-code-name`}>Template code name</Label>
+            <Input id={`${uid}-template-code-name`}
               placeholder="order_update"
               value={value.template.id}
               onChange={(e) =>
@@ -117,16 +118,16 @@ function TemplateEditor({
             />
           </div>
           <div className="space-y-2">
-            <Label>Language</Label>
-            <Input aria-label="Language"
+            <Label htmlFor={`${uid}-language`}>Language</Label>
+            <Input id={`${uid}-language`}
               placeholder="en"
               value={value.template.language}
               onChange={(e) => onChange({ ...value, template: { ...value.template, language: e.target.value } })}
             />
           </div>
           <div className="space-y-2">
-            <Label>Number of values</Label>
-            <Input aria-label="Number of values"
+            <Label htmlFor={`${uid}-number-of-values`}>Number of values</Label>
+            <Input id={`${uid}-number-of-values`}
               type="number"
               min={0}
               max={20}
@@ -145,19 +146,19 @@ function TemplateEditor({
 
       {selected?.header?.format === 'TEXT' && selected.header.paramCount > 0 && (
         <div className="space-y-2">
-          <Label>Header value</Label>
-          <Input aria-label="Header value" value={value.headerText ?? ''} onChange={(e) => onChange({ ...value, headerText: e.target.value })} />
+          <Label htmlFor={`${uid}-header-value`}>Header value</Label>
+          <Input id={`${uid}-header-value`} value={value.headerText ?? ''} onChange={(e) => onChange({ ...value, headerText: e.target.value })} />
         </div>
       )}
       {(selected
         ? selected.header && ['IMAGE', 'VIDEO', 'DOCUMENT'].includes(selected.header.format)
         : !canList) && (
         <div className="space-y-2">
-          <Label>
+          <Label htmlFor={`${uid}-header-media-url`}>
             Header {selected?.header ? selected.header.format.toLowerCase() : 'media'} URL
             {!selected && ' (only if the template has a media header)'}
           </Label>
-          <Input aria-label={`Header ${selected?.header ? selected.header.format.toLowerCase() : 'media'} URL`}
+          <Input id={`${uid}-header-media-url`}
             placeholder="https://cdn.yourapp.com/banner.jpg"
             value={value.headerMediaUrl ?? ''}
             onChange={(e) => onChange({ ...value, headerMediaUrl: e.target.value })}
@@ -167,10 +168,10 @@ function TemplateEditor({
 
       {value.bodyParams.map((param, index) => (
         <div key={index} className="space-y-1">
-          <Label>
+          <Label htmlFor={`${uid}-param-value-${index}`}>
             {value.template.paramNames?.[index] ? `{{${value.template.paramNames[index]}}}` : `{{${index + 1}}}`}
           </Label>
-          <Input aria-label={`Value for ${value.template.paramNames?.[index] ?? index + 1}`}
+          <Input id={`${uid}-param-value-${index}`}
             placeholder="{{firstName|there}}"
             value={param}
             onChange={(e) => setParam(index, e.target.value)}
@@ -180,8 +181,8 @@ function TemplateEditor({
 
       {(value.buttonParams ?? []).map((param, index) => (
         <div key={`b${index}`} className="space-y-1">
-          <Label>Link button {index + 1}: end of the URL</Label>
-          <Input aria-label={`Link button ${index + 1}: end of the URL`}
+          <Label htmlFor={`${uid}-param-${index}-link-button-end-of-the-url`}>Link button {index + 1}: end of the URL</Label>
+          <Input id={`${uid}-param-${index}-link-button-end-of-the-url`}
             placeholder="summer-sale"
             value={param}
             onChange={(e) =>
@@ -420,16 +421,16 @@ export default function WhatsAppCampaignComposerPage() {
             <CardHeader><CardTitle>When</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Schedule for later</Label>
-                <Switch aria-label="Schedule for later" checked={later} onCheckedChange={setLater} />
+                <Label htmlFor="whatsapp-campaign-composer-schedule-for-later">Schedule for later</Label>
+                <Switch id="whatsapp-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
               {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Deliver in each recipient's timezone</Label>
+                  <Label htmlFor="whatsapp-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>
                   <p className="text-xs text-muted-foreground">At this local time, one wave per timezone.</p>
                 </div>
-                <Switch aria-label="Deliver in each recipient's timezone" checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch id="whatsapp-campaign-composer-deliver-in-each-recipient-s-timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
                 <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
@@ -441,10 +442,10 @@ export default function WhatsAppCampaignComposerPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>A/B test</CardTitle>
+                  <CardTitle id="whatsapp-ab-test-title">A/B test</CardTitle>
                   <CardDescription>Compare templates or values. Scored on reads and attributed conversions.</CardDescription>
                 </div>
-                <Switch aria-label="A/B test" checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-labelledby="whatsapp-ab-test-title" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -500,8 +501,8 @@ export default function WhatsAppCampaignComposerPage() {
                   <p className="text-sm text-destructive">Weights add up to {weightTotal}%, not 100%.</p>
                 )}
                 <div className="flex items-center gap-2">
-                  <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input aria-label="Hold back as control"
+                  <Label htmlFor="whatsapp-campaign-composer-hold-back-as-control" className="whitespace-nowrap">Hold back as control</Label>
+                  <Input id="whatsapp-campaign-composer-hold-back-as-control"
                     type="number"
                     min={0}
                     max={50}

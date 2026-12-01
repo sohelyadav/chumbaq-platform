@@ -520,8 +520,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>App secret</Label>
-                        <Input aria-label="App secret"
+                        <Label htmlFor="push-settings-panel-app-secret">App secret</Label>
+                        <Input id="push-settings-panel-app-secret"
                           type="password"
                           autoComplete="off"
                           placeholder={miPushConfigured ? '••••••••••••' : 'From the Xiaomi developer console'}
@@ -540,8 +540,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Package name</Label>
-                        <Input aria-label="Package name"
+                        <Label htmlFor="push-settings-panel-package-name">Package name</Label>
+                        <Input id="push-settings-panel-package-name"
                           placeholder="com.example.app"
                           value={miPushPackageName}
                           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -557,12 +557,12 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Region</Label>
+                        <Label htmlFor="push-settings-panel-region">Region</Label>
                         <Select
                           value={miPushRegion}
                           onValueChange={(v) => setMiPushRegion(v as MiPushRegion)}
                         >
-                          <SelectTrigger aria-label="Region" className="max-w-[16rem]">
+                          <SelectTrigger id="push-settings-panel-region" className="max-w-[16rem]">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -633,8 +633,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           <CardContent className="space-y-6">
             <fieldset disabled={!manages} className="space-y-6">
             <div className="space-y-2">
-              <Label>Maximum campaigns per device, per day</Label>
-              <Input aria-label="Maximum campaigns per device, per day"
+              <Label htmlFor="push-settings-panel-maximum-campaigns-per-device-per-day">Maximum campaigns per device, per day</Label>
+              <Input id="push-settings-panel-maximum-campaigns-per-device-per-day"
                 type="number"
                 min={1}
                 max={50}
@@ -711,8 +711,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Maximum sends per minute</Label>
-              <Input aria-label="Maximum sends per minute"
+              <Label htmlFor="push-settings-panel-maximum-sends-per-minute">Maximum sends per minute</Label>
+              <Input id="push-settings-panel-maximum-sends-per-minute"
                 type="number"
                 min={1}
                 className="max-w-[10rem]"
@@ -885,8 +885,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Service account JSON</Label>
-            <Textarea aria-label="Service account JSON"
+            <Label htmlFor="push-settings-panel-service-account-json">Service account JSON</Label>
+            <Textarea id="push-settings-panel-service-account-json"
               value={fcmJson}
               onChange={(e) => {
                 setFcmJson(e.target.value);

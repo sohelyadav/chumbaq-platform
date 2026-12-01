@@ -389,12 +389,12 @@ export default function BannerEditorPage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Aspect ratio</Label>
+                <Label htmlFor="banner-editor-aspect-ratio">Aspect ratio</Label>
                 <Select
                   value={form.aspectRatio}
                   onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                 >
-                  <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="banner-editor-aspect-ratio"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {ASPECT_RATIOS.map((r) => (
                       <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -829,12 +829,12 @@ export default function BannerEditorPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Aspect ratio</Label>
+                    <Label htmlFor="banner-editor-aspect-ratio-2">Aspect ratio</Label>
                     <Select
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="banner-editor-aspect-ratio-2"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -937,12 +937,12 @@ export default function BannerEditorPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Aspect ratio</Label>
+                    <Label htmlFor="banner-editor-aspect-ratio-3">Aspect ratio</Label>
                     <Select
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="banner-editor-aspect-ratio-3"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>

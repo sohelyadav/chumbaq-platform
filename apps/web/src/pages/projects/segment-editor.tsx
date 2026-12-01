@@ -688,16 +688,16 @@ export default function SegmentEditorPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Name</Label>
-              <Input aria-label="Name"
+              <Label htmlFor="segment-editor-name">Name</Label>
+              <Input id="segment-editor-name"
                 value={name} maxLength={255}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Lapsed high-value buyers"
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea aria-label="Description"
+              <Label htmlFor="segment-editor-description">Description</Label>
+              <Textarea id="segment-editor-description"
                 value={description} rows={2}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Who this is, and why you would message them."
@@ -796,12 +796,12 @@ export default function SegmentEditorPage() {
           <CardContent className="space-y-4">
             <div className="flex flex-wrap items-end gap-4">
               <div className="space-y-2">
-                <Label>Evaluation</Label>
+                <Label htmlFor="segment-editor-evaluation">Evaluation</Label>
                 <Select
                   value={evaluationMode}
                   onValueChange={(v) => setEvaluationMode(v as SegmentEvaluationMode)}
                 >
-                  <SelectTrigger aria-label="Evaluation" className="w-[180px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="segment-editor-evaluation" className="w-[180px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="live">Live</SelectItem>
                     <SelectItem value="materialized">Materialised</SelectItem>
@@ -811,9 +811,9 @@ export default function SegmentEditorPage() {
 
               {evaluationMode === 'materialized' && (
                 <div className="space-y-2">
-                  <Label>Refresh every</Label>
+                  <Label htmlFor="segment-editor-refresh-every">Refresh every</Label>
                   <div className="flex items-center gap-2">
-                    <Input aria-label="Refresh every"
+                    <Input id="segment-editor-refresh-every"
                       className="w-[100px]" type="number"
                       min={MIN_REFRESH_MINUTES} max={MAX_REFRESH_MINUTES}
                       value={refreshMinutes}
@@ -825,12 +825,12 @@ export default function SegmentEditorPage() {
               )}
 
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label htmlFor="segment-editor-status">Status</Label>
                 <Select
                   value={activate ? 'active' : 'draft'}
                   onValueChange={(v) => setActivate(v === 'active')}
                 >
-                  <SelectTrigger aria-label="Status" className="w-[150px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="segment-editor-status" className="w-[150px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>

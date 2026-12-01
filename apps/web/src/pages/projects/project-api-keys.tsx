@@ -176,8 +176,8 @@ export default function ProjectApiKeysPage() {
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Key name</Label>
-                <Input aria-label="Key name"
+                <Label htmlFor="project-api-keys-key-name">Key name</Label>
+                <Input id="project-api-keys-key-name"
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   placeholder="e.g., Production API Key"

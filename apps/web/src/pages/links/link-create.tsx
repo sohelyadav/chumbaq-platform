@@ -204,27 +204,27 @@ export default function LinkCreatePage() {
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>iOS deep link URL</Label>
-                      <Input aria-label="iOS deep link URL" placeholder="myapp://path" {...register('iosUrl')} />
+                      <Label htmlFor="link-create-ios-deep-link-url">iOS deep link URL</Label>
+                      <Input id="link-create-ios-deep-link-url" placeholder="myapp://path" {...register('iosUrl')} />
                       {errors.iosUrl && <p className="text-xs text-destructive">{errors.iosUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>Android deep link URL</Label>
-                      <Input aria-label="Android deep link URL" placeholder="myapp://path" {...register('androidUrl')} />
+                      <Label htmlFor="link-create-android-deep-link-url">Android deep link URL</Label>
+                      <Input id="link-create-android-deep-link-url" placeholder="myapp://path" {...register('androidUrl')} />
                       {errors.androidUrl && <p className="text-xs text-destructive">{errors.androidUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>iOS fallback URL</Label>
-                      <Input aria-label="iOS fallback URL" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
+                      <Label htmlFor="link-create-ios-fallback-url">iOS fallback URL</Label>
+                      <Input id="link-create-ios-fallback-url" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android fallback URL</Label>
-                      <Input aria-label="Android fallback URL" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
+                      <Label htmlFor="link-create-android-fallback-url">Android fallback URL</Label>
+                      <Input id="link-create-android-fallback-url" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Deep link parameters (JSON)</Label>
-                    <Textarea aria-label="Deep link parameters (JSON)"
+                    <Label htmlFor="link-create-deep-link-parameters-json">Deep link parameters (JSON)</Label>
+                    <Textarea id="link-create-deep-link-parameters-json"
                       placeholder='{"screen": "product", "id": "123"}'
                       rows={4}
                       className="font-mono text-sm"
@@ -326,16 +326,16 @@ export default function LinkCreatePage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>OG title</Label>
-                    <Input aria-label="OG title" placeholder="Preview title" {...register('ogTitle')} />
+                    <Label htmlFor="link-create-og-title">OG title</Label>
+                    <Input id="link-create-og-title" placeholder="Preview title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG description</Label>
-                    <Textarea aria-label="OG description" placeholder="Preview description" rows={3} {...register('ogDescription')} />
+                    <Label htmlFor="link-create-og-description">OG description</Label>
+                    <Textarea id="link-create-og-description" placeholder="Preview description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG image URL</Label>
-                    <Input aria-label="OG image URL" placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
+                    <Label htmlFor="link-create-og-image-url">OG image URL</Label>
+                    <Input id="link-create-og-image-url" placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
                     {errors.ogImageUrl && (
                       <p className="text-xs text-destructive">{errors.ogImageUrl.message}</p>
                     )}
@@ -383,14 +383,14 @@ export default function LinkCreatePage() {
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Active</Label>
+                    <Label htmlFor="link-create-active">Active</Label>
                     <p className="text-xs text-muted-foreground">Enable or disable this link</p>
                   </div>
                   <Controller
                     name="isActive"
                     control={control}
                     render={({ field }) => (
-                      <Switch aria-label="Active" checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch id="link-create-active" checked={field.value} onCheckedChange={field.onChange} />
                     )}
                   />
                 </div>

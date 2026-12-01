@@ -209,8 +209,8 @@ export default function ProjectSelectorPage() {
           <form onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Project name</Label>
-                <Input aria-label="Project name" placeholder="My App" {...register('name')} />
+                <Label htmlFor="project-selector-project-name">Project name</Label>
+                <Input id="project-selector-project-name" placeholder="My App" {...register('name')} />
                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">

@@ -283,19 +283,19 @@ export default function SmsCampaignComposerPage() {
             <CardHeader><CardTitle>When</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Schedule for later</Label>
-                <Switch aria-label="Schedule for later" checked={later} onCheckedChange={setLater} />
+                <Label htmlFor="sms-campaign-composer-schedule-for-later">Schedule for later</Label>
+                <Switch id="sms-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
               {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Deliver in each recipient's timezone</Label>
+                  <Label htmlFor="sms-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>
                   <p className="text-xs text-muted-foreground">
                     At this local time, one wave per timezone. Texts at night get
                     complaints, and some countries forbid them.
                   </p>
                 </div>
-                <Switch aria-label="Deliver in each recipient's timezone" checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch id="sms-campaign-composer-deliver-in-each-recipient-s-timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
                 <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
@@ -307,13 +307,13 @@ export default function SmsCampaignComposerPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>A/B test</CardTitle>
+                  <CardTitle id="sms-ab-test-title">A/B test</CardTitle>
                   <CardDescription>
                     Compare wordings. Scored on conversions attributed to each
                     arm, with an optional hold-out to measure lift.
                   </CardDescription>
                 </div>
-                <Switch aria-label="A/B test" checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-labelledby="sms-ab-test-title" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -368,8 +368,8 @@ export default function SmsCampaignComposerPage() {
                   <p className="text-sm text-destructive">Weights add up to {weightTotal}%, not 100%.</p>
                 )}
                 <div className="flex items-center gap-2">
-                  <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input aria-label="Hold back as control"
+                  <Label htmlFor="sms-campaign-composer-hold-back-as-control" className="whitespace-nowrap">Hold back as control</Label>
+                  <Input id="sms-campaign-composer-hold-back-as-control"
                     type="number"
                     min={0}
                     max={50}

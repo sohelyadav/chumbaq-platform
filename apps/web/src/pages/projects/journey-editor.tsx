@@ -806,8 +806,8 @@ export default function JourneyEditorPage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Name</Label>
-              <Input aria-label="Name"
+              <Label htmlFor="journey-editor-name">Name</Label>
+              <Input id="journey-editor-name"
                 value={name}
                 maxLength={255}
                 onChange={(e) => setName(e.target.value)}
@@ -815,8 +815,8 @@ export default function JourneyEditorPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea aria-label="Description"
+              <Label htmlFor="journey-editor-description">Description</Label>
+              <Textarea id="journey-editor-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional — what this journey does and why."
@@ -836,12 +836,12 @@ export default function JourneyEditorPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Enter when</Label>
+                <Label htmlFor="journey-editor-enter-when">Enter when</Label>
                 <Select
                   value={triggerType}
                   onValueChange={(v) => setTriggerType(v as JourneyTrigger['type'])}
                 >
-                  <SelectTrigger aria-label="Enter when"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="journey-editor-enter-when"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="event">They do something</SelectItem>
                     <SelectItem
@@ -862,8 +862,8 @@ export default function JourneyEditorPage() {
 
               {triggerType === 'event' ? (
                 <div className="space-y-2">
-                  <Label>Event name</Label>
-                  <Input aria-label="Event name"
+                  <Label htmlFor="journey-editor-event-name">Event name</Label>
+                  <Input id="journey-editor-event-name"
                     value={eventName}
                     maxLength={255}
                     onChange={(e) => setEventName(e.target.value)}
@@ -872,12 +872,12 @@ export default function JourneyEditorPage() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Audience</Label>
+                  <Label htmlFor="journey-editor-audience">Audience</Label>
                   {segmentsLoading ? (
                     <Skeleton className="h-9 w-full" />
                   ) : (
                     <Select value={triggerSegmentId} onValueChange={setTriggerSegmentId}>
-                      <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                      <SelectTrigger id="journey-editor-audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                       <SelectContent>
                         {segments.map((seg) => (
                           <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -952,20 +952,20 @@ export default function JourneyEditorPage() {
                   {step.type === 'wait' && (
                     <div className="flex items-end gap-2">
                       <div className="w-32 space-y-2">
-                        <Label>Wait for</Label>
-                        <Input aria-label="Wait for"
+                        <Label htmlFor={`step-${index}-wait-for`}>Wait for</Label>
+                        <Input id={`step-${index}-wait-for`}
                           value={step.amount}
                           inputMode="decimal"
                           onChange={(e) => patchWait(step.id, { amount: e.target.value })}
                         />
                       </div>
                       <div className="w-40 space-y-2">
-                        <Label>Unit</Label>
+                        <Label htmlFor={`step-${index}-unit`}>Unit</Label>
                         <Select
                           value={step.unit}
                           onValueChange={(v) => patchWait(step.id, { unit: v as WaitUnit })}
                         >
-                          <SelectTrigger aria-label="Unit"><SelectValue /></SelectTrigger>
+                          <SelectTrigger id={`step-${index}-unit`}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="minutes">minutes</SelectItem>
                             <SelectItem value="hours">hours</SelectItem>
@@ -979,8 +979,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_push' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Title</Label>
-                        <Input aria-label="Title"
+                        <Label htmlFor={`step-${index}-title`}>Title</Label>
+                        <Input id={`step-${index}-title`}
                           value={step.title}
                           maxLength={255}
                           onChange={(e) => patchPush(step.id, { title: e.target.value })}
@@ -988,8 +988,8 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Body</Label>
-                        <Textarea aria-label="Body"
+                        <Label htmlFor={`step-${index}-body`}>Body</Label>
+                        <Textarea id={`step-${index}-body`}
                           value={step.body}
                           onChange={(e) => patchPush(step.id, { body: e.target.value })}
                           placeholder="Optional"
@@ -999,16 +999,16 @@ export default function JourneyEditorPage() {
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>Image URL</Label>
-                          <Input aria-label="Image URL"
+                          <Label htmlFor={`step-${index}-image-url`}>Image URL</Label>
+                          <Input id={`step-${index}-image-url`}
                             value={step.imageUrl}
                             onChange={(e) => patchPush(step.id, { imageUrl: e.target.value })}
                             placeholder="Optional"
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Deep link</Label>
-                          <Input aria-label="Deep link"
+                          <Label htmlFor={`step-${index}-deep-link`}>Deep link</Label>
+                          <Input id={`step-${index}-deep-link`}
                             value={step.deepLinkUrl}
                             onChange={(e) => patchPush(step.id, { deepLinkUrl: e.target.value })}
                             placeholder="Optional"
@@ -1021,8 +1021,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_email' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Subject</Label>
-                        <Input aria-label="Subject"
+                        <Label htmlFor={`step-${index}-subject`}>Subject</Label>
+                        <Input id={`step-${index}-subject`}
                           value={step.subject}
                           maxLength={255}
                           onChange={(e) => patchEmail(step.id, { subject: e.target.value })}
@@ -1030,8 +1030,8 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Preview text</Label>
-                        <Input aria-label="Preview text"
+                        <Label htmlFor={`step-${index}-preview-text`}>Preview text</Label>
+                        <Input id={`step-${index}-preview-text`}
                           value={step.preheader}
                           maxLength={255}
                           onChange={(e) => patchEmail(step.id, { preheader: e.target.value })}
@@ -1039,8 +1039,8 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>HTML</Label>
-                        <Textarea aria-label="HTML"
+                        <Label htmlFor={`step-${index}-html`}>HTML</Label>
+                        <Textarea id={`step-${index}-html`}
                           value={step.html}
                           onChange={(e) => patchEmail(step.id, { html: e.target.value })}
                           placeholder="<p>Hi {{firstName}}, ...</p>"
@@ -1060,16 +1060,16 @@ export default function JourneyEditorPage() {
                     <div className="space-y-4">
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div className="space-y-2 sm:col-span-2">
-                          <Label>Template</Label>
-                          <Input aria-label="Template"
+                          <Label htmlFor={`step-${index}-template`}>Template</Label>
+                          <Input id={`step-${index}-template`}
                             value={step.templateId}
                             onChange={(e) => patchWhatsApp(step.id, { templateId: e.target.value })}
                             placeholder="order_shipped"
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Language</Label>
-                          <Input aria-label="Language"
+                          <Label htmlFor={`step-${index}-language`}>Language</Label>
+                          <Input id={`step-${index}-language`}
                             value={step.language}
                             onChange={(e) => patchWhatsApp(step.id, { language: e.target.value })}
                             placeholder="en"
@@ -1077,8 +1077,8 @@ export default function JourneyEditorPage() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Values, one per line</Label>
-                        <Textarea aria-label="Values, one per line"
+                        <Label htmlFor={`step-${index}-values-one-per-line`}>Values, one per line</Label>
+                        <Textarea id={`step-${index}-values-one-per-line`}
                           value={step.values}
                           onChange={(e) => patchWhatsApp(step.id, { values: e.target.value })}
                           placeholder={'{{firstName|there}}\n{{trait.orderId}}'}
@@ -1097,8 +1097,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_sms' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Text</Label>
-                        <Textarea aria-label="Text"
+                        <Label htmlFor={`step-${index}-text`}>Text</Label>
+                        <Textarea id={`step-${index}-text`}
                           value={step.body}
                           maxLength={1600}
                           onChange={(e) => patchSms(step.id, { body: e.target.value })}
@@ -1122,7 +1122,7 @@ export default function JourneyEditorPage() {
                   {step.type === 'branch' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Audience</Label>
+                        <Label htmlFor={`step-${index}-audience`}>Audience</Label>
                         {segmentsLoading ? (
                           <Skeleton className="h-9 w-full" />
                         ) : (
@@ -1130,7 +1130,7 @@ export default function JourneyEditorPage() {
                             value={step.segmentId}
                             onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
                           >
-                            <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                            <SelectTrigger id={`step-${index}-audience`}><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                             <SelectContent>
                               {segments.map((seg) => (
                                 <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -1144,12 +1144,12 @@ export default function JourneyEditorPage() {
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>If they are a member, go to</Label>
+                          <Label htmlFor={`step-${index}-if-they-are-a-member-go-to`}>If they are a member, go to</Label>
                           <Select
                             value={step.ifMemberId}
                             onValueChange={(v) => patchBranch(step.id, { ifMemberId: v })}
                           >
-                            <SelectTrigger aria-label="If they are a member, go to"><SelectValue placeholder="Choose a step" /></SelectTrigger>
+                            <SelectTrigger id={`step-${index}-if-they-are-a-member-go-to`}><SelectValue placeholder="Choose a step" /></SelectTrigger>
                             <SelectContent>
                               {steps.map((target, targetIndex) => (
                                 <SelectItem key={target.id} value={target.id}>
@@ -1160,12 +1160,12 @@ export default function JourneyEditorPage() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label>If they are not, go to</Label>
+                          <Label htmlFor={`step-${index}-if-they-are-not-go-to`}>If they are not, go to</Label>
                           <Select
                             value={step.ifNotId}
                             onValueChange={(v) => patchBranch(step.id, { ifNotId: v })}
                           >
-                            <SelectTrigger aria-label="If they are not, go to"><SelectValue placeholder="Choose a step" /></SelectTrigger>
+                            <SelectTrigger id={`step-${index}-if-they-are-not-go-to`}><SelectValue placeholder="Choose a step" /></SelectTrigger>
                             <SelectContent>
                               {steps.map((target, targetIndex) => (
                                 <SelectItem key={target.id} value={target.id}>

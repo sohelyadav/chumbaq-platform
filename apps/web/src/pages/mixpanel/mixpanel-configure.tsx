@@ -110,8 +110,8 @@ export default function MixpanelConfigurePage() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Service account username</Label>
-              <Input aria-label="Service account username"
+              <Label htmlFor="mixpanel-configure-service-account-username">Service account username</Label>
+              <Input id="mixpanel-configure-service-account-username"
                 placeholder="service-account@mixpanel.com"
                 {...register('serviceAccountUsername', { required: 'Username is required' })}
               />
@@ -120,9 +120,9 @@ export default function MixpanelConfigurePage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>Service account password</Label>
+              <Label htmlFor="mixpanel-configure-service-account-password">Service account password</Label>
               <div className="relative">
-                <Input aria-label="Service account password"
+                <Input id="mixpanel-configure-service-account-password"
                   type={showPassword ? 'text' : 'password'}
                   placeholder="Service account secret"
                   {...register('serviceAccountPassword', { required: 'Password is required' })}
@@ -140,8 +140,8 @@ export default function MixpanelConfigurePage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>Mixpanel project ID</Label>
-              <Input aria-label="Mixpanel project ID"
+              <Label htmlFor="mixpanel-configure-mixpanel-project-id">Mixpanel project ID</Label>
+              <Input id="mixpanel-configure-mixpanel-project-id"
                 placeholder="123456"
                 {...register('mixpanelProjectId', { required: 'Project ID is required' })}
               />

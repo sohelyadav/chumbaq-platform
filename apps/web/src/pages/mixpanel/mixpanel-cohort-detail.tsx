@@ -181,8 +181,8 @@ export default function MixpanelCohortDetailPage() {
           <form onSubmit={handleSubmit(onSendPush)} className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Title</Label>
-                <Input aria-label="Title"
+                <Label htmlFor="mixpanel-cohort-detail-title">Title</Label>
+                <Input id="mixpanel-cohort-detail-title"
                   placeholder="Notification title"
                   {...register('title', { required: 'Title is required' })}
                 />
@@ -191,8 +191,8 @@ export default function MixpanelCohortDetailPage() {
                 )}
               </div>
               <div className="space-y-2">
-                <Label>Body</Label>
-                <Input aria-label="Body"
+                <Label htmlFor="mixpanel-cohort-detail-body">Body</Label>
+                <Input id="mixpanel-cohort-detail-body"
                   placeholder="Notification body"
                   {...register('body', { required: 'Body is required' })}
                 />
@@ -202,8 +202,8 @@ export default function MixpanelCohortDetailPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Deep link URL (optional)</Label>
-              <Input aria-label="Deep link URL (optional)" placeholder="myapp://screen/path" {...register('deepLinkUrl')} />
+              <Label htmlFor="mixpanel-cohort-detail-deep-link-url-optional">Deep link URL (optional)</Label>
+              <Input id="mixpanel-cohort-detail-deep-link-url-optional" placeholder="myapp://screen/path" {...register('deepLinkUrl')} />
             </div>
             <div className="space-y-2">
               <Label>Platforms</Label>

@@ -110,7 +110,7 @@ function SenderCard({ projectId }: { projectId: string }) {
         </div>
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Only text people who opted in</p>
+            <Label htmlFor="sms-require-opt-in">Only text people who opted in</Label>
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>smsOptIn: true</code>. Off:
               everyone with a number who has not opted out. Marketing texts
@@ -118,7 +118,7 @@ function SenderCard({ projectId }: { projectId: string }) {
               unless you collect consent some other way.
             </p>
           </div>
-          <Switch aria-label="Only text people who opted in"
+          <Switch id="sms-require-opt-in"
             checked={form.requireOptIn}
             onCheckedChange={(requireOptIn) => setForm({ ...form, requireOptIn })}
           />

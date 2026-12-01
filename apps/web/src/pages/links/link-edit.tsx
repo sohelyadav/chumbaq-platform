@@ -194,17 +194,17 @@ export default function LinkEditPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Destination URL</Label>
-                  <Input aria-label="Destination URL" placeholder="https://example.com/page" {...register('longUrl')} />
+                  <Label htmlFor="link-edit-destination-url">Destination URL</Label>
+                  <Input id="link-edit-destination-url" placeholder="https://example.com/page" {...register('longUrl')} />
                   {errors.longUrl && <p className="text-xs text-destructive">{errors.longUrl.message}</p>}
                 </div>
                 <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input aria-label="Title" placeholder="My awesome link" {...register('title')} />
+                  <Label htmlFor="link-edit-title">Title</Label>
+                  <Input id="link-edit-title" placeholder="My awesome link" {...register('title')} />
                 </div>
                 <div className="space-y-2">
-                  <Label>Tags (comma-separated)</Label>
-                  <Input aria-label="Tags (comma-separated)" placeholder="marketing, summer-campaign" {...register('tags')} />
+                  <Label htmlFor="link-edit-tags-comma-separated">Tags (comma-separated)</Label>
+                  <Input id="link-edit-tags-comma-separated" placeholder="marketing, summer-campaign" {...register('tags')} />
                 </div>
               </CardContent>
             </Card>
@@ -219,25 +219,25 @@ export default function LinkEditPage() {
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>iOS deep link URL</Label>
-                      <Input aria-label="iOS deep link URL" placeholder="myapp://path" {...register('iosUrl')} />
+                      <Label htmlFor="link-edit-ios-deep-link-url">iOS deep link URL</Label>
+                      <Input id="link-edit-ios-deep-link-url" placeholder="myapp://path" {...register('iosUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android deep link URL</Label>
-                      <Input aria-label="Android deep link URL" placeholder="myapp://path" {...register('androidUrl')} />
+                      <Label htmlFor="link-edit-android-deep-link-url">Android deep link URL</Label>
+                      <Input id="link-edit-android-deep-link-url" placeholder="myapp://path" {...register('androidUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>iOS fallback URL</Label>
-                      <Input aria-label="iOS fallback URL" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
+                      <Label htmlFor="link-edit-ios-fallback-url">iOS fallback URL</Label>
+                      <Input id="link-edit-ios-fallback-url" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android fallback URL</Label>
-                      <Input aria-label="Android fallback URL" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
+                      <Label htmlFor="link-edit-android-fallback-url">Android fallback URL</Label>
+                      <Input id="link-edit-android-fallback-url" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Deep link parameters (JSON)</Label>
-                    <Textarea aria-label="Deep link parameters (JSON)" rows={4} className="font-mono text-sm" {...register('deepLinkParams')} />
+                    <Label htmlFor="link-edit-deep-link-parameters-json">Deep link parameters (JSON)</Label>
+                    <Textarea id="link-edit-deep-link-parameters-json" rows={4} className="font-mono text-sm" {...register('deepLinkParams')} />
                   </div>
                 </CardContent>
               </Card>
@@ -334,16 +334,16 @@ export default function LinkEditPage() {
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>OG title</Label>
-                    <Input aria-label="OG title" {...register('ogTitle')} />
+                    <Label htmlFor="link-edit-og-title">OG title</Label>
+                    <Input id="link-edit-og-title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG description</Label>
-                    <Textarea aria-label="OG description" rows={3} {...register('ogDescription')} />
+                    <Label htmlFor="link-edit-og-description">OG description</Label>
+                    <Textarea id="link-edit-og-description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG image URL</Label>
-                    <Input aria-label="OG image URL" {...register('ogImageUrl')} />
+                    <Label htmlFor="link-edit-og-image-url">OG image URL</Label>
+                    <Input id="link-edit-og-image-url" {...register('ogImageUrl')} />
                   </div>
                 </CardContent>
               </Card>
@@ -388,14 +388,14 @@ export default function LinkEditPage() {
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Active</Label>
+                    <Label htmlFor="link-edit-active">Active</Label>
                     <p className="text-xs text-muted-foreground">Enable or disable this link</p>
                   </div>
                   <Controller
                     name="isActive"
                     control={control}
                     render={({ field }) => (
-                      <Switch aria-label="Active" checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch id="link-edit-active" checked={field.value} onCheckedChange={field.onChange} />
                     )}
                   />
                 </div>

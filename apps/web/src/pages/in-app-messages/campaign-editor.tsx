@@ -687,8 +687,8 @@ export default function CampaignEditorPage() {
 
               {/* Campaign name */}
               <div className="space-y-2">
-                <Label>Campaign name</Label>
-                <Input aria-label="Campaign name"
+                <Label htmlFor="campaign-editor-campaign-name">Campaign name</Label>
+                <Input id="campaign-editor-campaign-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Welcome Offer Modal"
@@ -722,16 +722,16 @@ export default function CampaignEditorPage() {
               <Card>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Title *</Label>
-                    <Input aria-label="Title"
+                    <Label htmlFor="campaign-editor-title">Title *</Label>
+                    <Input id="campaign-editor-title"
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
                       placeholder="Welcome to our app!"
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Body</Label>
-                    <Textarea aria-label="Body"
+                    <Label htmlFor="campaign-editor-body">Body</Label>
+                    <Textarea id="campaign-editor-body"
                       value={form.body}
                       onChange={(e) => setForm({ ...form, body: e.target.value })}
                       placeholder="Add a description for your message..."
@@ -741,17 +741,17 @@ export default function CampaignEditorPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="space-y-2 sm:col-span-2">
-                      <Label>Image URL</Label>
-                      <Input aria-label="Image URL"
+                      <Label htmlFor="campaign-editor-image-url">Image URL</Label>
+                      <Input id="campaign-editor-image-url"
                         value={form.imageUrl}
                         onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                         placeholder="https://example.com/hero.png"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Position</Label>
+                      <Label htmlFor="campaign-editor-position">Position</Label>
                       <Select value={form.imagePosition} onValueChange={(v) => setForm({ ...form, imagePosition: v })}>
-                        <SelectTrigger aria-label="Position"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="campaign-editor-position"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="top">Top</SelectItem>
                           <SelectItem value="center">Center</SelectItem>
@@ -876,17 +876,17 @@ export default function CampaignEditorPage() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Corner radius</Label>
-                      <Input aria-label="Corner radius"
+                      <Label htmlFor="campaign-editor-corner-radius">Corner radius</Label>
+                      <Input id="campaign-editor-corner-radius"
                         type="number"
                         value={form.theme.borderRadius ?? 16}
                         onChange={(e) => updateTheme('borderRadius', parseInt(e.target.value, 10))}
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Animation</Label>
+                      <Label htmlFor="campaign-editor-animation">Animation</Label>
                       <Select value={form.theme.animation || 'fade'} onValueChange={(v: any) => updateTheme('animation', v)}>
-                        <SelectTrigger aria-label="Animation"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="campaign-editor-animation"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {ANIMATIONS.map((a) => (
                             <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
@@ -905,8 +905,8 @@ export default function CampaignEditorPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Auto-dismiss (seconds)</Label>
-                    <Input aria-label="Auto-dismiss (seconds)"
+                    <Label htmlFor="campaign-editor-auto-dismiss-seconds">Auto-dismiss (seconds)</Label>
+                    <Input id="campaign-editor-auto-dismiss-seconds"
                       type="number"
                       value={form.autoDismissSeconds ?? ''}
                       onChange={(e) => setForm({ ...form, autoDismissSeconds: e.target.value ? parseInt(e.target.value, 10) : null })}
@@ -951,8 +951,8 @@ export default function CampaignEditorPage() {
               {form.triggerType === 'on_event' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Event name</Label>
-                    <Input aria-label="Event name"
+                    <Label htmlFor="campaign-editor-event-name">Event name</Label>
+                    <Input id="campaign-editor-event-name"
                       value={form.triggerEvent}
                       onChange={(e) => setForm({ ...form, triggerEvent: e.target.value })}
                       placeholder="e.g. purchase_completed"
@@ -964,8 +964,8 @@ export default function CampaignEditorPage() {
               {form.triggerType === 'on_screen' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Screen name</Label>
-                    <Input aria-label="Screen name"
+                    <Label htmlFor="campaign-editor-screen-name">Screen name</Label>
+                    <Input id="campaign-editor-screen-name"
                       value={form.triggerScreen}
                       onChange={(e) => setForm({ ...form, triggerScreen: e.target.value })}
                       placeholder="e.g. home, product_detail"
@@ -977,16 +977,16 @@ export default function CampaignEditorPage() {
               <Card>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>Delay before showing (seconds)</Label>
-                    <Input aria-label="Delay before showing (seconds)"
+                    <Label htmlFor="campaign-editor-delay-before-showing-seconds">Delay before showing (seconds)</Label>
+                    <Input id="campaign-editor-delay-before-showing-seconds"
                       type="number"
                       value={form.triggerDelaySeconds}
                       onChange={(e) => setForm({ ...form, triggerDelaySeconds: parseInt(e.target.value, 10) || 0 })}
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>Priority</Label>
-                    <Input aria-label="Priority"
+                    <Label htmlFor="campaign-editor-priority">Priority</Label>
+                    <Input id="campaign-editor-priority"
                       type="number"
                       value={form.priority}
                       onChange={(e) => setForm({ ...form, priority: parseInt(e.target.value, 10) || 0 })}
@@ -1026,8 +1026,8 @@ export default function CampaignEditorPage() {
               {form.userType === 'cohort' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Mixpanel cohort ID</Label>
-                    <Input aria-label="Mixpanel cohort ID"
+                    <Label htmlFor="campaign-editor-mixpanel-cohort-id">Mixpanel cohort ID</Label>
+                    <Input id="campaign-editor-mixpanel-cohort-id"
                       value={form.mixpanelCohortId}
                       onChange={(e) => setForm({ ...form, mixpanelCohortId: e.target.value })}
                       placeholder="Paste cohort ID"
@@ -1077,8 +1077,8 @@ export default function CampaignEditorPage() {
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Max shows per person</Label>
-                      <Input aria-label="Max shows per person"
+                      <Label htmlFor="campaign-editor-max-shows-per-person">Max shows per person</Label>
+                      <Input id="campaign-editor-max-shows-per-person"
                         type="number"
                         value={form.maxImpressionsPerUser ?? ''}
                         onChange={(e) => setForm({ ...form, maxImpressionsPerUser: e.target.value ? parseInt(e.target.value, 10) : null })}
@@ -1086,8 +1086,8 @@ export default function CampaignEditorPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Min interval (seconds)</Label>
-                      <Input aria-label="Min interval (seconds)"
+                      <Label htmlFor="campaign-editor-min-interval-seconds">Min interval (seconds)</Label>
+                      <Input id="campaign-editor-min-interval-seconds"
                         type="number"
                         value={form.minIntervalSeconds ?? ''}
                         onChange={(e) => setForm({ ...form, minIntervalSeconds: e.target.value ? parseInt(e.target.value, 10) : null })}

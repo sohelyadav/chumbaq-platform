@@ -235,8 +235,8 @@ export default function ProjectSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Project name</Label>
-                <Input aria-label="Project name" {...register('name')} />
+                <Label htmlFor="project-settings-project-name">Project name</Label>
+                <Input id="project-settings-project-name" {...register('name')} />
                 {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">
@@ -248,8 +248,8 @@ export default function ProjectSettingsPage() {
             </div>
             <DomainProof projectId={projectId as string} />
             <div className="space-y-2">
-              <Label>Web fallback URL</Label>
-              <Input aria-label="Web fallback URL" placeholder="https://example.com" {...register('webFallbackUrl')} />
+              <Label htmlFor="project-settings-web-fallback-url">Web fallback URL</Label>
+              <Input id="project-settings-web-fallback-url" placeholder="https://example.com" {...register('webFallbackUrl')} />
               {errors.webFallbackUrl && (
                 <p className="text-xs text-destructive">{errors.webFallbackUrl.message}</p>
               )}
@@ -266,22 +266,22 @@ export default function ProjectSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Bundle ID</Label>
-                <Input aria-label="Bundle ID" placeholder="com.example.myapp" {...register('iosBundleId')} />
+                <Label htmlFor="project-settings-bundle-id">Bundle ID</Label>
+                <Input id="project-settings-bundle-id" placeholder="com.example.myapp" {...register('iosBundleId')} />
               </div>
               <div className="space-y-2">
-                <Label>Team ID</Label>
-                <Input aria-label="Team ID" placeholder="ABCDE12345" {...register('iosTeamId')} />
+                <Label htmlFor="project-settings-team-id">Team ID</Label>
+                <Input id="project-settings-team-id" placeholder="ABCDE12345" {...register('iosTeamId')} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>App Store URL</Label>
-                <Input aria-label="App Store URL" placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
+                <Label htmlFor="project-settings-app-store-url">App Store URL</Label>
+                <Input id="project-settings-app-store-url" placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
               </div>
               <div className="space-y-2">
-                <Label>App Store ID</Label>
-                <Input aria-label="App Store ID" placeholder="123456789" {...register('iosAppStoreId')} />
+                <Label htmlFor="project-settings-app-store-id">App Store ID</Label>
+                <Input id="project-settings-app-store-id" placeholder="123456789" {...register('iosAppStoreId')} />
               </div>
             </div>
           </CardContent>
@@ -296,8 +296,8 @@ export default function ProjectSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Package name</Label>
-                <Input aria-label="Package name" placeholder="com.example.myapp" {...register('androidPackageName')} />
+                <Label htmlFor="project-settings-package-name">Package name</Label>
+                <Input id="project-settings-package-name" placeholder="com.example.myapp" {...register('androidPackageName')} />
               </div>
               <div className="space-y-2">
                 <Label>Play Store URL</Label>
@@ -308,8 +308,8 @@ export default function ProjectSettingsPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>SHA-256 fingerprints</Label>
-              <Input aria-label="SHA-256 fingerprints"
+              <Label htmlFor="project-settings-sha-256-fingerprints">SHA-256 fingerprints</Label>
+              <Input id="project-settings-sha-256-fingerprints"
                 placeholder="AA:BB:CC:DD:..."
                 {...register('androidSha256Fingerprints')}
               />
