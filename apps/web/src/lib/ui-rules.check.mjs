@@ -58,12 +58,23 @@ const LINE_RULES = {
 };
 const RAW_H1 = (l) => /<h1/.test(l);
 
-// Sentence case: "Save changes", not "Save Changes". A second word that is a proper noun keeps its capital.
+// Sentence case: "Save changes", not "Save Changes". After the first word only proper nouns, acronyms and
+// whole phrases from PHRASES keep a capital; a word that starts a new sentence is left alone.
 const TITLE_TAGS = ['Button', 'Label', 'TableHead', 'CardTitle', 'TabsTrigger', 'DropdownMenuItem'];
 const PROPER = new Set(
-  'Chumbaq Firebase Apple Push Mi Huawei Vivo Honor OPPO Xiaomi WhatsApp Mixpanel Twilio Meta Resend Brevo Amazon Google Razorpay Interakt Gupshup Store Play SES APNs FCM TestFlight Xcode Android iOS'.split(' '),
+  'Chumbaq Firebase WhatsApp Mixpanel Twilio Resend Brevo Interakt Gupshup Razorpay Android iOS TestFlight Xcode APNs FCM Free'.split(' '),
 );
-const TITLE_CASE = /^[A-Z][a-z]+ ([A-Z][A-Za-z]*)/;
+const PHRASES = /\b(?:Mi|Apple|Huawei|Vivo|Honor|OPPO) Push(?: Kit)?\b|\b(?:Play|App) Store\b|\bAmazon SES\b|\bMeta Cloud API\b/g;
+function titleCased(text) {
+  const words = text.replace(PHRASES, 'x').replace(/^[^A-Za-z]+/, '').trim().split(/\s+/);
+  if (words.length < 2) return false;
+  return words.slice(1).some((w, i) => {
+    const bare = w.replace(/^[("'“]+|[)"'”,;:.!?…]+$/g, '');
+    if (!/^[A-Z]/.test(bare) || bare.length < 2) return false; // lower case, or a lone "I"
+    if (/^[A-Z0-9/-]+$/.test(bare) || PROPER.has(bare)) return false; // acronym, proper noun
+    return !/[.!?:·]$/.test(words[i]); // a capital after a sentence end is fine
+  });
+}
 function titleCaseLines(text) {
   const hits = [];
   let open = null;
@@ -76,13 +87,10 @@ function titleCaseLines(text) {
     // text on the line that opens the tag, or bare text lines inside a tag opened earlier
     const inside = tag || (open && !/^\s*(?:<\/|\{|[a-zA-Z-]+=)/.test(l));
     if (inside) {
-      const bare = open && !tag && /^\s*[^<>{}=]+$/.test(l) ? [l.trim()] : [];
-      for (const c of [...chunks, ...bare]) {
-        const m = c.trim().match(TITLE_CASE);
-        if (m && !PROPER.has(m[1]) && !/^[A-Z]{2,}$/.test(m[1]) && !/^(?:Mi|Apple|Huawei|Vivo|Honor|OPPO) Push|^(?:Play|App) Store/.test(c.trim())) hits.push(i + 1);
-      }
+      const bare = open && !tag && !/^\s*\/\//.test(l) && /^\s*[^<>{}=]+$/.test(l) ? [l.trim()] : [];
+      if ([...chunks, ...bare].some((c) => titleCased(c))) hits.push(i + 1);
     }
-    if (open && l.includes(`</${open}>`)) open = null;
+    if (open && (l.includes(`</${open}>`) || /\/>\s*$/.test(l))) open = null;
   });
   return hits;
 }
