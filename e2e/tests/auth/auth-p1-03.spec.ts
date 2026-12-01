@@ -818,6 +818,10 @@ test('AUTH-241 a refresh that succeeds while /auth/me fails keeps the session on
     expect((await refreshed).status()).toBe(200);
     await expect(page).toHaveURL(/\/login$/);
     await page.unrouteAll();
+    // The app's own navigation to /login can still be in flight: reload only once it has settled.
+    await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await page.waitForLoadState('load');
+    await page.waitForLoadState('networkidle');
 
     const refreshes = recordRequests(page, '/api/auth/refresh');
     await page.reload();

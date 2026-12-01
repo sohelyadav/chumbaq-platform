@@ -1,3 +1,4 @@
+import { pickHeaderAction } from '../../support/row-menu';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Page, Request } from '@playwright/test';
 import { adminUrl, enrolAndSignInStaff } from '../../support/admin';
@@ -14,7 +15,6 @@ import {
   factorResetRows,
   handoffRows,
   jwtClaims,
-  linkActionsButton,
   makeStaffSignInStale,
   makeSuperAdmin,
   openTenantPage,
@@ -240,7 +240,7 @@ test('ADMTEN-171 a code works once', async ({ page, context, clientIp }) => {
   await tab.goto(handoff.url);
   const failure = tab.getByRole('alert');
   await expect(failure).toContainText(LINK_INVALID);
-  await expect(failure.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
+  await expect(tab.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
   await expect(viewAsBanner(tab)).toHaveCount(0);
   expect(await storedViewAs(tab)).toBeNull();
 
@@ -260,7 +260,7 @@ test('ADMTEN-173 an expired code is refused', async ({ page, context, clientIp }
   expect((await answered).status()).toBe(400);
   const failure = tab.getByRole('alert');
   await expect(failure).toContainText(LINK_INVALID);
-  await expect(failure.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
+  await expect(tab.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
   expect(await storedViewAs(tab)).toBeNull();
 
   const [after] = await handoffRows({ targetId: tenant.userId });
@@ -433,8 +433,7 @@ test('ADMTEN-186 writes are refused with a read-only toast', async ({ page, clie
   await viewAs.goto(`/projects/${project.id}/links/${link.id}`);
   await expect(viewAs.getByText('Kept in view-as').first()).toBeVisible();
 
-  await linkActionsButton(viewAs).click();
-  await viewAs.getByRole('menuitem', { name: 'Delete Link' }).click();
+  await pickHeaderAction(viewAs, 'Delete Link');
   const dialog = viewAs.getByRole('dialog', { name: 'Delete Link' });
   const [response] = await Promise.all([
     viewAs.waitForResponse((r) => r.url().endsWith(`/api/links/${link.id}`) && r.request().method() === 'DELETE'),
