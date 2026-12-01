@@ -58,6 +58,35 @@ const LINE_RULES = {
 };
 const RAW_H1 = (l) => /<h1/.test(l);
 
+// Sentence case: "Save changes", not "Save Changes". A second word that is a proper noun keeps its capital.
+const TITLE_TAGS = ['Button', 'Label', 'TableHead', 'CardTitle', 'TabsTrigger', 'DropdownMenuItem'];
+const PROPER = new Set(
+  'Chumbaq Firebase Apple Push Mi Huawei Vivo Honor OPPO Xiaomi WhatsApp Mixpanel Twilio Meta Resend Brevo Amazon Google Razorpay Interakt Gupshup Store Play SES APNs FCM TestFlight Xcode Android iOS'.split(' '),
+);
+const TITLE_CASE = /^[A-Z][a-z]+ ([A-Z][A-Za-z]*)/;
+function titleCaseLines(text) {
+  const hits = [];
+  let open = null;
+  text.split('\n').forEach((l, i) => {
+    const chunks = [];
+    const re = />([^<>{}]+)(?=<|$)/g;
+    for (let m; (m = re.exec(l)); ) chunks.push(m[1]);
+    const tag = TITLE_TAGS.find((t) => new RegExp(`<${t}\\b`).test(l));
+    if (tag && !l.includes(`</${tag}>`) && !/\/>\s*$/.test(l)) open = tag;
+    // text on the line that opens the tag, or bare text lines inside a tag opened earlier
+    const inside = tag || (open && !/^\s*(?:<\/|\{|[a-zA-Z-]+=)/.test(l));
+    if (inside) {
+      const bare = open && !tag && /^\s*[^<>{}=]+$/.test(l) ? [l.trim()] : [];
+      for (const c of [...chunks, ...bare]) {
+        const m = c.trim().match(TITLE_CASE);
+        if (m && !PROPER.has(m[1]) && !/^[A-Z]{2,}$/.test(m[1]) && !/^(?:Mi|Apple|Huawei|Vivo|Honor|OPPO) Push|^(?:Play|App) Store/.test(c.trim())) hits.push(i + 1);
+      }
+    }
+    if (open && l.includes(`</${open}>`)) open = null;
+  });
+  return hits;
+}
+
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
@@ -87,6 +116,7 @@ for (const abs of files) {
     }
     if (!H1_ALLOWED.includes(file) && !exempt.has('raw-h1') && RAW_H1(l)) add(file, 'raw-h1', i + 1);
   });
+  for (const line of titleCaseLines(text)) add(file, 'title-case', line);
   if (file.startsWith('pages/')) {
     const loads =
       /\buseQuery\(/.test(text) || new RegExp(`from '@/hooks/use-(?!(?:${OK_HOOKS.replace(/use-/g, '')})')`).test(text);
@@ -96,7 +126,7 @@ for (const abs of files) {
   }
 }
 
-const RULES = [...Object.keys(LINE_RULES), 'raw-h1', 'no-error-state'];
+const RULES = [...Object.keys(LINE_RULES), 'raw-h1', 'title-case', 'no-error-state'];
 const current = {};
 for (const file of Object.keys(counts).sort()) {
   for (const rule of RULES) {
