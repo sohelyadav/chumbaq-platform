@@ -712,7 +712,7 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
     ]);
     expect(refused.status()).toBe(403);
     await expect(toasts(viewAs).filter({ hasText: 'Read-only session' }).first()).toContainText(READ_ONLY);
-    await expect(reachLine(viewAs)).toHaveText('Choose an audience to see its reach.');
+    await expect(reachLine(viewAs)).toContainText('Could not count the audience.');
     await expect(sendButton(viewAs)).toBeDisabled();
     await viewAs.getByLabel('Subject').fill('From view-as');
     await expect(sendButton(viewAs)).toBeEnabled();

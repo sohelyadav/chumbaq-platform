@@ -502,7 +502,8 @@ test('SMSWA-184 composer on a project without a provider', async ({ page }) => {
   await expect(notice).toHaveText(COMPOSER_NOT_SET_UP);
   const message = card(page, 'Message');
   await expect(message.getByRole('combobox')).toHaveText('Choose an approved template');
-  await expect(message.getByText(NO_APPROVED, { exact: true })).toBeVisible();
+  // No provider: the template request is not made, so no "none" sentence either.
+  await expect(message.getByText(NO_APPROVED, { exact: true })).toHaveCount(0);
   await expect(message.getByRole('button', { name: 'Refresh templates' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send campaign' })).toBeDisabled();
   await card(page, 'Preview').getByPlaceholder('Send a test to +…').fill('+14155550111');

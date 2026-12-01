@@ -767,7 +767,8 @@ test('EMAIL-192 view-as writes are refused', async ({ page, browser, baseURL }) 
   await expectRefused('POST', '/api/email/audience-preview', () => page.goto(`/projects/${p.project.id}/email/new`), {
     countToasts: false,
   });
-  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  // The refused count is said so (with Retry), not shown as "choose an audience".
+  await expect(reachLine(page)).toContainText('Could not count the audience.');
   await page.getByLabel('Subject').fill('From view-as');
   await page.getByLabel('HTML', { exact: true }).fill('<p>Hi</p>');
   await expectRefused('POST', '/api/email/send', () => page.getByRole('button', { name: 'Send email' }).click(), {
