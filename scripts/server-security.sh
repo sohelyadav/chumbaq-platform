@@ -432,6 +432,13 @@ setup_redis() {
     sudo mkdir -p "$(R "/var/lib/redis-$REDIS_INSTANCE")"
     sudo chown redis:redis "$(R "/var/lib/redis-$REDIS_INSTANCE")" "$conf"
   fi
+  if [ -n "${REDIS_INSTANCE:-}" ]; then
+    # The packaged unit (ProtectSystem=strict) may write only /var/lib/redis: without this
+    # the instance can never save, and Redis then refuses every write (MISCONF).
+    printf '[Service]\nReadWritePaths=-/var/lib/redis-%s\n' "$REDIS_INSTANCE" |
+      sys_write "$(R "/etc/systemd/system/redis-server@$REDIS_INSTANCE.service.d/data-dir.conf")"
+    sudo systemctl daemon-reload
+  fi
   env_add_if_missing "$env" REDIS_HOST 127.0.0.1
   env_add_if_missing "$env" REDIS_PORT "${REDIS_PORT:-6379}"
   env_add_if_missing "$env" REDIS_PASSWORD "$(openssl rand -hex 32)"
