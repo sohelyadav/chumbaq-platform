@@ -882,12 +882,12 @@ function BannerFormDialog({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label htmlFor={`${uid}-start-date`} className="text-sm font-medium">Start date</Label>
-                    <DateTimePicker id={`${uid}-start-date`} value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
+                    <Label htmlFor={`${uid}-start-date`} id={`${uid}-start-date-label`} className="text-sm font-medium">Start date</Label>
+                    <DateTimePicker id={`${uid}-start-date`} labelId={`${uid}-start-date-label`} value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor={`${uid}-end-date`} className="text-sm font-medium">End date</Label>
-                    <DateTimePicker id={`${uid}-end-date`} value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
+                    <Label htmlFor={`${uid}-end-date`} id={`${uid}-end-date-label`} className="text-sm font-medium">End date</Label>
+                    <DateTimePicker id={`${uid}-end-date`} labelId={`${uid}-end-date-label`} value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
                   </div>
                 </div>
               </div>
@@ -922,12 +922,12 @@ function BannerFormDialog({
                     <Input id={`${uid}-cta-text-2`} value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.target.value })} placeholder="e.g. Shop Now (optional)" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor={`${uid}-start-date-2`} className="text-sm font-medium">Start date</Label>
-                    <DateTimePicker id={`${uid}-start-date-2`} value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
+                    <Label htmlFor={`${uid}-start-date-2`} id={`${uid}-start-date-2-label`} className="text-sm font-medium">Start date</Label>
+                    <DateTimePicker id={`${uid}-start-date-2`} labelId={`${uid}-start-date-2-label`} value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor={`${uid}-end-date-2`} className="text-sm font-medium">End date</Label>
-                    <DateTimePicker id={`${uid}-end-date-2`} value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
+                    <Label htmlFor={`${uid}-end-date-2`} id={`${uid}-end-date-2-label`} className="text-sm font-medium">End date</Label>
+                    <DateTimePicker id={`${uid}-end-date-2`} labelId={`${uid}-end-date-2-label`} value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
                   </div>
                 </div>
               </>

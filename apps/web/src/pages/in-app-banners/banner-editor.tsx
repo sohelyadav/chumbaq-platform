@@ -740,16 +740,16 @@ export default function BannerEditorPage() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-start-date">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-start-date"
+                      <Label htmlFor="banner-editor-start-date" id="banner-editor-start-date-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date" labelId="banner-editor-start-date-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-end-date">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-end-date"
+                      <Label htmlFor="banner-editor-end-date" id="banner-editor-end-date-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date" labelId="banner-editor-end-date-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"
@@ -858,16 +858,16 @@ export default function BannerEditorPage() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-start-date-2">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-start-date-2"
+                      <Label htmlFor="banner-editor-start-date-2" id="banner-editor-start-date-2-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date-2" labelId="banner-editor-start-date-2-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-end-date-2">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-end-date-2"
+                      <Label htmlFor="banner-editor-end-date-2" id="banner-editor-end-date-2-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date-2" labelId="banner-editor-end-date-2-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"
@@ -966,16 +966,16 @@ export default function BannerEditorPage() {
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-start-date-3">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-start-date-3"
+                      <Label htmlFor="banner-editor-start-date-3" id="banner-editor-start-date-3-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date-3" labelId="banner-editor-start-date-3-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="banner-editor-end-date-3">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker id="banner-editor-end-date-3"
+                      <Label htmlFor="banner-editor-end-date-3" id="banner-editor-end-date-3-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date-3" labelId="banner-editor-end-date-3-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"

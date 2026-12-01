@@ -15,10 +15,12 @@ interface DateTimePickerProps {
   /** A day without a time of day; the popover then offers Clear instead. */
   dateOnly?: boolean;
   id?: string;
+  /** The visible label's id: the trigger is then named by the label followed by the date it shows. */
+  labelId?: string;
   className?: string;
 }
 
-export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time', dateOnly, id, className }: DateTimePickerProps) {
+export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time', dateOnly, id, labelId, className }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   const handleDateSelect = (day: Date | undefined) => {
@@ -50,6 +52,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
       <PopoverTrigger asChild>
         <Button
           id={id}
+          aria-labelledby={id && labelId ? `${labelId} ${id}` : undefined}
           type="button"
           variant="outline"
           className={cn(

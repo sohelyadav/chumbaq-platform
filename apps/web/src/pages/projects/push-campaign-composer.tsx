@@ -2715,8 +2715,8 @@ export default function PushCampaignComposerPage() {
 
                 {timerKind === 'fixed' ? (
                   <div className="space-y-2">
-                    <Label htmlFor="push-composer-timer-ends-at">Ends at</Label>
-                    <DateTimePicker id="push-composer-timer-ends-at"
+                    <Label htmlFor="push-composer-timer-ends-at" id="push-composer-timer-ends-at-label">Ends at</Label>
+                    <DateTimePicker id="push-composer-timer-ends-at" labelId="push-composer-timer-ends-at-label"
                       value={timerEndsAt}
                       onChange={setTimerEndsAt}
                       placeholder="No countdown"
@@ -3161,8 +3161,8 @@ export default function PushCampaignComposerPage() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="push-composer-recurrence-ends">Ends</Label>
-                  <DateTimePicker id="push-composer-recurrence-ends"
+                  <Label htmlFor="push-composer-recurrence-ends" id="push-composer-recurrence-ends-label">Ends</Label>
+                  <DateTimePicker id="push-composer-recurrence-ends" labelId="push-composer-recurrence-ends-label"
                     value={recurrenceEndsAt}
                     onChange={setRecurrenceEndsAt}
                     placeholder="Never — runs until cancelled"
@@ -3190,8 +3190,8 @@ export default function PushCampaignComposerPage() {
               relabelled instead of a second schedule appearing beside it. */}
           {(!localDelivery || recurring) && (
             <div className="space-y-2">
-              <Label htmlFor="push-composer-send-at">{recurring ? 'First occurrence' : 'Send at'}</Label>
-              <DateTimePicker id="push-composer-send-at"
+              <Label htmlFor="push-composer-send-at" id="push-composer-send-at-label">{recurring ? 'First occurrence' : 'Send at'}</Label>
+              <DateTimePicker id="push-composer-send-at" labelId="push-composer-send-at-label"
                 value={sendAt}
                 onChange={setSendAt}
                 placeholder={recurring ? 'The next slot the rule allows' : 'Immediately'}
