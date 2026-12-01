@@ -328,7 +328,7 @@ test('SEG-151 journey definition rules', async ({ clientIp }) => {
     ['WhatsApp without a language', whatsapp({ template: { id: 'order_update' }, bodyParams: [] }), 'Step 1: a WhatsApp message needs a template.'],
     ['WhatsApp with a blank value', whatsapp({ template: { id: 'order_update', language: 'en' }, bodyParams: ['', 'x'] }), 'Step 1: fill in every value the WhatsApp template needs.'],
     ['WhatsApp values not a list', whatsapp({ template: { id: 'order_update', language: 'en' }, bodyParams: 'x' }), 'Step 1: fill in every value the WhatsApp template needs.'],
-    ['branch without a segment', branch(1, 1, null), 'Step 1: a branch needs an audience.'],
+    ['branch without a segment', branch(1, 1, null), 'Step 1: a branch needs a segment.'],
     ['member path past the end', branch(5, 1), 'Step 1: the member path points at a step that does not exist.'],
     ['negative member path', branch(-1, 1), 'Step 1: the member path points at a step that does not exist.'],
     ['non-member path past the end', branch(1, 9), 'Step 1: the non-member path points at a step that does not exist.'],
