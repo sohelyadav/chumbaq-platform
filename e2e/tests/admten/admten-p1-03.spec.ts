@@ -1236,6 +1236,8 @@ test('ADMTEN-251 a view-as record with an unparseable expiry ends at once', asyn
     const navigation = await leaving;
     expect.soft(navigation.url(), run.id).toBe(run.target);
     expect.soft(authorizations, run.id).not.toContain(`Bearer ${token}`);
+    // The app's own navigation to the admin app is still in flight: let it commit before leaving the page.
+    await tab.waitForURL((u) => u.toString().startsWith(adminUrl('')), { waitUntil: 'commit' });
     await tab.goto('/logo.svg');
     expect.soft(await tab.evaluate(() => sessionStorage.getItem('chumbaq_impersonation')), run.id).toBeNull();
     await tab.close();
