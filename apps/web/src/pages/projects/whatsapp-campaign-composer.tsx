@@ -75,7 +75,7 @@ function TemplateEditor({
     <div className="space-y-4">
       {canList ? (
         <div className="space-y-2">
-          <Label>Template</Label>
+          <Label htmlFor="whatsapp-composer-template">Template</Label>
           {request.isLoading ? (
             <Skeleton className="h-9 w-full" />
           ) : request.error && !request.loaded ? (
@@ -88,7 +88,7 @@ function TemplateEditor({
               if (template) onChange(fromTemplate(template));
             }}
           >
-            <SelectTrigger aria-label="Template"><SelectValue placeholder="Choose an approved template" /></SelectTrigger>
+            <SelectTrigger id="whatsapp-composer-template"><SelectValue placeholder="Choose an approved template" /></SelectTrigger>
             <SelectContent>
               {approved.map((t) => (
                 <SelectItem key={templateKey(t)} value={templateKey(t)}>

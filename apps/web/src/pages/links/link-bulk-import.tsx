@@ -49,9 +49,10 @@ export default function LinkBulkImportPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>CSV file</Label>
+            <Label htmlFor="bulk-import-file">CSV file</Label>
             <label className="relative block cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition hover:bg-muted/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
               <input
+                id="bulk-import-file"
                 type="file"
                 accept=".csv"
                 className="sr-only"

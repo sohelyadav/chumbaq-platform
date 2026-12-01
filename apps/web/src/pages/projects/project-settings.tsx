@@ -300,8 +300,9 @@ export default function ProjectSettingsPage() {
                 <Input id="project-settings-package-name" placeholder="com.example.myapp" {...register('androidPackageName')} />
               </div>
               <div className="space-y-2">
-                <Label>Play Store URL</Label>
+                <Label htmlFor="project-settings-play-store-url">Play Store URL</Label>
                 <Input
+                  id="project-settings-play-store-url"
                   placeholder="https://play.google.com/store/apps/details?id=..."
                   {...register('androidPlayStoreUrl')}
                 />

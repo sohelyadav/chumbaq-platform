@@ -838,12 +838,12 @@ export default function CampaignEditorPage() {
                       { key: 'textColor', label: 'Body text' },
                     ].map(({ key, label }) => (
                       <div key={key} className="space-y-2">
-                        <Label>{label}</Label>
+                        <Label htmlFor={`theme-${key}-color`}>{label}</Label>
                         <div className="flex items-center gap-2">
                           {/* The kit has no colour picker, so the browser's stays, sized like an Input. */}
                           <input
+                            id={`theme-${key}-color`}
                             type="color"
-                            aria-label={`${label} colour`}
                             value={(form.theme as any)[key] || '#000000'}
                             onChange={(e) => updateTheme(key as keyof MessageTheme, e.target.value)}
                             className="size-9 shrink-0 cursor-pointer rounded-md border p-0"
@@ -859,11 +859,11 @@ export default function CampaignEditorPage() {
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
-                      <Label>Button color</Label>
+                      <Label htmlFor="theme-button-color">Button color</Label>
                       <div className="flex items-center gap-2">
                         <input
+                          id="theme-button-color"
                           type="color"
-                          aria-label="Button colour"
                           value={form.theme.buttonPrimaryColor || '#6366f1'}
                           onChange={(e) => updateTheme('buttonPrimaryColor', e.target.value)}
                           className="size-9 shrink-0 cursor-pointer rounded-md border p-0"

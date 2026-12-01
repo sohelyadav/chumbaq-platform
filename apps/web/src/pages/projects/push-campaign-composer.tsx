@@ -2722,8 +2722,8 @@ export default function PushCampaignComposerPage() {
 
                 {timerKind === 'fixed' ? (
                   <div className="space-y-2">
-                    <Label>Ends at</Label>
-                    <DateTimePicker
+                    <Label htmlFor="push-composer-timer-ends-at">Ends at</Label>
+                    <DateTimePicker id="push-composer-timer-ends-at"
                       value={timerEndsAt}
                       onChange={setTimerEndsAt}
                       placeholder="No countdown"
@@ -3168,8 +3168,8 @@ export default function PushCampaignComposerPage() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Ends</Label>
-                  <DateTimePicker
+                  <Label htmlFor="push-composer-recurrence-ends">Ends</Label>
+                  <DateTimePicker id="push-composer-recurrence-ends"
                     value={recurrenceEndsAt}
                     onChange={setRecurrenceEndsAt}
                     placeholder="Never — runs until cancelled"
@@ -3197,8 +3197,8 @@ export default function PushCampaignComposerPage() {
               relabelled instead of a second schedule appearing beside it. */}
           {(!localDelivery || recurring) && (
             <div className="space-y-2">
-              <Label>{recurring ? 'First occurrence' : 'Send at'}</Label>
-              <DateTimePicker
+              <Label htmlFor="push-composer-send-at">{recurring ? 'First occurrence' : 'Send at'}</Label>
+              <DateTimePicker id="push-composer-send-at"
                 value={sendAt}
                 onChange={setSendAt}
                 placeholder={recurring ? 'The next slot the rule allows' : 'Immediately'}
