@@ -5,7 +5,6 @@ import type { ProjectActivityEntry } from '@chumbaq/shared';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Label } from '@/components/ui/label';
 import { SelectContent, SelectItem, SelectRoot as Select, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -19,6 +18,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { formatDateTime } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const EMPTY_STATE =
   'Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
@@ -261,8 +261,7 @@ export default function ProjectActivityPage() {
                   <Fragment key={entry.id}>
                     <TableRow aria-expanded={open}>
                       <TableCell className="text-muted-foreground">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                        <Tip label={open ? 'Hide details' : 'Show details'}>
                             <button
                               type="button"
                               aria-label={open ? 'Hide details' : 'Show details'}
@@ -271,9 +270,7 @@ export default function ProjectActivityPage() {
                             >
                               {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
                             </button>
-                          </TooltipTrigger>
-                          <TooltipContent>{open ? 'Hide details' : 'Show details'}</TooltipContent>
-                        </Tooltip>
+                          </Tip>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">
                         <time dateTime={entry.occurredAt} title={`${entry.occurredAt.replace('T', ' ').replace(/\.\d+Z$/, '')} UTC`}>

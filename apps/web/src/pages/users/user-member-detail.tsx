@@ -11,7 +11,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { useUserMemberDetail } from '@/hooks/use-users';
 import { usePersonPushHistory, type PersonCampaign } from '@/hooks/use-push-notifications';
 import { PersonPrivacyActions } from '@/components/person-privacy-actions';
@@ -23,6 +22,7 @@ import { QueryError } from '@/components/query-error';
 import { PageLoading } from '@/components/loading';
 import { formatDate, formatDateTime, formatTime, formatDay, formatMoney, formatNumber, formatRelative } from '@/lib/format';
 import { humanise } from '@/lib/labels';
+import { Tip } from '@/components/tip';
 
 /* ─── Utility: Copy to clipboard with feedback ─── */
 function CopyableId({ label, value }: { label: string; value: string }) {
@@ -42,14 +42,11 @@ function CopyableId({ label, value }: { label: string; value: string }) {
         <p className="text-xs text-muted-foreground">{label}</p>
         <div className="mt-0.5 flex items-center gap-1.5">
           <p className="truncate font-mono text-xs">{value}</p>
-          <Tooltip>
-            <TooltipTrigger asChild>
+          <Tip label={<>{`Copy ${label}`}</>}>
               <button onClick={handleCopy} aria-label={`Copy ${label}`} className="-my-1 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
                 {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
               </button>
-            </TooltipTrigger>
-            <TooltipContent>{`Copy ${label}`}</TooltipContent>
-          </Tooltip>
+            </Tip>
         </div>
       </div>
     </div>

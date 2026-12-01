@@ -5,7 +5,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import {
@@ -35,6 +34,7 @@ import {
   fillPreview,
   fromTemplate,
 } from '@/lib/whatsapp-content';
+import { Tip } from '@/components/tip';
 
 const errorText = (err: unknown) =>
   (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
@@ -360,8 +360,7 @@ export default function WhatsAppCampaignComposerPage() {
                   </CardDescription>
                 </div>
                 {canList && ready && (
-                  <Tooltip>
-                    <TooltipTrigger asChild>
+                  <Tip label="Refresh templates">
                       <Button
                         size="sm"
                         variant="ghost"
@@ -370,9 +369,7 @@ export default function WhatsAppCampaignComposerPage() {
                       >
                         <RefreshCw className={`size-4 ${templatesFetching ? 'animate-spin' : ''}`} />
                       </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>Refresh templates</TooltipContent>
-                  </Tooltip>
+                    </Tip>
                 )}
               </div>
             </CardHeader>
@@ -467,8 +464,7 @@ export default function WhatsAppCampaignComposerPage() {
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                         {arms.length > 2 && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
+                          <Tip label={<>Remove arm {arm.key}</>}>
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -477,9 +473,7 @@ export default function WhatsAppCampaignComposerPage() {
                               >
                                 <Trash2 className="size-4" />
                               </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Remove arm {arm.key}</TooltipContent>
-                          </Tooltip>
+                            </Tip>
                         )}
                       </div>
                     </div>

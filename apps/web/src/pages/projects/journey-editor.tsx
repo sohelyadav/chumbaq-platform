@@ -14,7 +14,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
@@ -36,6 +35,7 @@ import {
 import { useSegments, type Segment } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
 import { countSegments } from '@/lib/sms-segments';
+import { Tip } from '@/components/tip';
 
 /**
  * A step as edited in the form.
@@ -485,8 +485,7 @@ function IconAction({
   children: ReactNode;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Tip label={label}>
         <Button
           type="button"
           variant="ghost"
@@ -497,9 +496,7 @@ function IconAction({
         >
           {children}
         </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+      </Tip>
   );
 }
 

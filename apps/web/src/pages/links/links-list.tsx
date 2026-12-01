@@ -15,6 +15,7 @@ import { Pagination } from '@/components/pagination';
 import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { formatDate, formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const PAGE_SIZE = 20;
 
@@ -136,8 +137,7 @@ export default function LinksListPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <code className="font-mono text-sm">{link.shortCode}</code>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
+                      <Tip label="Copy short link">
                           <button
                             type="button"
                             aria-label="Copy short link"
@@ -150,9 +150,7 @@ export default function LinksListPage() {
                               <Copy className="size-4" />
                             )}
                           </button>
-                        </TooltipTrigger>
-                        <TooltipContent>Copy short link</TooltipContent>
-                      </Tooltip>
+                        </Tip>
                     </div>
                   </TableCell>
                   <TableCell className="text-right tabular-nums">{formatNumber(link.clickCount ?? 0)}</TableCell>

@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useApiKeys, useCreateApiKey, useRevokeApiKey, useIdentitySecret, useRotateIdentitySecret } from '@/hooks/use-api-keys';
 import { toast } from '@/components/ui/use-toast';
@@ -23,6 +22,7 @@ import { TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatDate } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 export default function ProjectApiKeysPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -127,8 +127,7 @@ export default function ProjectApiKeysPage() {
                     <TableCell className="text-muted-foreground">{formatDate(key.createdAt)}</TableCell>
                     <TableCell className="text-right">
                       {key.isActive && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                        <Tip label="Revoke">
                             <Button
                               variant="ghost"
                               size="icon"
@@ -137,9 +136,7 @@ export default function ProjectApiKeysPage() {
                             >
                               <Trash2 className="text-destructive" />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Revoke</TooltipContent>
-                        </Tooltip>
+                          </Tip>
                       )}
                     </TableCell>
                   </TableRow>
@@ -162,14 +159,11 @@ export default function ProjectApiKeysPage() {
               </p>
               <div className="flex items-center gap-2">
                 <code className="flex-1 p-3 bg-muted rounded text-sm font-mono break-all">{createdKey}</code>
-                <Tooltip>
-                  <TooltipTrigger asChild>
+                <Tip label="Copy">
                     <Button variant="outline" size="icon" aria-label="Copy API key" onClick={() => handleCopy(createdKey)}>
                       {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Copy</TooltipContent>
-                </Tooltip>
+                  </Tip>
               </div>
               <Button onClick={() => setShowCreate(false)} className="w-full">Done</Button>
             </div>
@@ -260,8 +254,7 @@ function IdentitySecretCard() {
           <Button type="button" variant="outline" size="sm" onClick={() => setShown(!shown)}>
             {shown ? 'Hide' : 'Show'}
           </Button>
-          <Tooltip>
-            <TooltipTrigger asChild>
+          <Tip label="Copy">
               <Button
                 type="button"
                 variant="outline"
@@ -275,9 +268,7 @@ function IdentitySecretCard() {
               >
                 <Copy className="h-4 w-4" />
               </Button>
-            </TooltipTrigger>
-            <TooltipContent>Copy</TooltipContent>
-          </Tooltip>
+            </Tip>
         </div>
         <pre className="overflow-x-auto rounded-md bg-muted p-3 text-xs">{`// Node, on your server
 const userHash = crypto.createHmac('sha256', IDENTITY_SECRET).update(userId).digest('hex');`}</pre>

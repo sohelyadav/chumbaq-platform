@@ -11,7 +11,6 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
 import { StatusBadge } from '@/components/status-badge';
 import { useConfirm } from '@/components/confirm';
@@ -26,6 +25,7 @@ import {
 } from '@/hooks/use-email';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
+import { Tip } from '@/components/tip';
 
 const errorText = (err: unknown) =>
   (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
@@ -431,14 +431,11 @@ function ProviderCard({ projectId }: { projectId: string }) {
             <div className="flex items-center gap-2">
               <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(webhook, project)}</code>
               {manages && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
+                <Tip label="Copy webhook URL">
                     <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(webhook)}>
                       <Copy className="size-3" />
                     </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Copy webhook URL</TooltipContent>
-                </Tooltip>
+                  </Tip>
               )}
             </div>
             {manages && (

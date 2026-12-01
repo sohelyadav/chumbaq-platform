@@ -16,7 +16,6 @@ import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
@@ -41,6 +40,7 @@ import {
   type RuleForm, type LeafRuleForm, type EventRuleForm, type AttributeRuleForm,
   type GroupRuleForm, type PropertyFilterForm,
 } from '@/lib/segment-form';
+import { Tip } from '@/components/tip';
 
 function errorMessage(err: unknown): string {
   if (axios.isAxiosError(err)) {
@@ -66,14 +66,11 @@ interface EventNames {
 /** A trash button that names what it removes. */
 function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Tip label={label}>
         <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={label} onClick={onClick}>
           <Trash2 className="h-4 w-4" />
         </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+      </Tip>
   );
 }
 

@@ -12,7 +12,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
@@ -261,22 +260,16 @@ export default function LinkDetailPage() {
                     <div className="mb-1 flex items-center justify-between">
                       <p className="text-xs font-medium text-muted-foreground">Short URL</p>
                       <div className="flex items-center gap-1.5">
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                        <Tip label="Copy short link">
                             <Button variant="outline" size="icon-sm" onClick={copyToClipboard} aria-label="Copy short link">
                               {copied ? <Check className="text-success" /> : <Copy />}
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Copy short link</TooltipContent>
-                        </Tooltip>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                          </Tip>
+                        <Tip label="Show QR code">
                             <Button variant="outline" size="icon-sm" onClick={() => setShowQr(true)} aria-label="Show QR code">
                               <QrCode />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Show QR code</TooltipContent>
-                        </Tooltip>
+                          </Tip>
                       </div>
                     </div>
                     <code className="block truncate font-mono text-xs font-medium tracking-tight">{shortUrl}</code>
@@ -402,8 +395,7 @@ export default function LinkDetailPage() {
                           <p className="font-medium">{v.weight}% traffic</p>
                           <p className="text-muted-foreground">{formatNumber(v.clicks)} clicks</p>
                         </div>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                        <Tip label="Delete variant">
                             <Button
                               variant="ghost"
                               size="icon-sm"
@@ -412,9 +404,7 @@ export default function LinkDetailPage() {
                             >
                               <Trash2 className="text-destructive" />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>Delete variant</TooltipContent>
-                        </Tooltip>
+                          </Tip>
                       </div>
                     </div>
                   ))}

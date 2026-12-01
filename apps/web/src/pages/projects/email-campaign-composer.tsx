@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import {
@@ -26,6 +25,7 @@ import {
   useSendEmailCampaign,
   useTestSendEmail,
 } from '@/hooks/use-email';
+import { Tip } from '@/components/tip';
 
 const STARTER_HTML = `<html>
   <body style="font-family: -apple-system, Segoe UI, sans-serif; color: #111827;">
@@ -323,8 +323,7 @@ export default function EmailCampaignComposerPage() {
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                         {variants.length > 2 && (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
+                          <Tip label={<>Remove arm {variant.key}</>}>
                               <Button
                                 size="sm"
                                 variant="ghost"
@@ -333,9 +332,7 @@ export default function EmailCampaignComposerPage() {
                               >
                                 <Trash2 className="size-4" />
                               </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Remove arm {variant.key}</TooltipContent>
-                          </Tooltip>
+                            </Tip>
                         )}
                       </div>
                     </div>

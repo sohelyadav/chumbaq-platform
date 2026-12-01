@@ -9,7 +9,6 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
 import {
   useConnectSmsProvider,
@@ -19,6 +18,7 @@ import {
 } from '@/hooks/use-sms';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
+import { Tip } from '@/components/tip';
 
 const errorText = (err: unknown) =>
   (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
@@ -241,14 +241,11 @@ function ProviderCard({ projectId }: { projectId: string }) {
                 {shownValue(status.inboundWebhookUrl, project)}
               </code>
               {manages && (
-                <Tooltip>
-                  <TooltipTrigger asChild>
+                <Tip label="Copy webhook URL">
                     <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(status.inboundWebhookUrl!)}>
                       <Copy className="size-3" />
                     </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Copy webhook URL</TooltipContent>
-                </Tooltip>
+                  </Tip>
               )}
             </div>
             {!status.webhooksReachable && (

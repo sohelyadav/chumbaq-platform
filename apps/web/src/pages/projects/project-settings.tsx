@@ -11,7 +11,6 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/com
 import { Separator } from '@/components/ui/separator';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { SelectContent, SelectItem, SelectRoot as Select, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProject, useUpdateProject, useDeleteProject, useVerifyDomain } from '@/hooks/use-projects';
@@ -35,6 +34,7 @@ import { EmptyState } from '@/components/empty-state';
 import { isNotFound } from '@/lib/api';
 import { copyText } from '@/lib/clipboard';
 import { formatDate } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const projectSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -546,14 +546,11 @@ function CopyField({ label, value }: { label: string; value: string }) {
       <p id={labelId} className="text-sm font-medium">{label}</p>
       <div className="flex items-start gap-2">
         <code aria-labelledby={labelId} className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all">{value}</code>
-        <Tooltip>
-          <TooltipTrigger asChild>
+        <Tip label="Copy">
             <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
               <Copy />
             </Button>
-          </TooltipTrigger>
-          <TooltipContent>Copy</TooltipContent>
-        </Tooltip>
+          </Tip>
       </div>
     </div>
   );

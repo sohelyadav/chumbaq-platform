@@ -9,7 +9,6 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { QueryError } from '@/components/query-error';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { formatDate, formatDateTime } from '@/lib/format';
@@ -1683,8 +1682,7 @@ export default function PushCampaignComposerPage() {
                         {!user.pushEnabled && (
                           <span className="text-destructive">no push token</span>
                         )}
-                        <Tooltip>
-                          <TooltipTrigger asChild>
+                        <Tip label={<>{`Remove ${user.displayName}`}</>}>
                             <Button
                               type="button"
                               variant="ghost"
@@ -1695,9 +1693,7 @@ export default function PushCampaignComposerPage() {
                             >
                               <X />
                             </Button>
-                          </TooltipTrigger>
-                          <TooltipContent>{`Remove ${user.displayName}`}</TooltipContent>
-                        </Tooltip>
+                          </Tip>
                       </Badge>
                     ))}
                   </div>
@@ -1947,8 +1943,7 @@ export default function PushCampaignComposerPage() {
                 {Object.entries(customData).map(([key, value]) => (
                   <Badge key={key} variant="secondary" className="gap-1 font-normal">
                     {key}: {value}
-                    <Tooltip>
-                      <TooltipTrigger asChild>
+                    <Tip label={<>{`Remove ${key}`}</>}>
                         <Button
                           type="button"
                           variant="ghost"
@@ -1959,9 +1954,7 @@ export default function PushCampaignComposerPage() {
                         >
                           <X />
                         </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>{`Remove ${key}`}</TooltipContent>
-                    </Tooltip>
+                      </Tip>
                   </Badge>
                 ))}
               </div>

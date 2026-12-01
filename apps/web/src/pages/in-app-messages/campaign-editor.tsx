@@ -11,7 +11,6 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Page, PageActionBar, PageHeader } from '@/components/page';
 import { PageLoading } from '@/components/loading';
 import { QueryError } from '@/components/query-error';
@@ -42,6 +41,7 @@ import {
 } from '@/components/ui/dialog';
 import { InAppTemplateGallery } from '@/components/in-app-template-gallery';
 import type { InAppPreset } from '@/lib/in-app-content';
+import { Tip } from '@/components/tip';
 
 // ─── Constants ──────────────────────────────────────
 
@@ -801,8 +801,7 @@ export default function CampaignEditorPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
+                      <Tip label="Remove button">
                           <Button
                             variant="ghost"
                             size="icon"
@@ -812,9 +811,7 @@ export default function CampaignEditorPage() {
                           >
                             <X />
                           </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Remove button</TooltipContent>
-                      </Tooltip>
+                        </Tip>
                     </div>
                   ))}
                   {form.buttons.length === 0 && (

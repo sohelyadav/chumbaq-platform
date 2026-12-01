@@ -31,6 +31,7 @@ import { Pagination } from '@/components/pagination';
 import { useConfirm } from '@/components/confirm';
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { humanise } from '@/lib/labels';
+import { Tip } from '@/components/tip';
 
 /** Which statuses each filter tab admits. */
 const FILTERS: Record<string, NotificationStatus[] | null> = {
@@ -253,14 +254,11 @@ function SuppressionList({ projectId }: { projectId: string }) {
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(row.createdAt)}</TableCell>
                     <TableCell className="text-right">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
+                      <Tip label="Resubscribe">
                           <Button size="icon" variant="ghost" onClick={() => lift(row.address)} aria-label={`Resubscribe ${row.address}`}>
                             <Trash2 />
                           </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Resubscribe</TooltipContent>
-                      </Tooltip>
+                        </Tip>
                     </TableCell>
                   </TableRow>
                 );

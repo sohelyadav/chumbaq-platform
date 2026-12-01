@@ -13,7 +13,6 @@ import { SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectV
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DateTimePicker } from '@/components/ui/date-time-picker';
 import {
   useBannerCategoryDetail,
@@ -472,25 +471,19 @@ export default function BannerCategoryDetailPage() {
                           >
                             <TableCell>
                               <div className="flex flex-col items-center gap-0.5">
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
+                                <Tip label="Move up">
                                     <Button variant="ghost" size="icon-xs" disabled={index === 0} onClick={() => handleMove(index, 'up')} aria-label={`Move ${banner.title} up`}>
                                       <ChevronUp />
                                     </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Move up</TooltipContent>
-                                </Tooltip>
+                                  </Tip>
                                 <div className="cursor-grab active:cursor-grabbing">
                                   <GripVertical className="size-4 text-muted-foreground" />
                                 </div>
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
+                                <Tip label="Move down">
                                     <Button variant="ghost" size="icon-xs" disabled={index === sortedBanners.length - 1} onClick={() => handleMove(index, 'down')} aria-label={`Move ${banner.title} down`}>
                                       <ChevronDown />
                                     </Button>
-                                  </TooltipTrigger>
-                                  <TooltipContent>Move down</TooltipContent>
-                                </Tooltip>
+                                  </Tip>
                               </div>
                             </TableCell>
                             <TableCell>

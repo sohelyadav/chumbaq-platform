@@ -9,7 +9,6 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   Dialog,
   DialogContent,
@@ -314,8 +313,7 @@ export default function ProjectMembersPage() {
                       {manages && (
                         <TableCell>
                           {editable && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
+                            <Tip label="Remove">
                                 <Button
                                   variant="ghost"
                                   size="icon"
@@ -325,9 +323,7 @@ export default function ProjectMembersPage() {
                                 >
                                   <Trash2 />
                                 </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Remove</TooltipContent>
-                            </Tooltip>
+                              </Tip>
                           )}
                         </TableCell>
                       )}
