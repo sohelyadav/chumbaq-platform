@@ -841,6 +841,7 @@ export default function CampaignEditorPage() {
                           <input
                             id={`theme-${key}-color`}
                             type="color"
+                            aria-label={`${label} color`}
                             value={(form.theme as any)[key] || '#000000'}
                             onChange={(e) => updateTheme(key as keyof MessageTheme, e.target.value)}
                             className="size-9 shrink-0 cursor-pointer rounded-md border p-0"
@@ -861,6 +862,7 @@ export default function CampaignEditorPage() {
                         <input
                           id="theme-button-color"
                           type="color"
+                          aria-label="Button color"
                           value={form.theme.buttonPrimaryColor || '#6366f1'}
                           onChange={(e) => updateTheme('buttonPrimaryColor', e.target.value)}
                           className="size-9 shrink-0 cursor-pointer rounded-md border p-0"
