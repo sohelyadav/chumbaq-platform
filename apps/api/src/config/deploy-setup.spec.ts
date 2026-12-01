@@ -822,6 +822,24 @@ describe('scripts/deploy-setup.sh', () => {
           expect(readFileSync(path.join(result.system, 'etc/redis/redis.conf'), 'utf8')).toContain(`requirepass ${prodPassword}`);
         });
 
+        // Without it the packaged unit cannot write the instance's data folder, saving fails
+        // and Redis refuses every write (MISCONF), which the worker logs for every job it tries.
+        it('lets the stage instance write its own data folder, before it restarts', () => {
+          const dropIn = 'etc/systemd/system/redis-server@stage.service.d/data-dir.conf';
+          const result = runWholeScript(dir, { env: stageEnv(), vars: stageVars });
+          expect(result.ok).toBe(true);
+          expect(readFileSync(path.join(result.system, dropIn), 'utf8')).toBe(
+            '[Service]\nReadWritePaths=-/var/lib/redis-stage\n',
+          );
+          const lines = result.log.split('\n');
+          expect(lines.indexOf('sudo systemctl daemon-reload')).toBeGreaterThan(-1);
+          expect(lines.indexOf('sudo systemctl daemon-reload')).toBeLessThan(
+            lines.indexOf('sudo systemctl restart redis-server@stage'),
+          );
+          const prod = runWholeScript(dir, { env: matching });
+          expect(existsSync(path.join(prod.system, 'etc/systemd/system/redis-server.service.d'))).toBe(false);
+        });
+
         it('moves a stage .env still on the shared Redis to its own, with a new password', () => {
           prodConf();
           const result = runWholeScript(dir, {
