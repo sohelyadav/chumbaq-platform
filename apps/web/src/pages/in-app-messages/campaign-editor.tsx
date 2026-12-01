@@ -28,7 +28,6 @@ import {
   useInAppMessage,
   useCreateInAppMessage,
   useUpdateInAppMessage,
-  type InAppMessage,
   type MessageType,
   type TriggerType,
   type UserType,

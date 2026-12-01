@@ -2,7 +2,7 @@ import { useEffect, useState, useId } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   Send, CalendarClock, Smartphone, Link2, Loader2,
-  ChevronDown, FlaskConical, Plus, Trash2, Languages, FileText,
+  ChevronDown, FlaskConical, Plus, Trash2, Languages,
   X, Repeat, Images, Timer, ArrowUp, ArrowDown,
   Check, ChevronRight, AlertCircle, Globe,
   Info,
@@ -33,7 +33,7 @@ import {
 } from '@/components/ui/dialog';
 import { useProjectUsers, type ProjectUser } from '@/hooks/use-project-users';
 import {
-  PUSH_PRESETS, LAYOUT_LABELS, pushContentCaveats,
+  pushContentCaveats,
   type ActionForm, type CarouselSlideForm,
   type TimerKind, type TimerDurationUnit,
   type PushPreset,

@@ -22,8 +22,6 @@ import {
   useMessageButtonBreakdown,
   useActivateMessage,
   usePauseMessage,
-  useDuplicateMessage,
-  useDeleteInAppMessage,
   useTriggerMessage,
 } from '@/hooks/use-in-app-messages';
 import { toast } from '@/components/ui/use-toast';
@@ -83,8 +81,6 @@ export default function CampaignDetailPage() {
 
   const activateMutation = useActivateMessage(projectId!);
   const pauseMutation = usePauseMessage(projectId!);
-  const duplicateMutation = useDuplicateMessage(projectId!);
-  const deleteMutation = useDeleteInAppMessage(projectId!);
   const triggerMutation = useTriggerMessage(projectId!);
 
   if (isLoading) return <PageLoading />;

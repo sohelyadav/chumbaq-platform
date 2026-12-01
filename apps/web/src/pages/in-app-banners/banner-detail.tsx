@@ -111,7 +111,6 @@ export default function BannerCategoryDetailPage() {
   const [showEditSettings, setShowEditSettings] = useState(false);
   const [settingsForm, setSettingsForm] = useState<Record<string, any>>({});
   const [dragIndex, setDragIndex] = useState<number | null>(null);
-  const [expandedItemId, setExpandedItemId] = useState<string | null>(null);
 
   const isStoriesLayout = category?.layout === 'stories';
 
