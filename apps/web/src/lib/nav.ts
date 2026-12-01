@@ -9,8 +9,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Engage',
     items: [
-      { title: 'Push Notifications', path: 'push-notifications' },
-      { title: 'In-App Messages', path: 'in-app-messages' },
+      { title: 'Push notifications', path: 'push-notifications' },
+      { title: 'In-app messages', path: 'in-app-messages' },
       { title: 'Email', path: 'email' },
       { title: 'SMS', path: 'sms' },
       { title: 'WhatsApp', path: 'whatsapp' },
@@ -22,7 +22,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'People and data',
     items: [
-      { title: 'Users', path: 'users' },
+      { title: 'People', path: 'users' },
       { title: 'Events', path: 'events' },
       { title: 'Analytics', path: 'analytics' },
     ],
@@ -34,7 +34,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { title: 'Carousels', path: 'widgets/carousels' },
       { title: 'Stories', path: 'widgets/stories' },
       { title: 'Grids', path: 'widgets/grids' },
-      { title: 'Swipe Strips', path: 'widgets/swipe-strips' },
+      { title: 'Swipe strips', path: 'widgets/swipe-strips' },
     ],
   },
   {
@@ -49,13 +49,13 @@ export const NAV_GROUPS: NavGroup[] = [
     label: 'Project',
     items: [
       // Its sidebar link goes to `mixpanel/cohorts`, but the setup page at `mixpanel` belongs to it too.
-      { title: 'Mixpanel Cohorts', path: 'mixpanel' },
-      { title: 'API Keys', path: 'api-keys' },
+      { title: 'Mixpanel cohorts', path: 'mixpanel' },
+      { title: 'API keys', path: 'api-keys' },
       { title: 'Webhooks', path: 'webhooks' },
       { title: 'Members', path: 'team' },
       // Owners and admins only; the API refuses members anyway.
       { title: 'Activity', path: 'activity', permission: 'activity.view' },
-      { title: 'Project Settings', path: 'settings' },
+      { title: 'Project settings', path: 'settings' },
     ],
   },
 ];

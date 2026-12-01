@@ -44,7 +44,7 @@ export default function VerifyEmailPage() {
   const next = (
     <p className="text-center text-sm">
       <Link to={isAuthenticated ? '/projects' : '/login'} className="underline underline-offset-4">
-        {isAuthenticated ? 'Go to your projects' : 'Go to login'}
+        {isAuthenticated ? 'Go to your projects' : 'Go to sign in'}
       </Link>
     </p>
   );

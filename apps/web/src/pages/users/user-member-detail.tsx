@@ -111,9 +111,9 @@ function EventRow({ event }: { event: any }) {
   if (event.platform) systemFields['Platform'] = event.platform;
   if (event.country) systemFields['Country'] = event.country;
   if (event.city) systemFields['City'] = event.city;
-  if (event.ipAddress) systemFields['IP Address'] = event.ipAddress;
-  if (event.userAgent) systemFields['User Agent'] = event.userAgent;
-  if (event.sourceType) systemFields['Source Type'] = event.sourceType;
+  if (event.ipAddress) systemFields['IP address'] = event.ipAddress;
+  if (event.userAgent) systemFields['User agent'] = event.userAgent;
+  if (event.sourceType) systemFields['Source type'] = event.sourceType;
 
   Object.entries(systemFields).forEach(([k, v]) => {
     const val = String(v);
@@ -161,13 +161,13 @@ function EventRow({ event }: { event: any }) {
           <Tabs defaultValue="all">
             <TabsList className="h-8 bg-muted/60">
               <TabsTrigger value="all" className="px-2.5 py-1 text-xs">
-                All Event Properties ({allProps.length})
+                All event properties ({allProps.length})
               </TabsTrigger>
               <TabsTrigger value="event" className="px-2.5 py-1 text-xs">
-                Event Properties ({eventProps.length})
+                Event properties ({eventProps.length})
               </TabsTrigger>
               <TabsTrigger value="system" className="px-2.5 py-1 text-xs">
-                System Properties ({sysProps.length})
+                System properties ({sysProps.length})
               </TabsTrigger>
             </TabsList>
 
@@ -314,7 +314,7 @@ export default function UserMemberDetailPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={`/projects/${projectId}/users`}>
-                <ArrowLeft /> Back to Users
+                <ArrowLeft /> Back to people
               </Link>
             </Button>
           }
@@ -342,47 +342,47 @@ export default function UserMemberDetailPage() {
 
   addProp('City', person.city);
   addProp('Country', person.country);
-  addProp('Country Code', person.countryCode);
+  addProp('Country code', person.countryCode);
   addProp('Email', person.email);
   addProp('Phone', person.phone);
-  addProp('First Name', person.firstName);
-  addProp('Last Name', person.lastName);
+  addProp('First name', person.firstName);
+  addProp('Last name', person.lastName);
   addProp('Locale', person.locale);
   addProp('Language', person.language);
   addProp('Region', person.region);
   addProp('Timezone', person.timezone);
-  addProp('Operating System', person.os);
-  addProp('OS Version', person.osVersion);
+  addProp('Operating system', person.os);
+  addProp('OS version', person.osVersion);
   addProp('Browser', person.browser);
-  addProp('Browser Version', person.browserVersion);
-  addProp('App Version', person.appVersion);
-  addProp('App Build Number', person.appBuild);
+  addProp('Browser version', person.browserVersion);
+  addProp('App version', person.appVersion);
+  addProp('App build number', person.appBuild);
   addProp('Manufacturer', person.manufacturer);
   addProp('Brand', person.brand);
   addProp('Model', person.model);
-  addProp('Screen Width', person.screenWidth);
-  addProp('Screen Height', person.screenHeight);
+  addProp('Screen width', person.screenWidth);
+  addProp('Screen height', person.screenHeight);
   addProp('Carrier', person.carrier);
   addProp('Platform', person.platform);
-  addProp('Total Sessions', person.totalSessions);
-  if (person.totalRevenue > 0) addProp('Total Revenue', formatMoney(Number(person.totalRevenue), currency));
-  addProp('Initial Referrer', person.initialReferrer);
-  addProp('Initial UTM Source', person.initialUtmSource);
-  addProp('Initial UTM Medium', person.initialUtmMedium);
-  addProp('Initial UTM Campaign', person.initialUtmCampaign);
-  addProp('Initial UTM Content', person.initialUtmContent);
-  addProp('Initial UTM Term', person.initialUtmTerm);
-  addProp('Install Source', person.installSource);
-  addProp('Install Campaign', person.installCampaign);
-  addProp('Latest UTM Source', person.latestUtmSource);
-  addProp('Latest UTM Medium', person.latestUtmMedium);
-  addProp('Latest UTM Campaign', person.latestUtmCampaign);
-  if (person.emailOptIn !== null) addProp('Email Opt-in', person.emailOptIn);
-  if (person.smsOptIn !== null) addProp('SMS Opt-in', person.smsOptIn);
-  if (person.whatsappOptIn != null) addProp('WhatsApp Opt-in', person.whatsappOptIn);
-  if (person.pushOptIn !== null) addProp('Push Opt-in', person.pushOptIn);
-  if (person.gdprConsent !== null) addProp('GDPR Consent', person.gdprConsent);
-  if (person.doNotTrack) addProp('Do Not Track', person.doNotTrack);
+  addProp('Total sessions', person.totalSessions);
+  if (person.totalRevenue > 0) addProp('Total revenue', formatMoney(Number(person.totalRevenue), currency));
+  addProp('Initial referrer', person.initialReferrer);
+  addProp('Initial UTM source', person.initialUtmSource);
+  addProp('Initial UTM medium', person.initialUtmMedium);
+  addProp('Initial UTM campaign', person.initialUtmCampaign);
+  addProp('Initial UTM content', person.initialUtmContent);
+  addProp('Initial UTM term', person.initialUtmTerm);
+  addProp('Install source', person.installSource);
+  addProp('Install campaign', person.installCampaign);
+  addProp('Latest UTM source', person.latestUtmSource);
+  addProp('Latest UTM medium', person.latestUtmMedium);
+  addProp('Latest UTM campaign', person.latestUtmCampaign);
+  if (person.emailOptIn !== null) addProp('Email opt-in', person.emailOptIn);
+  if (person.smsOptIn !== null) addProp('SMS opt-in', person.smsOptIn);
+  if (person.whatsappOptIn != null) addProp('WhatsApp opt-in', person.whatsappOptIn);
+  if (person.pushOptIn !== null) addProp('Push opt-in', person.pushOptIn);
+  if (person.gdprConsent !== null) addProp('GDPR consent', person.gdprConsent);
+  if (person.doNotTrack) addProp('Do not track', person.doNotTrack);
 
   const filteredProps = propSearch
     ? rawProps.filter(([label, val]) =>
@@ -414,8 +414,8 @@ export default function UserMemberDetailPage() {
     <Page>
       <PageHeader
         title={displayName}
-        description="User profile and event timeline"
-        back={{ to: `/projects/${projectId}/users`, label: 'Users' }}
+        description="Profile and event timeline"
+        back={{ to: `/projects/${projectId}/users`, label: 'People' }}
         actions={
           <PersonPrivacyActions
             projectId={projectId!}
@@ -439,12 +439,12 @@ export default function UserMemberDetailPage() {
         <aside className="space-y-4 xl:sticky xl:top-4 self-start">
           <Card>
             <CardHeader>
-              <CardTitle>User Profile</CardTitle>
+              <CardTitle>Profile</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="divide-y divide-border/40">
                 <CopyableId label="Distinct ID" value={person.distinctId} />
-                {person.externalUserId && <CopyableId label="External User ID" value={person.externalUserId} />}
+                {person.externalUserId && <CopyableId label="External user ID" value={person.externalUserId} />}
                 {(person.city || person.country) && (
                   <SidebarInfo
                     icon={MapPin}
@@ -462,7 +462,7 @@ export default function UserMemberDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Profile Properties</CardTitle>
+              <CardTitle>Profile properties</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="relative mb-2.5">
@@ -490,7 +490,7 @@ export default function UserMemberDetailPage() {
           {person.devices && person.devices.length > 1 && (
             <Card>
               <CardHeader>
-                <CardTitle>Linked Devices</CardTitle>
+                <CardTitle>Linked devices</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-2 max-h-[220px] overflow-y-auto pr-1">
@@ -539,7 +539,7 @@ export default function UserMemberDetailPage() {
                 <EmptyState
                   icon={Filter}
                   title="No events recorded yet"
-                  description="Events will appear here once the user interacts via the SDK."
+                  description="Events will appear here once this person interacts through the SDK."
                 />
               ) : (
                 <div className="space-y-5">
@@ -563,7 +563,7 @@ export default function UserMemberDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Push Notifications</CardTitle>
+              <CardTitle>Push notifications</CardTitle>
               {pushHistory && pushHistory.deviceCount > 1 && (
                 // This spans every device the person owns, so "Shown" or "Clicked"
                 // may have happened on a different device than "Delivered" —

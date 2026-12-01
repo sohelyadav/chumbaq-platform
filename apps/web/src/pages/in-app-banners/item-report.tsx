@@ -105,7 +105,7 @@ export default function ItemReportPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={widgetUrl}>
-                <ArrowLeft /> Back to {back.label}
+                <ArrowLeft /> Back to {back.label.toLowerCase()}
               </Link>
             </Button>
           }
@@ -145,7 +145,7 @@ export default function ItemReportPage() {
       {/* Performance chart — shows widget-level traffic (per-item timeseries not yet available) */}
       <Card>
         <CardHeader>
-          <CardTitle>Widget Performance</CardTitle>
+          <CardTitle>Widget performance</CardTitle>
           <CardDescription>Aggregate traffic for the entire widget</CardDescription>
           <CardAction>
             <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
@@ -196,7 +196,7 @@ export default function ItemReportPage() {
       {utmEntries.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>UTM Parameters</CardTitle>
+            <CardTitle>UTM parameters</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">

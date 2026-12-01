@@ -80,7 +80,7 @@ export function DeviceBreakdownView({ data, className }: { data: DeviceData; cla
   return (
     <div className={cn('grid gap-6 lg:grid-cols-2', className)}>
       <div>
-        <h4 className="mb-3 text-xs font-medium text-muted-foreground">Device Type</h4>
+        <h4 className="mb-3 text-xs font-medium text-muted-foreground">Device type</h4>
         <ResponsiveContainer width="100%" height={200}>
           <PieChart>
             <Pie data={pieData} cx="50%" cy="50%" innerRadius={55} outerRadius={85} paddingAngle={3} dataKey="value">
@@ -106,7 +106,7 @@ export function DeviceBreakdownView({ data, className }: { data: DeviceData; cla
       </div>
 
       <div className="space-y-6">
-        <BarList label="Operating System" items={data.operatingSystems} getIcon={getOsIcon} />
+        <BarList label="Operating system" items={data.operatingSystems} getIcon={getOsIcon} />
         <BarList label="Browser" items={data.browsers} getIcon={getBrowserIcon} />
       </div>
     </div>

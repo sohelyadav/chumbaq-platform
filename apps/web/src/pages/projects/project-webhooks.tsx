@@ -66,7 +66,7 @@ export default function ProjectWebhooksPage() {
       setSelectedEvents([]);
       setRevealed({ secret: created.secret, rotated: false });
     } catch (err) {
-      toast({ title: 'Failed to create webhook', description: reasonFrom(err), variant: 'destructive' });
+      toast({ title: 'Could not create webhook', description: reasonFrom(err), variant: 'destructive' });
     }
   };
 
@@ -77,7 +77,7 @@ export default function ProjectWebhooksPage() {
       setRotating(null);
       setRevealed({ secret: rotated.secret, rotated: true });
     } catch {
-      toast({ title: 'Failed to rotate the secret', variant: 'destructive' });
+      toast({ title: 'Could not rotate the secret', variant: 'destructive' });
     }
   };
 
@@ -112,7 +112,7 @@ export default function ProjectWebhooksPage() {
         actions={
           manages && (
             <Button onClick={() => setShowCreate(true)}>
-              <Plus /> Add Webhook
+              <Plus /> New webhook
             </Button>
           )
         }
@@ -214,7 +214,7 @@ export default function ProjectWebhooksPage() {
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Add Webhook</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New webhook</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Endpoint URL</Label>
@@ -239,7 +239,7 @@ export default function ProjectWebhooksPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={createWebhook.isPending}>
-              {createWebhook.isPending ? 'Creating...' : 'Create'}
+              {createWebhook.isPending ? 'Creating...' : 'Create webhook'}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -97,7 +97,7 @@ export default function EventExplorerPage() {
 
       {/* Volume Chart */}
       <Card className="p-4">
-        <p className="mb-3 text-sm font-medium">Event Volume</p>
+        <p className="mb-3 text-sm font-medium">Event volume</p>
         <div className="h-[240px]">
           {volumeLoading ? (
             <Skeleton className="h-full" />
@@ -123,7 +123,7 @@ export default function EventExplorerPage() {
         {/* Breakdown */}
         <Card>
           <CardHeader>
-            <CardTitle>Top Events</CardTitle>
+            <CardTitle>Top events</CardTitle>
           </CardHeader>
           <CardContent>
             {breakdownError ? (
@@ -151,9 +151,9 @@ export default function EventExplorerPage() {
           </CardContent>
         </Card>
 
-        {/* Event Log */}
+        {/* Event log */}
         <div className="lg:col-span-2">
-        <TableCard title="Event Log" description="Raw events with properties">
+        <TableCard title="Event log" description="Raw events with properties">
             {eventsLoading ? (
               <TableLoading columns={5} />
             ) : eventsError ? (
@@ -168,7 +168,7 @@ export default function EventExplorerPage() {
                   <TableRow>
                     <TableHead className="w-8" />
                     <TableHead>Event</TableHead>
-                    <TableHead>User</TableHead>
+                    <TableHead>Person</TableHead>
                     <TableHead>Platform</TableHead>
                     <TableHead>Time</TableHead>
                   </TableRow>

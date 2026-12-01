@@ -47,30 +47,30 @@ import type { InAppPreset } from '@/lib/in-app-content';
 
 const MESSAGE_TYPES: Array<{ value: MessageType; label: string; icon: LucideIcon; desc: string }> = [
   { value: 'modal', label: 'Modal', icon: MessageSquare, desc: 'Center dialog' },
-  { value: 'bottom_sheet', label: 'Bottom Sheet', icon: PanelBottom, desc: 'Slides up' },
-  { value: 'banner_top', label: 'Top Banner', icon: PanelTop, desc: 'Top sticky' },
-  { value: 'banner_bottom', label: 'Bottom Banner', icon: PanelBottom, desc: 'Bottom sticky' },
-  { value: 'fullscreen', label: 'Full Screen', icon: Maximize, desc: 'Full takeover' },
+  { value: 'bottom_sheet', label: 'Bottom sheet', icon: PanelBottom, desc: 'Slides up' },
+  { value: 'banner_top', label: 'Top banner', icon: PanelTop, desc: 'Top sticky' },
+  { value: 'banner_bottom', label: 'Bottom banner', icon: PanelBottom, desc: 'Bottom sticky' },
+  { value: 'fullscreen', label: 'Full screen', icon: Maximize, desc: 'Full takeover' },
 ];
 
 const TRIGGER_TYPES: Array<{ value: TriggerType; label: string; desc: string }> = [
-  { value: 'on_app_open', label: 'App Open', desc: 'When app opens or page loads' },
-  { value: 'on_event', label: 'On Event', desc: 'When a specific event fires' },
-  { value: 'on_screen', label: 'On Screen', desc: 'When a screen/page is viewed' },
-  { value: 'immediate', label: 'Server Push', desc: 'Trigger instantly from dashboard' },
+  { value: 'on_app_open', label: 'App open', desc: 'When app opens or page loads' },
+  { value: 'on_event', label: 'On event', desc: 'When a specific event fires' },
+  { value: 'on_screen', label: 'On screen', desc: 'When a screen/page is viewed' },
+  { value: 'immediate', label: 'Server push', desc: 'Trigger instantly from dashboard' },
   { value: 'scheduled', label: 'Scheduled', desc: 'Within a time window' },
 ];
 
 const USER_TYPES: Array<{ value: UserType; label: string }> = [
-  { value: 'all', label: 'All Users' },
-  { value: 'cohort', label: 'Mixpanel Cohort' },
-  { value: 'segment', label: 'Custom Segment' },
+  { value: 'all', label: 'Everyone' },
+  { value: 'cohort', label: 'Mixpanel cohort' },
+  { value: 'segment', label: 'An audience' },
 ];
 
 const ANIMATIONS = [
   { value: 'fade', label: 'Fade' },
-  { value: 'slide_up', label: 'Slide Up' },
-  { value: 'slide_down', label: 'Slide Down' },
+  { value: 'slide_up', label: 'Slide up' },
+  { value: 'slide_down', label: 'Slide down' },
   { value: 'scale', label: 'Scale' },
   { value: 'none', label: 'None' },
 ];
@@ -80,7 +80,7 @@ type EditorStep = 'content' | 'trigger' | 'users' | 'schedule';
 const STEPS: Array<{ key: EditorStep; label: string; num: number }> = [
   { key: 'content', label: 'Content & Design', num: 1 },
   { key: 'trigger', label: 'Trigger', num: 2 },
-  { key: 'users', label: 'Users', num: 3 },
+  { key: 'users', label: 'Audience', num: 3 },
   { key: 'schedule', label: 'Schedule & Limits', num: 4 },
 ];
 
@@ -237,7 +237,7 @@ function PhonePreview({ form }: { form: FormState }) {
             marginBottom: form.body ? 6 : 0,
           }}
         >
-          {form.title || 'Message Title'}
+          {form.title || 'Message title'}
         </div>
         {form.body && (
           <div style={{ fontSize: 12, color: t.textColor, lineHeight: '1.5', opacity: 0.85 }}>
@@ -414,7 +414,7 @@ function PhonePreview({ form }: { form: FormState }) {
         }}
       >
         <div style={{ fontSize: 16, fontWeight: 700, color: t.titleColor, marginBottom: 8, lineHeight: '1.3' }}>
-          {form.title || 'Message Title'}
+          {form.title || 'Message title'}
         </div>
         {form.body && (
           <div style={{ fontSize: 12, color: t.textColor, lineHeight: '1.6', opacity: 0.85 }}>
@@ -563,7 +563,7 @@ export default function CampaignEditorPage() {
         navigate(`/projects/${projectId}/in-app-messages/${created.id}`, { replace: true });
       }
     } catch {
-      toast({ title: 'Failed to save', variant: 'destructive' });
+      toast({ title: 'Could not save', variant: 'destructive' });
     }
   };
 
@@ -622,7 +622,7 @@ export default function CampaignEditorPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={listPath}>
-                <ArrowLeft /> Back to In-App Messages
+                <ArrowLeft /> Back to in-app messages
               </Link>
             </Button>
           }
@@ -636,9 +636,9 @@ export default function CampaignEditorPage() {
   return (
     <Page width="full">
       <PageHeader
-        title={isEditing ? 'Edit Campaign' : 'New Campaign'}
+        title={isEditing ? 'Edit campaign' : 'New campaign'}
         description={form.name || undefined}
-        back={{ to: listPath, label: 'In-App Messages' }}
+        back={{ to: listPath, label: 'In-app messages' }}
         badge={<Badge variant="outline">{MESSAGE_TYPES.find((t) => t.value === form.messageType)?.label || 'Modal'}</Badge>}
       />
 
@@ -685,9 +685,9 @@ export default function CampaignEditorPage() {
                 onStartBlank={startBlank}
               />
 
-              {/* Campaign Name */}
+              {/* Campaign name */}
               <div className="space-y-2">
-                <Label>Campaign Name</Label>
+                <Label>Campaign name</Label>
                 <Input
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -695,9 +695,9 @@ export default function CampaignEditorPage() {
                 />
               </div>
 
-              {/* Message Type */}
+              {/* Message type */}
               <div className="space-y-2">
-                <p id="message-type-label" className="text-sm font-medium">Message Type</p>
+                <p id="message-type-label" className="text-sm font-medium">Message type</p>
                 <div role="group" aria-labelledby="message-type-label" className="grid grid-cols-5 gap-2">
                   {MESSAGE_TYPES.map((type) => (
                     <button
@@ -763,13 +763,13 @@ export default function CampaignEditorPage() {
                 </CardContent>
               </Card>
 
-              {/* CTA Buttons */}
+              {/* CTA buttons */}
               <Card>
                 <CardHeader>
-                  <CardTitle>CTA Buttons</CardTitle>
+                  <CardTitle>CTA buttons</CardTitle>
                   <CardAction>
                     <Button variant="ghost" size="sm" onClick={addButton} disabled={form.buttons.length >= 3}>
-                      <Plus /> Add Button
+                      <Plus /> Add button
                     </Button>
                   </CardAction>
                 </CardHeader>
@@ -788,7 +788,7 @@ export default function CampaignEditorPage() {
                           <SelectContent>
                             <SelectItem value="dismiss">Dismiss</SelectItem>
                             <SelectItem value="url">Open URL</SelectItem>
-                            <SelectItem value="deep_link">Deep Link</SelectItem>
+                            <SelectItem value="deep_link">Deep link</SelectItem>
                             <SelectItem value="custom_event">Event</SelectItem>
                           </SelectContent>
                         </Select>
@@ -835,7 +835,7 @@ export default function CampaignEditorPage() {
                     {[
                       { key: 'backgroundColor', label: 'Background' },
                       { key: 'titleColor', label: 'Title' },
-                      { key: 'textColor', label: 'Body Text' },
+                      { key: 'textColor', label: 'Body text' },
                     ].map(({ key, label }) => (
                       <div key={key} className="space-y-2">
                         <Label>{label}</Label>
@@ -859,7 +859,7 @@ export default function CampaignEditorPage() {
                   </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div className="space-y-2">
-                      <Label>Button Color</Label>
+                      <Label>Button color</Label>
                       <div className="flex items-center gap-2">
                         <input
                           type="color"
@@ -876,7 +876,7 @@ export default function CampaignEditorPage() {
                       </div>
                     </div>
                     <div className="space-y-2">
-                      <Label>Corner Radius</Label>
+                      <Label>Corner radius</Label>
                       <Input
                         type="number"
                         value={form.theme.borderRadius ?? 16}
@@ -897,7 +897,7 @@ export default function CampaignEditorPage() {
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="dismiss-on-tap-outside">Dismiss on Tap Outside</Label>
+                    <Label htmlFor="dismiss-on-tap-outside">Dismiss on tap outside</Label>
                     <Switch
                       id="dismiss-on-tap-outside"
                       checked={form.dismissOnTapOutside}
@@ -951,7 +951,7 @@ export default function CampaignEditorPage() {
               {form.triggerType === 'on_event' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Event Name</Label>
+                    <Label>Event name</Label>
                     <Input
                       value={form.triggerEvent}
                       onChange={(e) => setForm({ ...form, triggerEvent: e.target.value })}
@@ -964,7 +964,7 @@ export default function CampaignEditorPage() {
               {form.triggerType === 'on_screen' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Screen Name</Label>
+                    <Label>Screen name</Label>
                     <Input
                       value={form.triggerScreen}
                       onChange={(e) => setForm({ ...form, triggerScreen: e.target.value })}
@@ -1002,7 +1002,7 @@ export default function CampaignEditorPage() {
           {step === 'users' && (
             <>
               <div className="space-y-2">
-                <p id="target-users-label" className="text-sm font-medium">Target Users</p>
+                <p id="target-users-label" className="text-sm font-medium">Audience</p>
                 <div role="group" aria-labelledby="target-users-label" className="space-y-2">
                   {USER_TYPES.map((a) => (
                     <button
@@ -1026,7 +1026,7 @@ export default function CampaignEditorPage() {
               {form.userType === 'cohort' && (
                 <Card>
                   <CardContent className="space-y-2">
-                    <Label>Mixpanel Cohort ID</Label>
+                    <Label>Mixpanel cohort ID</Label>
                     <Input
                       value={form.mixpanelCohortId}
                       onChange={(e) => setForm({ ...form, mixpanelCohortId: e.target.value })}
@@ -1043,13 +1043,13 @@ export default function CampaignEditorPage() {
             <>
               <Card>
                 <CardHeader>
-                  <CardTitle>Schedule Window</CardTitle>
+                  <CardTitle>Schedule window</CardTitle>
                   <CardDescription>Optionally restrict when this message is shown</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="starts-at">Start Date</Label>
+                      <Label htmlFor="starts-at">Start date</Label>
                       <DateTimePicker
                         id="starts-at"
                         value={form.startsAt ? new Date(form.startsAt) : undefined}
@@ -1058,7 +1058,7 @@ export default function CampaignEditorPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="ends-at">End Date</Label>
+                      <Label htmlFor="ends-at">End date</Label>
                       <DateTimePicker
                         id="ends-at"
                         value={form.endsAt ? new Date(form.endsAt) : undefined}
@@ -1072,12 +1072,12 @@ export default function CampaignEditorPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Frequency Caps</CardTitle>
+                  <CardTitle>Frequency caps</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label>Max shows per user</Label>
+                      <Label>Max shows per person</Label>
                       <Input
                         type="number"
                         value={form.maxImpressionsPerUser ?? ''}
@@ -1137,9 +1137,9 @@ export default function CampaignEditorPage() {
           </div>
         </section>
 
-        {/* Right: Live Preview Panel */}
+        {/* Right: Live preview Panel */}
         <aside className="flex w-full shrink-0 flex-col items-center gap-3 rounded-xl border bg-muted/40 py-4 lg:sticky lg:top-0 lg:w-[340px]">
-          <p className="text-sm font-medium text-muted-foreground">Live Preview</p>
+          <p className="text-sm font-medium text-muted-foreground">Live preview</p>
           <PhonePreview form={form} />
         </aside>
       </div>
@@ -1152,7 +1152,7 @@ export default function CampaignEditorPage() {
           </Button>
           <Button onClick={handleSave} disabled={isSaving}>
             <Save />
-            {isSaving ? 'Saving...' : isEditing ? 'Update' : 'Save Campaign'}
+            {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Create campaign'}
           </Button>
         </div>
       </PageActionBar>

@@ -277,7 +277,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
     } catch (err: any) {
       // Firebase's own rejection reason is the useful part of this error —
       // surface it rather than a generic "failed to configure" message.
-      const msg = err?.response?.data?.message || 'Failed to configure FCM';
+      const msg = err?.response?.data?.message || 'Could not configure FCM';
       setConfigureError(msg);
     }
   };
@@ -311,7 +311,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       setMiPushTouched(false);
       configureChannel.reset();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to configure Mi Push';
+      const msg = err?.response?.data?.message || 'Could not configure Mi Push';
       setMiPushError(msg);
     }
   };
@@ -358,7 +358,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       configureChannel.reset();
     } catch (err: any) {
       // The server's reason, as for FCM: which field Apple's key format refused.
-      setApnsError(err?.response?.data?.message || 'Failed to save the APNs key');
+      setApnsError(err?.response?.data?.message || 'Could not save the APNs key');
     }
   };
 
@@ -580,8 +580,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                         <p className="text-xs text-muted-foreground">
                           Mi Push runs separate regional hosts that don't
                           proxy to each other. Sending Indian traffic to the
-                          Global host fails for those users with no error to
-                          explain it — match this to where your users
+                          Global host fails for those people with no error to
+                          explain it — match this to where your people
                           actually are, not where your team is.
                         </p>
                       </div>
@@ -809,7 +809,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       <dd className="font-medium">{formatNumber(reachability.providerRejected)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted-foreground">Logouts / opt-outs</dt>
+                      <dt className="text-xs text-muted-foreground">Sign-outs / opt-outs</dt>
                       <dd className="font-medium">{formatNumber(reachability.appRequested)}</dd>
                     </div>
                   </dl>
@@ -821,13 +821,13 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                     ordinary token rotations and overstates loss; likelyUninstalls
                     narrows that to rejections with no live token left on the
                     device, which is a lower bound, not a census; appRequested
-                    is a logout or opt-out with the app still installed, so it
+                    is a sign-out or opt-out with the app still installed, so it
                     is never churn. */}
                 <p className="text-xs text-muted-foreground">
                   Likely uninstalls is the narrowest, most defensible figure
                   here. Provider-rejected is a broader signal that also
                   includes ordinary token rotations, not just uninstalls —
-                  treat it as an upper bound. Logouts and opt-outs are shown
+                  treat it as an upper bound. Sign-outs and opt-outs are shown
                   for context only: the app is still installed, so they're
                   never counted as churn.
                 </p>

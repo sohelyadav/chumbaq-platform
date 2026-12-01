@@ -50,7 +50,7 @@ function CohortRow({
       await syncCohort.mutateAsync();
       toast({ title: 'Sync started' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to sync cohort', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not sync cohort', variant: 'destructive' });
     }
   };
 
@@ -66,7 +66,7 @@ function CohortRow({
       await deleteCohort.mutateAsync(cohort.id);
       toast({ title: 'Cohort deleted' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to delete cohort', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not delete cohort', variant: 'destructive' });
     }
   };
 
@@ -130,7 +130,7 @@ export default function MixpanelCohortsListPage() {
       toast({ title: 'Cohort imported successfully' });
       setSelectedCohortId('');
     } catch {
-      toast({ title: 'Error', description: 'Failed to import cohort', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not import cohort', variant: 'destructive' });
     }
   };
 
@@ -140,7 +140,7 @@ export default function MixpanelCohortsListPage() {
   return (
     <Page>
       <PageHeader
-        title="Mixpanel Cohorts"
+        title="Mixpanel cohorts"
         actions={
           <Button variant="outline" onClick={() => navigate(`/projects/${projectId}/mixpanel`)}>
             <Settings /> Configure
@@ -150,7 +150,7 @@ export default function MixpanelCohortsListPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Import Cohort</CardTitle>
+          <CardTitle>Import cohort</CardTitle>
           <CardDescription>Select a cohort from Mixpanel to import.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -174,7 +174,7 @@ export default function MixpanelCohortsListPage() {
                 )}
                 {filteredAvailable.map((c) => (
                   <SelectItem key={c.id} value={String(c.id)}>
-                    {c.name} ({formatNumber(c.count)} users)
+                    {c.name} ({formatNumber(c.count)} people)
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -190,7 +190,7 @@ export default function MixpanelCohortsListPage() {
         </CardContent>
       </Card>
 
-      <TableCard title="Imported Cohorts" description="Cohorts synced from your Mixpanel project.">
+      <TableCard title="Imported cohorts" description="Cohorts synced from your Mixpanel project.">
         {importedLoading ? (
           <TableLoading columns={7} />
         ) : importedError ? (
@@ -209,10 +209,10 @@ export default function MixpanelCohortsListPage() {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right">Mixpanel Count</TableHead>
+                <TableHead className="text-right">Mixpanel count</TableHead>
                 <TableHead className="text-right">Resolved</TableHead>
                 <TableHead className="text-right">Unresolved</TableHead>
-                <TableHead>Last Synced</TableHead>
+                <TableHead>Last synced</TableHead>
                 <TableHead>Actions</TableHead>
               </TableRow>
             </TableHeader>

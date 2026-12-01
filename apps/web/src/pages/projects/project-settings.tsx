@@ -172,7 +172,7 @@ export default function ProjectSettingsPage() {
       });
       toast({ title: 'Project updated' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to update project', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not update project', variant: 'destructive' });
     }
   };
 
@@ -235,7 +235,7 @@ export default function ProjectSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Project Name</Label>
+                <Label>Project name</Label>
                 <Input {...register('name')} />
                 {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
@@ -248,7 +248,7 @@ export default function ProjectSettingsPage() {
             </div>
             <DomainProof projectId={projectId as string} />
             <div className="space-y-2">
-              <Label>Web Fallback URL</Label>
+              <Label>Web fallback URL</Label>
               <Input placeholder="https://example.com" {...register('webFallbackUrl')} />
               {errors.webFallbackUrl && (
                 <p className="text-xs text-destructive">{errors.webFallbackUrl.message}</p>
@@ -260,7 +260,7 @@ export default function ProjectSettingsPage() {
         {/* iOS Config */}
         <Card>
           <CardHeader>
-            <CardTitle>iOS Configuration</CardTitle>
+            <CardTitle>iOS configuration</CardTitle>
             <CardDescription>Configure iOS app settings for deep linking</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -290,13 +290,13 @@ export default function ProjectSettingsPage() {
         {/* Android Config */}
         <Card>
           <CardHeader>
-            <CardTitle>Android Configuration</CardTitle>
+            <CardTitle>Android configuration</CardTitle>
             <CardDescription>Configure Android app settings for deep linking</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Package Name</Label>
+                <Label>Package name</Label>
                 <Input placeholder="com.example.myapp" {...register('androidPackageName')} />
               </div>
               <div className="space-y-2">
@@ -326,7 +326,7 @@ export default function ProjectSettingsPage() {
         {administers && (
           <div className="flex gap-3">
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+              {isSubmitting ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         )}
@@ -428,14 +428,14 @@ export default function ProjectSettingsPage() {
       {administers && (
         <Card className="border-destructive/50">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Danger zone</CardTitle>
             <CardDescription>
               Deleting a project will also delete all its links and analytics data.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="destructive" type="button" onClick={() => setShowDelete(true)}>
-              <Trash2 /> Delete Project
+              <Trash2 /> Delete project
             </Button>
           </CardContent>
         </Card>
@@ -463,7 +463,7 @@ export default function ProjectSettingsPage() {
       <Dialog open={showDelete} onOpenChange={setShowDelete}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Project</DialogTitle>
+            <DialogTitle>Delete project</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete &quot;{project.name}&quot;? This will permanently
               delete all links and analytics data. This action cannot be undone.
@@ -474,7 +474,7 @@ export default function ProjectSettingsPage() {
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={deleteProject.isPending}>
-              {deleteProject.isPending ? 'Deleting...' : 'Delete Project'}
+              {deleteProject.isPending ? 'Deleting...' : 'Delete project'}
             </Button>
           </DialogFooter>
         </DialogContent>

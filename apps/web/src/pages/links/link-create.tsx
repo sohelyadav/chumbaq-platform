@@ -131,27 +131,27 @@ export default function LinkCreatePage() {
         err && typeof err === 'object' && 'response' in err
           ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast({ title: 'Error', description: message || 'Failed to create link', variant: 'destructive' });
+      toast({ title: 'Error', description: message || 'Could not create link', variant: 'destructive' });
     }
   };
 
   return (
     <Page width="narrow">
-      <PageHeader title="Create Link" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
+      <PageHeader title="New link" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic">
           <TabsList variant="line">
             <TabsTrigger value="basic">Basic</TabsTrigger>
-            <TabsTrigger value="deeplink">Deep Linking</TabsTrigger>
-            <TabsTrigger value="social">Social Preview</TabsTrigger>
+            <TabsTrigger value="deeplink">Deep linking</TabsTrigger>
+            <TabsTrigger value="social">Social preview</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic">
             <Card>
               <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
+                <CardTitle>Basic information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -199,31 +199,31 @@ export default function LinkCreatePage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Deep Linking</CardTitle>
+                  <CardTitle>Deep linking</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>iOS Deep Link URL</Label>
+                      <Label>iOS deep link URL</Label>
                       <Input placeholder="myapp://path" {...register('iosUrl')} />
                       {errors.iosUrl && <p className="text-xs text-destructive">{errors.iosUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Deep Link URL</Label>
+                      <Label>Android deep link URL</Label>
                       <Input placeholder="myapp://path" {...register('androidUrl')} />
                       {errors.androidUrl && <p className="text-xs text-destructive">{errors.androidUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>iOS Fallback URL</Label>
+                      <Label>iOS fallback URL</Label>
                       <Input placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Fallback URL</Label>
+                      <Label>Android fallback URL</Label>
                       <Input placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Deep Link Parameters (JSON)</Label>
+                    <Label>Deep link parameters (JSON)</Label>
                     <Textarea
                       placeholder='{"screen": "product", "id": "123"}'
                       rows={4}
@@ -236,7 +236,7 @@ export default function LinkCreatePage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Deep Link Flow</CardTitle>
+                  <CardTitle>Deep link flow</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-muted/20 p-4">
@@ -262,7 +262,7 @@ export default function LinkCreatePage() {
 
                       <rect x="310" y="20" width="280" height="44" rx="8" className="fill-background stroke-muted-foreground" />
                       <text x="450" y="48" textAnchor="middle" className="fill-foreground text-sm font-semibold">
-                        Your Dynamic Link
+                        Your dynamic link
                       </text>
 
                       <rect x="70" y="110" width="220" height="34" rx="6" className="fill-success/20 stroke-success" />
@@ -289,7 +289,7 @@ export default function LinkCreatePage() {
 
                       <rect x="80" y="230" width="200" height="30" rx="15" className="fill-success/10 stroke-success" />
                       <text x="180" y="250" textAnchor="middle" className="fill-success text-xs font-semibold">
-                        App Installed?
+                        App installed?
                       </text>
 
                       <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">Yes</text>
@@ -322,19 +322,19 @@ export default function LinkCreatePage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Social Preview</CardTitle>
+                  <CardTitle>Social preview</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>OG Title</Label>
+                    <Label>OG title</Label>
                     <Input placeholder="Preview title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Description</Label>
+                    <Label>OG description</Label>
                     <Textarea placeholder="Preview description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Image URL</Label>
+                    <Label>OG image URL</Label>
                     <Input placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
                     {errors.ogImageUrl && (
                       <p className="text-xs text-destructive">{errors.ogImageUrl.message}</p>
@@ -344,7 +344,7 @@ export default function LinkCreatePage() {
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Live Preview</CardTitle>
+                  <CardTitle>Live preview</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-background overflow-hidden">
@@ -395,7 +395,7 @@ export default function LinkCreatePage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="expiresAt">Expiration Date</Label>
+                  <Label htmlFor="expiresAt">Expiration date</Label>
                   <Controller
                     name="expiresAt"
                     control={control}
@@ -416,7 +416,7 @@ export default function LinkCreatePage() {
 
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Link'}
+            {isSubmitting ? 'Creating...' : 'Create link'}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate(`/projects/${projectId}/links`)}>
             Cancel

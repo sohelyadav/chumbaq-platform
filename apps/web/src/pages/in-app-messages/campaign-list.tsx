@@ -34,17 +34,17 @@ import { formatNumber, formatPercent } from '@/lib/format';
 
 const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   modal: { label: 'Modal', icon: MessageSquare },
-  bottom_sheet: { label: 'Bottom Sheet', icon: PanelBottom },
-  banner_top: { label: 'Top Banner', icon: PanelTop },
-  banner_bottom: { label: 'Bottom Banner', icon: PanelBottom },
-  fullscreen: { label: 'Full Screen', icon: Maximize },
+  bottom_sheet: { label: 'Bottom sheet', icon: PanelBottom },
+  banner_top: { label: 'Top banner', icon: PanelTop },
+  banner_bottom: { label: 'Bottom banner', icon: PanelBottom },
+  fullscreen: { label: 'Full screen', icon: Maximize },
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
   immediate: 'Immediate (Push)',
-  on_event: 'On Event',
-  on_screen: 'On Screen',
-  on_app_open: 'App Open',
+  on_event: 'On event',
+  on_screen: 'On screen',
+  on_app_open: 'App open',
   scheduled: 'Scheduled',
 };
 
@@ -70,7 +70,7 @@ export default function InAppMessagesCampaignListPage() {
       await activateMutation.mutateAsync(id);
       toast({ title: 'Campaign activated' });
     } catch {
-      toast({ title: 'Failed to activate', variant: 'destructive' });
+      toast({ title: 'Could not activate', variant: 'destructive' });
     }
   };
 
@@ -79,7 +79,7 @@ export default function InAppMessagesCampaignListPage() {
       await pauseMutation.mutateAsync(id);
       toast({ title: 'Campaign paused' });
     } catch {
-      toast({ title: 'Failed to pause', variant: 'destructive' });
+      toast({ title: 'Could not pause', variant: 'destructive' });
     }
   };
 
@@ -88,7 +88,7 @@ export default function InAppMessagesCampaignListPage() {
       await duplicateMutation.mutateAsync(id);
       toast({ title: 'Campaign duplicated' });
     } catch {
-      toast({ title: 'Failed to duplicate', variant: 'destructive' });
+      toast({ title: 'Could not duplicate', variant: 'destructive' });
     }
   };
 
@@ -104,7 +104,7 @@ export default function InAppMessagesCampaignListPage() {
       await deleteMutation.mutateAsync(id);
       toast({ title: 'Campaign deleted' });
     } catch (error: any) {
-      toast({ title: error?.message || 'Failed to delete', variant: 'destructive' });
+      toast({ title: error?.message || 'Could not delete', variant: 'destructive' });
     }
   };
 
@@ -120,11 +120,11 @@ export default function InAppMessagesCampaignListPage() {
   return (
     <Page>
       <PageHeader
-        title="In-App Messages"
+        title="In-app messages"
         description="Create and manage in-app messaging campaigns"
         actions={
           <Button onClick={() => navigate(`/projects/${projectId}/in-app-messages/new`)}>
-            <Plus /> New Campaign
+            <Plus /> New campaign
           </Button>
         }
       />
@@ -135,19 +135,19 @@ export default function InAppMessagesCampaignListPage() {
         <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
       ) : (
         <StatGrid>
-          <StatCard label="Total Campaigns" value={formatNumber(data?.total ?? 0)} icon={MessageSquare} />
+          <StatCard label="Total campaigns" value={formatNumber(data?.total ?? 0)} icon={MessageSquare} />
           <StatCard
             label="Active"
             value={formatNumber(data?.data?.filter((m) => m.status === 'active').length ?? 0)}
             icon={Play}
           />
           <StatCard
-            label="Total Impressions"
+            label="Total impressions"
             value={formatNumber(data?.data?.reduce((sum, m) => sum + m.totalImpressions, 0) ?? 0)}
             icon={Eye}
           />
           <StatCard
-            label="Total Clicks"
+            label="Total clicks"
             value={formatNumber(data?.data?.reduce((sum, m) => sum + m.totalClicks, 0) ?? 0)}
             icon={MousePointer}
           />

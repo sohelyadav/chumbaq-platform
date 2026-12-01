@@ -74,7 +74,7 @@ export default function LinkDetailPage() {
       toast({ title: 'Link deleted' });
       navigate(`/projects/${projectId}/links`);
     } catch {
-      toast({ title: 'Error', description: 'Failed to delete link', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not delete link', variant: 'destructive' });
     }
     setShowDelete(false);
   };
@@ -142,9 +142,9 @@ export default function LinkDetailPage() {
   const hasDeepLink = !!(link.iosUrl || link.androidUrl);
   const stats = analytics
     ? [
-        { label: 'Total Clicks', raw: analytics.totalClicks, shown: formatNumber(analytics.totalClicks), icon: MousePointerClick, configured: true },
-        { label: 'Unique Visitors', raw: analytics.uniqueVisitors, shown: formatNumber(analytics.uniqueVisitors), icon: Users, configured: true },
-        { label: 'Store Redirects', raw: analytics.storeRedirects, shown: formatNumber(analytics.storeRedirects), icon: Store, configured: hasDeepLink },
+        { label: 'Total clicks', raw: analytics.totalClicks, shown: formatNumber(analytics.totalClicks), icon: MousePointerClick, configured: true },
+        { label: 'Unique visitors', raw: analytics.uniqueVisitors, shown: formatNumber(analytics.uniqueVisitors), icon: Users, configured: true },
+        { label: 'Store redirects', raw: analytics.storeRedirects, shown: formatNumber(analytics.storeRedirects), icon: Store, configured: hasDeepLink },
         { label: 'Installs', raw: analytics.matchedInstalls, shown: formatNumber(analytics.matchedInstalls), icon: Smartphone, configured: hasDeepLink },
         { label: 'Conversion', raw: analytics.conversionRate, shown: formatPercent(analytics.conversionRate, 1), icon: TrendingUp, configured: hasDeepLink },
       ]
@@ -166,7 +166,7 @@ export default function LinkDetailPage() {
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link to={`/projects/${projectId}/links/${linkId}/edit`}>
-                  <Pencil /> Edit Link
+                  <Pencil /> Edit link
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem onClick={handleExportCsv}>
@@ -174,7 +174,7 @@ export default function LinkDetailPage() {
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem className="text-destructive focus:text-destructive" onClick={() => setShowDelete(true)}>
-                <Trash2 /> Delete Link
+                <Trash2 /> Delete link
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -193,7 +193,7 @@ export default function LinkDetailPage() {
             <TrendingUp /> Referrers & Conversions
           </TabsTrigger>
           <TabsTrigger value="ab" className="gap-1.5">
-            <TestTube /> A/B Testing
+            <TestTube /> A/B testing
           </TabsTrigger>
         </TabsList>
 
@@ -230,7 +230,7 @@ export default function LinkDetailPage() {
           <div className="grid items-stretch gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-3">
               <CardHeader>
-                <CardTitle>Click Trends</CardTitle>
+                <CardTitle>Click trends</CardTitle>
                 <CardAction>
                   <Tabs value={String(clickRangeIdx)} onValueChange={(v) => setClickRangeIdx(Number(v))}>
                     <TabsList>
@@ -337,7 +337,7 @@ export default function LinkDetailPage() {
         <TabsContent value="geography" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Geographic Distribution</CardTitle>
+              <CardTitle>Geographic distribution</CardTitle>
               <CardDescription>Where your clicks are coming from</CardDescription>
             </CardHeader>
             <CardContent>
@@ -360,7 +360,7 @@ export default function LinkDetailPage() {
 
           <Card>
             <CardHeader>
-              <CardTitle>Conversion Funnel</CardTitle>
+              <CardTitle>Conversion funnel</CardTitle>
               <CardDescription>From click to install to conversion</CardDescription>
             </CardHeader>
             <CardContent>
@@ -369,15 +369,15 @@ export default function LinkDetailPage() {
           </Card>
         </TabsContent>
 
-        {/* ===== TAB 4: A/B Testing ===== */}
+        {/* ===== TAB 4: A/B testing ===== */}
         <TabsContent value="ab" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>A/B Testing</CardTitle>
+              <CardTitle>A/B testing</CardTitle>
               <CardDescription>Split traffic between multiple destinations</CardDescription>
               <CardAction>
                 <Button size="sm" onClick={() => setShowAddVariant(true)}>
-                  <Plus /> Add Variant
+                  <Plus /> Add variant
                 </Button>
               </CardAction>
             </CardHeader>
@@ -423,7 +423,7 @@ export default function LinkDetailPage() {
                   description="Add variants to split traffic between multiple destinations"
                   action={
                     <Button size="sm" onClick={() => setShowAddVariant(true)}>
-                      <Plus /> Add First Variant
+                      <Plus /> Add first variant
                     </Button>
                   }
                 />
@@ -433,15 +433,15 @@ export default function LinkDetailPage() {
         </TabsContent>
       </Tabs>
 
-      {/* Add Variant dialog */}
+      {/* Add variant dialog */}
       <Dialog open={showAddVariant} onOpenChange={setShowAddVariant}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Add A/B Test Variant</DialogTitle>
+            <DialogTitle>Add A/B test variant</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Variant Name</Label>
+              <Label>Variant name</Label>
               <Input
                 value={variantForm.name}
                 onChange={(e) => setVariantForm({ ...variantForm, name: e.target.value })}
@@ -457,7 +457,7 @@ export default function LinkDetailPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Traffic Weight (%)</Label>
+              <Label>Traffic weight (%)</Label>
               <Input
                 type="number"
                 min={0}
@@ -477,23 +477,23 @@ export default function LinkDetailPage() {
               }}
               disabled={createVariant.isPending || !variantForm.name || !variantForm.longUrl}
             >
-              {createVariant.isPending ? 'Adding...' : 'Add Variant'}
+              {createVariant.isPending ? 'Adding...' : 'Add variant'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* QR Code dialog */}
+      {/* QR code dialog */}
       <Dialog open={showQr} onOpenChange={setShowQr}>
         <DialogContent className="sm:max-w-xs">
           <DialogHeader>
-            <DialogTitle>QR Code</DialogTitle>
+            <DialogTitle>QR code</DialogTitle>
             <DialogDescription className="truncate">{shortUrl}</DialogDescription>
           </DialogHeader>
           <div className="flex flex-col items-center gap-4 py-2">
             {qrData ? (
               <>
-                <img src={qrData.qrCode} alt="QR Code" className="w-52 h-52 rounded-lg" />
+                <img src={qrData.qrCode} alt="QR code" className="w-52 h-52 rounded-lg" />
                 <div className="flex gap-2">
                   <a href={qrData.qrCode} download={`qr-${link?.shortCode}.png`}>
                     <Button variant="outline" size="sm">
@@ -516,7 +516,7 @@ export default function LinkDetailPage() {
       <Dialog open={showDelete} onOpenChange={setShowDelete}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Link</DialogTitle>
+            <DialogTitle>Delete link</DialogTitle>
             <DialogDescription>
               This will permanently delete this link and all its analytics data.
             </DialogDescription>

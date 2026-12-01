@@ -70,7 +70,7 @@ const WIDGET_TYPES: Record<string, { layout: string; backendLayout: string; labe
   'swipe-strips': {
     layout: 'swipe_strip',
     backendLayout: 'swipe_strip',
-    label: 'Swipe Strips',
+    label: 'Swipe strips',
     icon: GalleryHorizontal,
     description: 'Horizontal scrollable strip of cards',
     itemLabel: 'card',
@@ -181,7 +181,7 @@ export default function BannerCategoriesListPage() {
       setForm(defaultForm);
       toast({ title: `${widgetType.label.slice(0, -1)} created` });
     } catch {
-      toast({ title: 'Failed to create', variant: 'destructive' });
+      toast({ title: 'Could not create', variant: 'destructive' });
     }
   };
 
@@ -200,7 +200,7 @@ export default function BannerCategoriesListPage() {
         description={widgetType.description}
         actions={
           <Button onClick={() => navigate(`/projects/${projectId}/widgets/${type}/new`)}>
-            <Plus /> New {widgetType.label.slice(0, -1)}
+            <Plus /> New {widgetType.label.slice(0, -1).toLowerCase()}
           </Button>
         }
       />
@@ -224,8 +224,8 @@ export default function BannerCategoriesListPage() {
               <TableRow>
                 <TableHead className="w-[280px]">{widgetType.label.slice(0, -1)}</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>{isSingleLayout ? 'Aspect Ratio' : 'Items'}</TableHead>
-                <TableHead>Last Updated</TableHead>
+                <TableHead>{isSingleLayout ? 'Aspect ratio' : 'Items'}</TableHead>
+                <TableHead>Last updated</TableHead>
                 <TableHead className="text-right">Impressions</TableHead>
                 <TableHead className="text-right">Clicks</TableHead>
                 <TableHead className="w-10" />
@@ -267,7 +267,7 @@ export default function BannerCategoriesListPage() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{isSingleLayout ? 'Create Banner' : `Create ${widgetType.label.slice(0, -1)} Widget`}</DialogTitle>
+            <DialogTitle>{isSingleLayout ? 'New banner' : `New ${widgetType.label.slice(0, -1).toLowerCase()} widget`}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
@@ -275,7 +275,7 @@ export default function BannerCategoriesListPage() {
               <Input
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={isSingleLayout ? 'e.g. Summer Sale Banner' : `e.g. Homepage ${widgetType.label.slice(0, -1)}`}
+                placeholder={isSingleLayout ? 'e.g. Summer Sale Banner' : `e.g. Homepage ${widgetType.label.slice(0, -1).toLowerCase()}`}
               />
             </div>
 
@@ -285,7 +285,7 @@ export default function BannerCategoriesListPage() {
                   <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional description" />
                 </div>
                 <div className="space-y-2">
-                  <Label>Aspect Ratio</Label>
+                  <Label>Aspect ratio</Label>
                   <Select value={form.aspectRatio} onValueChange={(v: string) => setForm({ ...form, aspectRatio: v })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -301,7 +301,7 @@ export default function BannerCategoriesListPage() {
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Background Color</Label>
+                    <Label>Background color</Label>
                     <div className="flex gap-2">
                       <Input type="color" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
                       <Input value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} />
@@ -315,26 +315,26 @@ export default function BannerCategoriesListPage() {
 
                 {widgetType.layout === 'carousel' && (
                   <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Carousel Settings</p>
+                    <p className="text-sm font-medium">Carousel settings</p>
                     <div className="flex items-center justify-between">
-                      <Label>Auto Rotate</Label>
+                      <Label>Auto rotate</Label>
                       <Switch checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} />
                     </div>
                     {form.autoRotate && (
                       <div className="space-y-2">
-                        <Label>Rotation Interval (seconds)</Label>
+                        <Label>Rotation interval (seconds)</Label>
                         <Input type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} />
                       </div>
                     )}
-                    <div className="flex items-center justify-between"><Label>Show Dots</Label><Switch checked={form.config.showDots ?? true} onCheckedChange={(checked) => updateConfig('showDots', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label>Show Arrows</Label><Switch checked={form.config.showArrows ?? true} onCheckedChange={(checked) => updateConfig('showArrows', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label>Infinite Loop</Label><Switch checked={form.config.infinite ?? true} onCheckedChange={(checked) => updateConfig('infinite', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show dots</Label><Switch checked={form.config.showDots ?? true} onCheckedChange={(checked) => updateConfig('showDots', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show arrows</Label><Switch checked={form.config.showArrows ?? true} onCheckedChange={(checked) => updateConfig('showArrows', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Infinite loop</Label><Switch checked={form.config.infinite ?? true} onCheckedChange={(checked) => updateConfig('infinite', checked)} /></div>
                   </div>
                 )}
 
                 {widgetType.layout === 'grid' && (
                   <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Grid Settings</p>
+                    <p className="text-sm font-medium">Grid settings</p>
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-2"><Label>Columns</Label><Input type="number" value={form.config.columns ?? 2} onChange={(e) => updateConfig('columns', parseInt(e.target.value, 10) || 2)} /></div>
                       <div className="space-y-2"><Label>Gap (px)</Label><Input type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
@@ -344,25 +344,25 @@ export default function BannerCategoriesListPage() {
 
                 {widgetType.layout === 'stories' && (
                   <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Stories Settings</p>
-                    <div className="flex items-center justify-between"><Label>Auto Advance</Label><Switch checked={form.config.autoAdvance ?? true} onCheckedChange={(checked) => updateConfig('autoAdvance', checked)} /></div>
-                    <div className="space-y-2"><Label>Advance Interval (seconds)</Label><Input type="number" value={form.config.advanceInterval ?? 5} onChange={(e) => updateConfig('advanceInterval', parseInt(e.target.value, 10) || 5)} /></div>
-                    <div className="flex items-center justify-between"><Label>Show Progress Bar</Label><Switch checked={form.config.showProgressBar ?? true} onCheckedChange={(checked) => updateConfig('showProgressBar', checked)} /></div>
+                    <p className="text-sm font-medium">Stories settings</p>
+                    <div className="flex items-center justify-between"><Label>Auto advance</Label><Switch checked={form.config.autoAdvance ?? true} onCheckedChange={(checked) => updateConfig('autoAdvance', checked)} /></div>
+                    <div className="space-y-2"><Label>Advance interval (seconds)</Label><Input type="number" value={form.config.advanceInterval ?? 5} onChange={(e) => updateConfig('advanceInterval', parseInt(e.target.value, 10) || 5)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show progress bar</Label><Switch checked={form.config.showProgressBar ?? true} onCheckedChange={(checked) => updateConfig('showProgressBar', checked)} /></div>
                   </div>
                 )}
 
                 {widgetType.layout === 'swipe_strip' && (
                   <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Swipe Strip Settings</p>
-                    <div className="flex items-center justify-between"><Label>Auto Rotate</Label><Switch checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} /></div>
+                    <p className="text-sm font-medium">Swipe strip settings</p>
+                    <div className="flex items-center justify-between"><Label>Auto rotate</Label><Switch checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} /></div>
                     {form.autoRotate && (
-                      <div className="space-y-2"><Label>Rotation Interval (seconds)</Label><Input type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} /></div>
+                      <div className="space-y-2"><Label>Rotation interval (seconds)</Label><Input type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} /></div>
                     )}
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label>Item Width (px)</Label><Input type="number" value={form.config.itemWidth ?? 120} onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)} /></div>
+                      <div className="space-y-2"><Label>Item width (px)</Label><Input type="number" value={form.config.itemWidth ?? 120} onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)} /></div>
                       <div className="space-y-2"><Label>Gap (px)</Label><Input type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
                     </div>
-                    <div className="flex items-center justify-between"><Label>Snap to Item</Label><Switch checked={form.config.snapToItem ?? true} onCheckedChange={(checked) => updateConfig('snapToItem', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Snap to item</Label><Switch checked={form.config.snapToItem ?? true} onCheckedChange={(checked) => updateConfig('snapToItem', checked)} /></div>
                   </div>
                 )}
               </>
@@ -503,7 +503,7 @@ function ExpandableBannerRow({
                   <StatCard label="Impressions" value={formatNumber(totalImpressions)} icon={Eye} />
                   <StatCard label="Clicks" value={formatNumber(totalClicks)} icon={MousePointer} />
                   <StatCard label="CTR" value={ctr} icon={TrendingUp} />
-                  <StatCard label="Unique Visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
+                  <StatCard label="Unique visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
                 </StatGrid>
               )}
 

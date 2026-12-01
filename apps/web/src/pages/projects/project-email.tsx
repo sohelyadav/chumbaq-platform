@@ -287,7 +287,7 @@ export default function ProjectEmailPage() {
         actions={
           <Button asChild disabled={!ready}>
             <Link to={`/projects/${projectId}/email/new`}>
-              <Plus /> New email
+              <Plus /> New campaign
             </Link>
           </Button>
         }
@@ -312,7 +312,7 @@ export default function ProjectEmailPage() {
               </AlertDescription>
               <div className="col-start-2 mt-2">
                 <Button variant="outline" size="sm" onClick={() => setTab('settings')}>
-                  Open Settings
+                  Open settings
                 </Button>
               </div>
             </Alert>

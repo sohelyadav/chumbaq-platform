@@ -167,7 +167,7 @@ export default function BannerCategoryDetailPage() {
       setBannerForm(defaultBannerForm);
       toast({ title: isStoriesLayout ? 'Story added' : 'Banner added' });
     } catch {
-      toast({ title: 'Failed to add banner', variant: 'destructive' });
+      toast({ title: 'Could not add banner', variant: 'destructive' });
     }
   };
 
@@ -217,7 +217,7 @@ export default function BannerCategoryDetailPage() {
       setBannerForm(defaultBannerForm);
       toast({ title: isStoriesLayout ? 'Story updated' : 'Banner updated' });
     } catch {
-      toast({ title: 'Failed to update banner', variant: 'destructive' });
+      toast({ title: 'Could not update banner', variant: 'destructive' });
     }
   };
 
@@ -275,7 +275,7 @@ export default function BannerCategoryDetailPage() {
       setShowEditSettings(false);
       toast({ title: 'Settings updated' });
     } catch {
-      toast({ title: 'Failed to update settings', variant: 'destructive' });
+      toast({ title: 'Could not update settings', variant: 'destructive' });
     }
   };
 
@@ -309,7 +309,7 @@ export default function BannerCategoryDetailPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={listUrl}>
-                <ArrowLeft /> Back to {listLabel}
+                <ArrowLeft /> Back to {listLabel.toLowerCase()}
               </Link>
             </Button>
           }
@@ -364,7 +364,7 @@ export default function BannerCategoryDetailPage() {
         badge={<StatusBadge kind="widget" status={category.status} />}
         actions={
           <>
-            <Select value={category.status} onValueChange={(v: string) => updateStatus.mutate(v, { onError: () => toast({ title: 'Failed to update status', variant: 'destructive' }) })}>
+            <Select value={category.status} onValueChange={(v: string) => updateStatus.mutate(v, { onError: () => toast({ title: 'Could not update status', variant: 'destructive' }) })}>
               <SelectTrigger className="w-32" aria-label="Status" disabled={updateStatus.isPending}><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="draft">Draft</SelectItem>
@@ -412,7 +412,7 @@ export default function BannerCategoryDetailPage() {
               title="No banner set yet."
               action={
                 <Button onClick={addItem}>
-                  <Plus /> Set Banner
+                  <Plus /> Set banner
                 </Button>
               }
             />
@@ -433,7 +433,7 @@ export default function BannerCategoryDetailPage() {
               <TableCard
                 actions={
                   <Button onClick={addItem}>
-                    <Plus /> Add Item
+                    <Plus /> Add item
                   </Button>
                 }
               >
@@ -568,15 +568,15 @@ export default function BannerCategoryDetailPage() {
       )}
 
       {/* Add Banner Dialog */}
-      <BannerFormDialog open={showAddBanner} onOpenChange={setShowAddBanner} title={isSingleLayout ? 'Set Banner' : 'Add Item'} form={bannerForm} setForm={setBannerForm} onSubmit={handleAddBanner} isPending={createBanner.isPending} submitLabel={isSingleLayout ? 'Save' : 'Add'} isStories={isStoriesLayout} />
+      <BannerFormDialog open={showAddBanner} onOpenChange={setShowAddBanner} title={isSingleLayout ? 'Set banner' : 'Add item'} form={bannerForm} setForm={setBannerForm} onSubmit={handleAddBanner} isPending={createBanner.isPending} submitLabel={isSingleLayout ? 'Save' : 'Add'} isStories={isStoriesLayout} />
 
-      {/* Edit Banner Dialog */}
-      <BannerFormDialog open={showEditBanner} onOpenChange={(open) => { setShowEditBanner(open); if (!open) setEditingBanner(null); }} title="Edit Banner" form={bannerForm} setForm={setBannerForm} onSubmit={handleEditBanner} isPending={updateBanner.isPending} submitLabel="Save" isStories={isStoriesLayout} />
+      {/* Edit banner Dialog */}
+      <BannerFormDialog open={showEditBanner} onOpenChange={(open) => { setShowEditBanner(open); if (!open) setEditingBanner(null); }} title="Edit banner" form={bannerForm} setForm={setBannerForm} onSubmit={handleEditBanner} isPending={updateBanner.isPending} submitLabel="Save" isStories={isStoriesLayout} />
 
       {/* Edit Settings Dialog */}
       <Dialog open={showEditSettings} onOpenChange={setShowEditSettings}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Edit Widget Settings</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Edit widget settings</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Name</Label>
@@ -587,7 +587,7 @@ export default function BannerCategoryDetailPage() {
               <Input value={settingsForm.description || ''} onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })} />
             </div>
             <div className="space-y-2">
-              <Label>Aspect Ratio</Label>
+              <Label>Aspect ratio</Label>
               <Select value={settingsForm.aspectRatio || '16:9'} onValueChange={(v: string) => setSettingsForm({ ...settingsForm, aspectRatio: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
@@ -603,7 +603,7 @@ export default function BannerCategoryDetailPage() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label>Background Color</Label>
+                <Label>Background color</Label>
                 <div className="flex gap-2">
                   <Input type="color" value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
                   <Input value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} />
@@ -617,12 +617,12 @@ export default function BannerCategoryDetailPage() {
             {!isSingleLayout && (
               <>
                 <div className="flex items-center justify-between">
-                  <Label>Auto Rotate</Label>
+                  <Label>Auto rotate</Label>
                   <Switch checked={settingsForm.autoRotate ?? true} onCheckedChange={(checked) => setSettingsForm({ ...settingsForm, autoRotate: checked })} />
                 </div>
                 {settingsForm.autoRotate && (
                   <div className="space-y-2">
-                    <Label>Rotation Interval (seconds)</Label>
+                    <Label>Rotation interval (seconds)</Label>
                     <Input type="number" value={settingsForm.rotationInterval ?? 5} onChange={(e) => setSettingsForm({ ...settingsForm, rotationInterval: parseInt(e.target.value, 10) || 5 })} />
                   </div>
                 )}
@@ -632,7 +632,7 @@ export default function BannerCategoryDetailPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowEditSettings(false)}>Cancel</Button>
             <Button onClick={handleSaveSettings} disabled={updateCategory.isPending}>
-              {updateCategory.isPending ? 'Saving...' : 'Save'}
+              {updateCategory.isPending ? 'Saving...' : 'Save changes'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -723,7 +723,7 @@ function SettingsDisplay({ category, onEdit }: { category: any; onEdit: () => vo
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Widget Configuration</CardTitle>
+        <CardTitle>Widget configuration</CardTitle>
         <CardAction>
           <Button variant="outline" size="sm" onClick={onEdit}><Pencil /> Edit</Button>
         </CardAction>
@@ -731,8 +731,8 @@ function SettingsDisplay({ category, onEdit }: { category: any; onEdit: () => vo
       <CardContent>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
           <div><span className="text-muted-foreground">Layout</span><p className="font-medium">{humanise(category.layout)}</p></div>
-          <div><span className="text-muted-foreground">Aspect Ratio</span><p className="font-medium">{category.aspectRatio || 'Auto'}</p></div>
-          <div><span className="text-muted-foreground">Auto Rotate</span><p className="font-medium">{category.autoRotate ? `Yes (${category.rotationInterval}s)` : 'No'}</p></div>
+          <div><span className="text-muted-foreground">Aspect ratio</span><p className="font-medium">{category.aspectRatio || 'Auto'}</p></div>
+          <div><span className="text-muted-foreground">Auto rotate</span><p className="font-medium">{category.autoRotate ? `Yes (${category.rotationInterval}s)` : 'No'}</p></div>
           <div>
             <span className="text-muted-foreground">Background</span>
             <div className="flex items-center gap-2">
@@ -774,7 +774,7 @@ function BannerFormDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn('max-h-[90vh] overflow-y-auto', isStories ? 'max-w-4xl' : 'max-w-2xl')}>
         <DialogHeader>
-          <DialogTitle>{isStories ? (form.storyType === 'text' ? 'Text Story' : 'Image Story') : title}</DialogTitle>
+          <DialogTitle>{isStories ? (form.storyType === 'text' ? 'Text story' : 'Image story') : title}</DialogTitle>
         </DialogHeader>
 
         <div className={cn(isStories ? 'flex gap-6' : '')}>
@@ -819,13 +819,13 @@ function BannerFormDialog({
                         onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }}
                         placeholder="https://example.com/story.jpg"
                       />
-                      {imgError && <p className="text-xs text-destructive">Failed to load image</p>}
+                      {imgError && <p className="text-xs text-destructive">Could not load the image</p>}
                     </div>
                   </>
                 ) : (
                   <>
                     <div className="space-y-2">
-                      <Label className="text-sm font-medium">Story Text <span className="text-destructive">*</span></Label>
+                      <Label className="text-sm font-medium">Story text <span className="text-destructive">*</span></Label>
                       <Textarea
                         value={form.storyText}
                         onChange={(e) => setForm({ ...form, storyText: e.target.value })}
@@ -835,14 +835,14 @@ function BannerFormDialog({
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Background Color</Label>
+                        <Label className="text-xs text-muted-foreground">Background color</Label>
                         <div className="flex gap-2">
                           <Input type="color" value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
                           <Input value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="flex-1" />
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-xs text-muted-foreground">Text Color</Label>
+                        <Label className="text-xs text-muted-foreground">Text color</Label>
                         <div className="flex gap-2">
                           <Input type="color" value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
                           <Input value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="flex-1" />
@@ -853,7 +853,7 @@ function BannerFormDialog({
                 )}
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium">CTA Text <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                  <Label className="text-sm font-medium">CTA text <span className="font-normal text-muted-foreground">(optional)</span></Label>
                   <Input
                     value={form.ctaText}
                     onChange={(e) => setForm({ ...form, ctaText: e.target.value })}
@@ -882,11 +882,11 @@ function BannerFormDialog({
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Start Date</Label>
+                    <Label className="text-sm font-medium">Start date</Label>
                     <DateTimePicker value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">End Date</Label>
+                    <Label className="text-sm font-medium">End date</Label>
                     <DateTimePicker value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
                   </div>
                 </div>
@@ -900,7 +900,7 @@ function BannerFormDialog({
                   ) : (
                     <div className="h-32 flex flex-col items-center justify-center gap-2">
                       <Image className="h-8 w-8 text-muted-foreground/40" />
-                      <p className="text-sm text-muted-foreground/60">{form.imageUrl ? 'Failed to load image' : 'Image preview will appear here'}</p>
+                      <p className="text-sm text-muted-foreground/60">{form.imageUrl ? 'Could not load the image' : 'Image preview will appear here'}</p>
                     </div>
                   )}
                 </div>
@@ -918,15 +918,15 @@ function BannerFormDialog({
                     <Input value={form.clickUrl} onChange={(e) => setForm({ ...form, clickUrl: e.target.value })} placeholder="https://example.com/offer" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
-                    <Label className="text-sm font-medium">CTA Text</Label>
+                    <Label className="text-sm font-medium">CTA text</Label>
                     <Input value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.target.value })} placeholder="e.g. Shop Now (optional)" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">Start Date</Label>
+                    <Label className="text-sm font-medium">Start date</Label>
                     <DateTimePicker value={form.startsAt} onChange={(date) => setForm({ ...form, startsAt: date })} placeholder="Select start" />
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-sm font-medium">End Date</Label>
+                    <Label className="text-sm font-medium">End date</Label>
                     <DateTimePicker value={form.expiresAt} onChange={(date) => setForm({ ...form, expiresAt: date })} placeholder="Select end" />
                   </div>
                 </div>
@@ -935,7 +935,7 @@ function BannerFormDialog({
 
             {/* UTM Tracking — shared by both */}
             <div className="border-t pt-4">
-              <p className="text-sm font-medium text-muted-foreground mb-3">UTM Tracking (optional)</p>
+              <p className="text-sm font-medium text-muted-foreground mb-3">UTM tracking (optional)</p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Source</Label>

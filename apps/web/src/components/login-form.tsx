@@ -86,7 +86,7 @@ export function LoginForm({ notices }: { notices?: React.ReactNode }) {
   }
 
   return (
-    <AccountPageShell title="Login to your account" description="Enter your email below to login to your account">
+    <AccountPageShell title="Sign in to Chumbaq" description="Enter your email below to sign in to your account">
       {notices}
       <form className="flex flex-col gap-4" onSubmit={handleSubmit(onSubmit)}>
         {error && <Alert variant="destructive">{error}</Alert>}
@@ -128,7 +128,7 @@ export function LoginForm({ notices }: { notices?: React.ReactNode }) {
             )}
           </div>
           <Button type="submit" className="w-full" disabled={isSubmitting}>
-            {isSubmitting ? "Signing in..." : "Login"}
+            {isSubmitting ? "Signing in..." : "Sign in"}
           </Button>
           <Button
             type="button"

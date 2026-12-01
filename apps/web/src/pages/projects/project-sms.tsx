@@ -276,7 +276,7 @@ export default function ProjectSmsPage() {
         actions={
           <Button asChild disabled={!ready}>
             <Link to={`/projects/${projectId}/sms/new`}>
-              <Plus /> New text
+              <Plus /> New campaign
             </Link>
           </Button>
         }
@@ -301,7 +301,7 @@ export default function ProjectSmsPage() {
               </AlertDescription>
               <div className="col-start-2 mt-2">
                 <Button variant="outline" size="sm" onClick={() => setTab('settings')}>
-                  Open Settings
+                  Open settings
                 </Button>
               </div>
             </Alert>

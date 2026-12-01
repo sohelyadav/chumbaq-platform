@@ -91,7 +91,7 @@ export default function ProjectSelectorPage() {
       navigate(`/projects/${project.id}`);
     } catch (err) {
       // The limit may have been reached in another tab since the list loaded.
-      const message = serverMessage(err) ?? 'Failed to create project';
+      const message = serverMessage(err) ?? 'Could not create project';
       setCreateError(message);
       toast({ title: 'Project not created', description: message, variant: 'destructive' });
     }
@@ -101,7 +101,7 @@ export default function ProjectSelectorPage() {
     <div className="px-4 py-8">
     <Page>
       <PageHeader
-        title="Your Projects"
+        title="Your projects"
         description={
           <>
             Every project you belong to, with your role in it.
@@ -115,7 +115,7 @@ export default function ProjectSelectorPage() {
         }
         actions={
           <Button onClick={openCreate} disabled={!canCreate}>
-            <Plus /> New Project
+            <Plus /> New project
           </Button>
         }
       />
@@ -144,7 +144,7 @@ export default function ProjectSelectorPage() {
             description="A project is one app. Create it, add the SDK, and send your first push."
             action={
               <Button onClick={openCreate} disabled={!canCreate}>
-                <Plus /> Create Project
+                <Plus /> New project
               </Button>
             }
           />
@@ -194,7 +194,7 @@ export default function ProjectSelectorPage() {
             >
               <CardContent className="flex flex-col items-center justify-center h-full min-h-[120px] text-muted-foreground">
                 <Plus className="h-8 w-8 mb-2" />
-                <span className="text-sm font-medium">New Project</span>
+                <span className="text-sm font-medium">New project</span>
               </CardContent>
             </Card>
           )}
@@ -204,12 +204,12 @@ export default function ProjectSelectorPage() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>New Project</DialogTitle>
+            <DialogTitle>New project</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit(onSubmit)}>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Project Name</Label>
+                <Label>Project name</Label>
                 <Input placeholder="My App" {...register('name')} />
                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
               </div>
@@ -230,7 +230,7 @@ export default function ProjectSelectorPage() {
                 Cancel
               </Button>
               <Button type="submit" disabled={isSubmitting}>
-                {isSubmitting ? 'Creating...' : 'Create Project'}
+                {isSubmitting ? 'Creating...' : 'Create project'}
               </Button>
             </DialogFooter>
           </form>

@@ -133,7 +133,7 @@ export default function LinkEditPage() {
       toast({ title: 'Link updated' });
       navigate(`/projects/${projectId}/links/${linkId}`);
     } catch {
-      toast({ title: 'Error', description: 'Failed to update link', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not update link', variant: 'destructive' });
     }
   };
 
@@ -169,7 +169,7 @@ export default function LinkEditPage() {
   return (
     <Page width="narrow">
       <PageHeader
-        title="Edit Link"
+        title="Edit link"
         description={
           <>
             Short code: <code className="font-mono">{link.shortCode}</code>
@@ -182,15 +182,15 @@ export default function LinkEditPage() {
         <Tabs defaultValue="basic">
           <TabsList variant="line">
             <TabsTrigger value="basic">Basic</TabsTrigger>
-            <TabsTrigger value="deeplink">Deep Linking</TabsTrigger>
-            <TabsTrigger value="social">Social Preview</TabsTrigger>
+            <TabsTrigger value="deeplink">Deep linking</TabsTrigger>
+            <TabsTrigger value="social">Social preview</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic">
             <Card>
               <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
+                <CardTitle>Basic information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
@@ -214,29 +214,29 @@ export default function LinkEditPage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Deep Linking</CardTitle>
+                  <CardTitle>Deep linking</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>iOS Deep Link URL</Label>
+                      <Label>iOS deep link URL</Label>
                       <Input placeholder="myapp://path" {...register('iosUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Deep Link URL</Label>
+                      <Label>Android deep link URL</Label>
                       <Input placeholder="myapp://path" {...register('androidUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>iOS Fallback URL</Label>
+                      <Label>iOS fallback URL</Label>
                       <Input placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Fallback URL</Label>
+                      <Label>Android fallback URL</Label>
                       <Input placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Deep Link Parameters (JSON)</Label>
+                    <Label>Deep link parameters (JSON)</Label>
                     <Textarea rows={4} className="font-mono text-sm" {...register('deepLinkParams')} />
                   </div>
                 </CardContent>
@@ -244,7 +244,7 @@ export default function LinkEditPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Deep Link Flow</CardTitle>
+                  <CardTitle>Deep link flow</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-muted/20 p-4">
@@ -270,7 +270,7 @@ export default function LinkEditPage() {
 
                       <rect x="310" y="20" width="280" height="44" rx="8" className="fill-background stroke-muted-foreground" />
                       <text x="450" y="48" textAnchor="middle" className="fill-foreground text-sm font-semibold">
-                        Your Dynamic Link
+                        Your dynamic link
                       </text>
 
                       <rect x="70" y="110" width="220" height="34" rx="6" className="fill-success/20 stroke-success" />
@@ -297,7 +297,7 @@ export default function LinkEditPage() {
 
                       <rect x="80" y="230" width="200" height="30" rx="15" className="fill-success/10 stroke-success" />
                       <text x="180" y="250" textAnchor="middle" className="fill-success text-xs font-semibold">
-                        App Installed?
+                        App installed?
                       </text>
 
                       <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">Yes</text>
@@ -330,26 +330,26 @@ export default function LinkEditPage() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Social Preview</CardTitle>
+                  <CardTitle>Social preview</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>OG Title</Label>
+                    <Label>OG title</Label>
                     <Input {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Description</Label>
+                    <Label>OG description</Label>
                     <Textarea rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Image URL</Label>
+                    <Label>OG image URL</Label>
                     <Input {...register('ogImageUrl')} />
                   </div>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Live Preview</CardTitle>
+                  <CardTitle>Live preview</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-background overflow-hidden">
@@ -400,7 +400,7 @@ export default function LinkEditPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="expiresAt">Expiration Date</Label>
+                  <Label htmlFor="expiresAt">Expiration date</Label>
                   <Controller
                     name="expiresAt"
                     control={control}
@@ -421,7 +421,7 @@ export default function LinkEditPage() {
 
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? 'Saving...' : 'Save changes'}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate(`/projects/${projectId}/links/${linkId}`)}>
             Cancel

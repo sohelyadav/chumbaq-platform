@@ -43,15 +43,15 @@ export default function MixpanelConfigurePage() {
       await configureMixpanel.mutateAsync(data);
       toast({ title: 'Mixpanel configured successfully' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to configure Mixpanel', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not configure Mixpanel', variant: 'destructive' });
     }
   };
 
   return (
     <Page width="narrow">
       <PageHeader
-        title="Mixpanel Integration"
-        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel Cohorts' }}
+        title="Mixpanel integration"
+        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel cohorts' }}
       />
 
       {statusLoading && <Skeleton className="h-32 rounded-xl" aria-busy="true" />}
@@ -63,13 +63,13 @@ export default function MixpanelConfigurePage() {
       {!statusLoading && status && (
         <Card>
           <CardHeader>
-            <CardTitle>Current Status</CardTitle>
+            <CardTitle>Current status</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">Status:</span>
               <Badge variant={status.configured ? 'success' : 'secondary'}>
-                {status.configured ? 'Configured' : 'Not Configured'}
+                {status.configured ? 'Configured' : 'Not configured'}
               </Badge>
               {status.isActive && (
                 <Badge variant="secondary">Active</Badge>
@@ -80,7 +80,7 @@ export default function MixpanelConfigurePage() {
                 <span className="text-muted-foreground">Project ID:</span>
                 <span className="font-medium">{status.mixpanelProjectId || 'N/A'}</span>
                 
-                <span className="text-muted-foreground">Service Account:</span>
+                <span className="text-muted-foreground">Service account:</span>
                 <span className="font-medium">{shownValue(status.serviceAccountUsername, project) || 'N/A'}</span>
               </div>
             )}
@@ -103,14 +103,14 @@ export default function MixpanelConfigurePage() {
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Card>
           <CardHeader>
-            <CardTitle>Service Account Credentials</CardTitle>
+            <CardTitle>Service account credentials</CardTitle>
             <CardDescription>
               Enter your Mixpanel service account credentials to enable cohort syncing.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Service Account Username</Label>
+              <Label>Service account username</Label>
               <Input
                 placeholder="service-account@mixpanel.com"
                 {...register('serviceAccountUsername', { required: 'Username is required' })}
@@ -120,7 +120,7 @@ export default function MixpanelConfigurePage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>Service Account Password</Label>
+              <Label>Service account password</Label>
               <div className="relative">
                 <Input
                   type={showPassword ? 'text' : 'password'}
@@ -140,7 +140,7 @@ export default function MixpanelConfigurePage() {
               )}
             </div>
             <div className="space-y-2">
-              <Label>Mixpanel Project ID</Label>
+              <Label>Mixpanel project ID</Label>
               <Input
                 placeholder="123456"
                 {...register('mixpanelProjectId', { required: 'Project ID is required' })}
@@ -154,14 +154,14 @@ export default function MixpanelConfigurePage() {
 
         <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting || configureMixpanel.isPending}>
-            {isSubmitting || configureMixpanel.isPending ? 'Saving...' : 'Save Configuration'}
+            {isSubmitting || configureMixpanel.isPending ? 'Saving...' : 'Save changes'}
           </Button>
           <Button
             type="button"
             variant="outline"
             onClick={() => navigate(`/projects/${projectId}/mixpanel/cohorts`)}
           >
-            View Cohorts
+            View cohorts
           </Button>
         </div>
       </form>

@@ -303,7 +303,7 @@ export default function ProjectWhatsAppPage() {
               </AlertDescription>
               <div className="col-start-2 mt-2">
                 <Button variant="outline" size="sm" onClick={() => setTab('settings')}>
-                  Open Settings
+                  Open settings
                 </Button>
               </div>
             </Alert>

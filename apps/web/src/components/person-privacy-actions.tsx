@@ -124,7 +124,7 @@ export function PersonPrivacyActions({ projectId, personId, confirmationText, ex
               <p className="text-muted-foreground">
                 Every device linked to this person, their profile, traits and consent, events, clicks,
                 conversions, attribution, push tokens, message delivery records for every channel, in-app
-                impressions, journey progress, segment membership, and Mixpanel cohort membership (which comes
+                impressions, journey progress, audience membership, and Mixpanel cohort membership (which comes
                 back at the next cohort sync unless you delete the person in Mixpanel too).
               </p>
             </div>
@@ -140,9 +140,9 @@ export function PersonPrivacyActions({ projectId, personId, confirmationText, ex
             <div>
               <p className="font-medium">Not deleted by Chumbaq</p>
               <p className="text-muted-foreground">
-                Other devices shown on this page that are not signed in as this user, and events recorded under
-                their ids. Events recorded before sign-in that were never linked to this user. History recorded on
-                a shared device before this user signed in goes with the device, not the user. Nothing proves these
+                Other devices shown on this page that are not signed in as this person, and events recorded under
+                their ids. Events recorded before sign-in that were never linked to this person. History recorded on
+                a shared device before this person signed in goes with the device, not the person. Nothing proves these
                 are theirs, so they are kept.
               </p>
               <p className="text-muted-foreground">

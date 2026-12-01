@@ -43,7 +43,7 @@ export default function LinksListPage() {
 
   const createLink = (
     <Button onClick={() => navigate(`/projects/${projectId}/links/new`)}>
-      <Plus /> Create Link
+      <Plus /> New link
     </Button>
   );
 
@@ -103,7 +103,7 @@ export default function LinksListPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Title</TableHead>
-                <TableHead>Short Code</TableHead>
+                <TableHead>Short code</TableHead>
                 <TableHead className="text-right">Clicks</TableHead>
                 <TableHead>Created</TableHead>
                 <TableHead>Status</TableHead>

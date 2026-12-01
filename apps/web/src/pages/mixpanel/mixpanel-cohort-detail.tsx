@@ -77,7 +77,7 @@ export default function MixpanelCohortDetailPage() {
       await syncCohort.mutateAsync();
       toast({ title: 'Sync started' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to sync cohort', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not sync cohort', variant: 'destructive' });
     }
   };
 
@@ -99,7 +99,7 @@ export default function MixpanelCohortDetailPage() {
       });
       reset();
     } catch {
-      toast({ title: 'Error', description: 'Failed to send push', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not send push', variant: 'destructive' });
     }
   };
 
@@ -123,7 +123,7 @@ export default function MixpanelCohortDetailPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={`/projects/${projectId}/mixpanel/cohorts`}>
-                <ArrowLeft /> Back to Cohorts
+                <ArrowLeft /> Back to cohorts
               </Link>
             </Button>
           }
@@ -138,7 +138,7 @@ export default function MixpanelCohortDetailPage() {
     <Page>
       <PageHeader
         title={cohort.name}
-        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel Cohorts' }}
+        back={{ to: `/projects/${projectId}/mixpanel/cohorts`, label: 'Mixpanel cohorts' }}
         badge={<StatusBadge kind="cohort" status={cohort.status} />}
         description={cohort.lastSyncedAt ? `Last synced: ${formatDateTime(cohort.lastSyncedAt)}` : undefined}
         actions={
@@ -154,11 +154,11 @@ export default function MixpanelCohortDetailPage() {
       />
 
       <StatGrid>
-        <StatCard label="Mixpanel Count" value={formatNumber(cohort.mixpanelUserCount)} />
+        <StatCard label="Mixpanel count" value={formatNumber(cohort.mixpanelUserCount)} />
         <StatCard label="Resolved" value={formatNumber(cohort.resolvedCount)} />
         <StatCard label="Unresolved" value={formatNumber(cohort.unresolvedCount)} />
         <StatCard
-          label="Push Enabled"
+          label="Push enabled"
           value={pushStatsQ.isLoading ? <Skeleton className="h-8 w-16" /> : formatNumber(pushStats?.pushEnabled)}
         />
       </StatGrid>
@@ -174,7 +174,7 @@ export default function MixpanelCohortDetailPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Send Push Campaign</CardTitle>
+          <CardTitle>Send push campaign</CardTitle>
           <CardDescription>Send a push notification to all push-enabled members.</CardDescription>
         </CardHeader>
         <CardContent>
@@ -202,7 +202,7 @@ export default function MixpanelCohortDetailPage() {
               </div>
             </div>
             <div className="space-y-2">
-              <Label>Deep Link URL (optional)</Label>
+              <Label>Deep link URL (optional)</Label>
               <Input placeholder="myapp://screen/path" {...register('deepLinkUrl')} />
             </div>
             <div className="space-y-2">
@@ -224,7 +224,7 @@ export default function MixpanelCohortDetailPage() {
               </div>
             </div>
             <Button type="submit" disabled={isSubmitting || sendPush.isPending}>
-              {isSubmitting || sendPush.isPending ? 'Sending...' : 'Send Push'}
+              {isSubmitting || sendPush.isPending ? 'Sending...' : 'Send push'}
             </Button>
           </form>
         </CardContent>
@@ -261,8 +261,8 @@ export default function MixpanelCohortDetailPage() {
               <TableRow>
                 <TableHead>Distinct ID</TableHead>
                 <TableHead>Resolved</TableHead>
-                <TableHead>Resolved By</TableHead>
-                <TableHead>Added At</TableHead>
+                <TableHead>Resolved by</TableHead>
+                <TableHead>Added at</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

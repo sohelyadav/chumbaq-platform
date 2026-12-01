@@ -77,14 +77,14 @@ export default function TouchpointsPage() {
 
   return (
     <Page>
-      <PageHeader title="Touchpoints" description="Explore user journeys and channel interactions." />
+      <PageHeader title="Touchpoints" description="Explore each person's journey and channel interactions." />
 
       {/* Journey Search */}
       <Card>
         <CardHeader>
-          <CardTitle>User Journey</CardTitle>
+          <CardTitle>Journey</CardTitle>
           <CardDescription>
-            Search by distinct ID to view a user's touchpoint timeline
+            Search by distinct ID to view a person's touchpoint timeline
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -105,7 +105,7 @@ export default function TouchpointsPage() {
             <EmptyState
               icon={Search}
               title="Look up a person"
-              description="Enter a distinct ID to view the user journey"
+              description="Enter a distinct ID to view their journey"
             />
           ) : journeyQ.isLoading ? (
             <div className="space-y-3" aria-busy="true">
@@ -114,9 +114,9 @@ export default function TouchpointsPage() {
               ))}
             </div>
           ) : journeyQ.error ? (
-            <QueryError error={journeyQ.error} onRetry={() => journeyQ.refetch()} what="the user journey" />
+            <QueryError error={journeyQ.error} onRetry={() => journeyQ.refetch()} what="the journey" />
           ) : !journey || journey.length === 0 ? (
-            <EmptyState icon={GitBranch} title="No touchpoints found for this user" />
+            <EmptyState icon={GitBranch} title="No touchpoints found for this person" />
           ) : (
             <div className="relative space-y-0">
               {/* Timeline line */}
@@ -159,7 +159,7 @@ export default function TouchpointsPage() {
       </Card>
 
       <TableCard
-        title="Channel Distribution"
+        title="Channel distribution"
         description="Touchpoint volume by channel"
         actions={
           <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>

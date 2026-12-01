@@ -238,7 +238,7 @@ export default function BillingPage() {
         <PageHeader
           title="Billing"
           description="Your plan, usage and invoices, for every project billed to you."
-          back={{ to: '/projects', label: 'Back to your projects' }}
+          back={{ to: '/projects', label: 'Projects' }}
         />
 
         {billing.isLoading && <Skeleton className="h-40 rounded-xl" />}

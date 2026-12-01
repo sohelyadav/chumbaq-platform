@@ -200,7 +200,7 @@ export default function SmsCampaignComposerPage() {
 
   return (
     <Page>
-      <PageHeader title="New text" back={{ to: backToList, label: 'SMS' }} />
+      <PageHeader title="New SMS campaign" back={{ to: backToList, label: 'SMS' }} />
 
       {statusError && !status ? (
         <QueryError error={statusError} onRetry={() => refetchStatus()} what="SMS settings" />
@@ -261,14 +261,14 @@ export default function SmsCampaignComposerPage() {
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone</SelectItem>
-                  <SelectItem value="segment">A segment</SelectItem>
+                  <SelectItem value="segment">An audience</SelectItem>
                 </SelectContent>
               </Select>
               {audience === 'segment' && (segmentsError ? (
-                <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="segments" />
+                <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>

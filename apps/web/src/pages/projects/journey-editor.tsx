@@ -286,7 +286,7 @@ function describeStep(step: StepForm, segments: Segment[]): string {
   switch (step.type) {
     case 'wait': {
       const amount = step.amount.trim() || '0';
-      return `Wait ${amount} ${step.unit}`;
+      return `Wait ${amount} ${Number(amount) === 1 ? step.unit.slice(0, -1) : step.unit}`;
     }
     case 'send_push':
       return step.title.trim() ? `Send push "${step.title.trim()}"` : 'Send push (untitled)';
@@ -301,7 +301,7 @@ function describeStep(step: StepForm, segments: Segment[]): string {
     }
     case 'branch': {
       const name = segments.find((s) => s.id === step.segmentId)?.name;
-      return name ? `If in "${name}"` : 'Branch on a segment';
+      return name ? `If in "${name}"` : 'Branch on an audience';
     }
     case 'exit':
       return 'Exit the journey';
@@ -434,7 +434,7 @@ function getTriggerError(trigger: JourneyTrigger): string | null {
     return 'An event trigger needs an event name.';
   }
   if (trigger.type === 'segment_entry' && !trigger.segmentId.trim()) {
-    return 'A segment trigger needs a segment.';
+    return 'An audience trigger needs an audience.';
   }
   return null;
 }
@@ -506,7 +506,7 @@ function IconAction({
 function SegmentsLoadError({ retry }: { retry: () => void }) {
   return (
     <p className="flex items-center gap-2 text-xs text-destructive">
-      Couldn&rsquo;t load segments.
+      Could not load audiences.
       <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
     </p>
   );
@@ -849,12 +849,12 @@ export default function JourneyEditorPage() {
                       disabled={!segmentsLoading && !segmentsError && segments.length === 0}
                     >
                       {segmentsLoading
-                        ? 'They join a segment (loading…)'
+                        ? 'They join an audience (loading…)'
                         : segmentsError
-                          ? 'They join a segment (couldn’t load)'
+                          ? 'They join an audience (could not load)'
                           : segments.length === 0
-                            ? 'They join a segment (none defined)'
-                            : 'They join a segment'}
+                            ? 'They join an audience (none defined)'
+                            : 'They join an audience'}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -872,12 +872,12 @@ export default function JourneyEditorPage() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Segment</Label>
+                  <Label>Audience</Label>
                   {segmentsLoading ? (
                     <Skeleton className="h-9 w-full" />
                   ) : (
                     <Select value={triggerSegmentId} onValueChange={setTriggerSegmentId}>
-                      <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                      <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                       <SelectContent>
                         {segments.map((seg) => (
                           <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -895,7 +895,7 @@ export default function JourneyEditorPage() {
             <p className="text-xs text-muted-foreground">
               {triggerType === 'event'
                 ? 'Anyone who fires this event enters the journey at step 1.'
-                : 'Anyone who becomes a member of this segment enters the journey at step 1.'}
+                : 'Anyone who becomes a member of this audience enters the journey at step 1.'}
             </p>
           </CardContent>
         </Card>
@@ -1122,7 +1122,7 @@ export default function JourneyEditorPage() {
                   {step.type === 'branch' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Segment</Label>
+                        <Label>Audience</Label>
                         {segmentsLoading ? (
                           <Skeleton className="h-9 w-full" />
                         ) : (
@@ -1130,7 +1130,7 @@ export default function JourneyEditorPage() {
                             value={step.segmentId}
                             onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
                           >
-                            <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                            <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                             <SelectContent>
                               {segments.map((seg) => (
                                 <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>

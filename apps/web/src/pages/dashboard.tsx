@@ -25,7 +25,7 @@ export default function DashboardPage() {
           <Button asChild>
             <Link to={`/projects/${projectId}/links/new`}>
               <Plus />
-              Create Link
+              New link
             </Link>
           </Button>
         }
@@ -41,7 +41,7 @@ export default function DashboardPage() {
       ) : stats ? (
         <>
           <StatGrid>
-            <StatCard label="Total Links" value={formatNumber(stats.totalLinks)} icon={Link2} hint="This project" />
+            <StatCard label="Total links" value={formatNumber(stats.totalLinks)} icon={Link2} hint="This project" />
             <StatCard label="Clicks (24h)" value={formatNumber(stats.clicks24h)} icon={MousePointerClick} hint="Last 24 hours" />
             <StatCard label="Clicks (7d)" value={formatNumber(stats.clicks7d)} icon={BarChart3} hint="Last 7 days" />
             <StatCard label="Conversions" value={formatNumber(stats.totalConversions)} icon={FolderOpen} hint="Total conversions" />
@@ -49,7 +49,7 @@ export default function DashboardPage() {
 
           <div className="grid gap-6 lg:grid-cols-2">
             <TableCard
-              title="Top Links"
+              title="Top links"
               actions={
                 <Button variant="ghost" size="sm" asChild>
                   <Link to={`/projects/${projectId}/links`}>
@@ -63,7 +63,7 @@ export default function DashboardPage() {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Title</TableHead>
-                      <TableHead>Short Code</TableHead>
+                      <TableHead>Short code</TableHead>
                       <TableHead className="text-right">Clicks</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -104,7 +104,7 @@ export default function DashboardPage() {
                     { label: 'Clicks (30d)', value: stats.clicks30d },
                     { label: 'Clicks (7d)', value: stats.clicks7d },
                     { label: 'Clicks (24h)', value: stats.clicks24h },
-                    { label: 'Total Conversions', value: stats.totalConversions },
+                    { label: 'Total conversions', value: stats.totalConversions },
                   ].map((step) => (
                     <div key={step.label} className="space-y-1">
                       <div className="flex items-center justify-between text-sm">

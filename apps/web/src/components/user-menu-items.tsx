@@ -54,11 +54,11 @@ export function UserMenuItems() {
       )}
       <DropdownMenuItem onClick={() => navigate('/settings')}>
         <UserCog className="text-muted-foreground" />
-        Account Settings
+        Account settings
       </DropdownMenuItem>
       <DropdownMenuItem onClick={() => logout()}>
         <LogOut className="text-muted-foreground" />
-        Log out
+        Sign out
       </DropdownMenuItem>
     </>
   );

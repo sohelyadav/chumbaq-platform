@@ -325,7 +325,7 @@ export default function PushCampaignDetailPage() {
                   </Badge>
                 </TooltipTrigger>
                 <TooltipContent>
-                  Data-only push — nothing was shown to the user directly;
+                  Data-only push — nothing was shown to the person directly;
                   the app handled it in the background.
                 </TooltipContent>
               </Tooltip>
@@ -873,11 +873,11 @@ export default function PushCampaignDetailPage() {
                 <Skeleton className="h-4 w-32" />
               ) : segmentName ? (
                 <span>
-                  Segment <span className="font-medium">{segmentName}</span>
+                  Audience <span className="font-medium">{segmentName}</span>
                 </span>
               ) : (
                 <span className="text-muted-foreground">
-                  A segment that no longer exists (id {campaign.segmentId})
+                  An audience that no longer exists (id {campaign.segmentId})
                 </span>
               )}
             </div>

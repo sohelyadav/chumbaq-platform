@@ -24,10 +24,10 @@ import { formatNumber } from '@/lib/format';
 import { humanise } from '@/lib/labels';
 
 const MODELS: { value: AttributionModel; label: string }[] = [
-  { value: 'last_touch', label: 'Last Touch' },
-  { value: 'first_touch', label: 'First Touch' },
+  { value: 'last_touch', label: 'Last touch' },
+  { value: 'first_touch', label: 'First touch' },
   { value: 'linear', label: 'Linear' },
-  { value: 'time_decay', label: 'Time Decay' },
+  { value: 'time_decay', label: 'Time decay' },
 ];
 
 const DATE_RANGES = [
@@ -92,7 +92,7 @@ export default function AttributionDashboardPage() {
       </div>
 
       <TableCard
-        title="Channel Attribution"
+        title="Channel attribution"
         description={`Credit distribution across channels using ${MODELS.find((m) => m.value === model)?.label} model`}
       >
         {channelsQ.isLoading ? (
@@ -127,7 +127,7 @@ export default function AttributionDashboardPage() {
         )}
       </TableCard>
 
-      <TableCard title="Campaign Attribution" description="Per-campaign credit and conversion breakdown">
+      <TableCard title="Campaign attribution" description="Per-campaign credit and conversion breakdown">
         {campaignsQ.isLoading ? (
           <Loading />
         ) : campaignsQ.error ? (
@@ -162,7 +162,7 @@ export default function AttributionDashboardPage() {
         )}
       </TableCard>
 
-      <TableCard title="Model Comparison" description="Side-by-side credit per channel across all attribution models">
+      <TableCard title="Model comparison" description="Side-by-side credit per channel across all attribution models">
         {comparisonQ.isLoading ? (
           <Loading />
         ) : comparisonQ.error ? (
@@ -176,10 +176,10 @@ export default function AttributionDashboardPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Channel</TableHead>
-                <TableHead className="text-right">Last Touch</TableHead>
-                <TableHead className="text-right">First Touch</TableHead>
+                <TableHead className="text-right">Last touch</TableHead>
+                <TableHead className="text-right">First touch</TableHead>
                 <TableHead className="text-right">Linear</TableHead>
-                <TableHead className="text-right">Time Decay</TableHead>
+                <TableHead className="text-right">Time decay</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>

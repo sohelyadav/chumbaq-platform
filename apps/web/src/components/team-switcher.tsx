@@ -39,7 +39,7 @@ export function ProjectSwitcher() {
                 <FolderOpen className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{project?.name ?? "Select Project"}</span>
+                <span className="truncate font-semibold">{project?.name ?? "Select project"}</span>
                 <span className="truncate text-xs opacity-60">
                   {project
                     ? [project.role ? roleLabel(project.role) : null, project.domain].filter(Boolean).join(' · ') || "chumbaq"
@@ -77,7 +77,7 @@ export function ProjectSwitcher() {
               <div className="flex size-6 items-center justify-center rounded-md border bg-background">
                 <LayoutGrid className="size-3" />
               </div>
-              <span className="text-sm font-medium text-muted-foreground">All Projects</span>
+              <span className="text-sm font-medium text-muted-foreground">All projects</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

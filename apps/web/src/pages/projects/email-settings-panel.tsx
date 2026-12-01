@@ -145,7 +145,7 @@ function SenderCard({ projectId }: { projectId: string }) {
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>emailOptIn: true</code>.
               Off: everyone with an address who has not opted out. Leave this on
-              if you have users in the EU or India.
+              if you have people in the EU or India.
             </p>
           </div>
           <Switch

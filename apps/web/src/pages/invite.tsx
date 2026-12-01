@@ -150,7 +150,7 @@ export default function InvitePage() {
 
   if (!details) {
     return (
-      <AccountPageShell title={error || loadError ? 'Could not open this invite' : 'Opening your invite...'}>
+      <AccountPageShell title={error ? 'Could not open this invite' : loadError ? 'Your invite' : 'Opening your invite...'}>
         {loadError ? (
           <>
             <QueryError error={loadError} what="this invite" onRetry={load} />

@@ -82,17 +82,17 @@ export default function ProjectAnalyticsPage() {
         <QueryError error={summaryQ.error} onRetry={() => summaryQ.refetch()} what="analytics" />
       ) : summary ? (
         <StatGrid className="lg:grid-cols-5">
-          <StatCard label="Total Clicks" value={formatNumber(summary.totalClicks)} icon={MousePointerClick} />
-          <StatCard label="Unique Visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
-          <StatCard label="Store Redirects" value={formatNumber(summary.storeRedirects)} icon={Store} />
+          <StatCard label="Total clicks" value={formatNumber(summary.totalClicks)} icon={MousePointerClick} />
+          <StatCard label="Unique visitors" value={formatNumber(summary.uniqueVisitors)} icon={Users} />
+          <StatCard label="Store redirects" value={formatNumber(summary.storeRedirects)} icon={Store} />
           <StatCard label="Installs" value={formatNumber(summary.matchedInstalls)} icon={Smartphone} />
-          <StatCard label="Conversion Rate" value={formatPercent(summary.conversionRate, 1)} icon={TrendingUp} />
+          <StatCard label="Conversion rate" value={formatPercent(summary.conversionRate, 1)} icon={TrendingUp} />
         </StatGrid>
       ) : null}
 
       <Card>
         <CardHeader>
-          <CardTitle>Click Trends</CardTitle>
+          <CardTitle>Click trends</CardTitle>
           <CardAction>
             <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
               <TabsList>
@@ -148,7 +148,7 @@ export default function ProjectAnalyticsPage() {
           </CardContent>
         </Card>
 
-        <TableCard title="Geographic Distribution">
+        <TableCard title="Geographic distribution">
           {geoQ.isLoading ? (
             <Skeleton className="m-6 h-64 rounded-lg" />
           ) : geoQ.error ? (
@@ -186,7 +186,7 @@ export default function ProjectAnalyticsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <TableCard title="Top Referrers" description="Where your traffic is coming from">
+        <TableCard title="Top referrers" description="Where your traffic is coming from">
           {referrersQ.isLoading ? (
             <Skeleton className="m-6 h-48 rounded-lg" />
           ) : referrersQ.error ? (
@@ -220,7 +220,7 @@ export default function ProjectAnalyticsPage() {
         </TableCard>
 
         <TableCard
-          title="Top Performing Links"
+          title="Top performing links"
           description="By total clicks"
           actions={
             <Button variant="ghost" size="sm" asChild>

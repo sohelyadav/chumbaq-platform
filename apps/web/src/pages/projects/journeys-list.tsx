@@ -54,16 +54,16 @@ function TriggerLabel({
   const segment = segments?.find((s) => s.id === trigger.segmentId);
   // Segments load separately and can be deleted out from under a journey, so
   // "not found" is only a definite answer once the list has arrived.
-  if (!segments) return <>When someone enters a segment</>;
+  if (!segments) return <>When someone enters an audience</>;
   if (!segment) {
     return (
       <>
         When someone enters{' '}
         <Tooltip>
           <TooltipTrigger asChild>
-            <span className="text-destructive">a segment that no longer exists</span>
+            <span className="text-destructive">an audience that no longer exists</span>
           </TooltipTrigger>
-          <TooltipContent>This segment may have been deleted</TooltipContent>
+          <TooltipContent>This audience may have been deleted</TooltipContent>
         </Tooltip>
       </>
     );
@@ -164,7 +164,7 @@ export default function JourneysListPage() {
           <EmptyState
             icon={Route}
             title="No journeys yet"
-            description="A journey starts when someone does something or joins a segment, then runs them through steps over hours or days — wait, send a push, branch on segment membership, exit."
+            description="A journey starts when someone does something or joins an audience, then runs them through steps over hours or days — wait, send a push, branch on audience membership, exit."
             action={
               <Button asChild>
                 <Link to={`/projects/${projectId}/journeys/new`}>

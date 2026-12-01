@@ -27,7 +27,7 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
 
   const funnelData = [
     { stage: 'Clicks', value: data.totalClicks },
-    { stage: 'Store Redirects', value: data.storeRedirects },
+    { stage: 'Store redirects', value: data.storeRedirects },
     { stage: 'Installs', value: data.matchedInstalls },
     { stage: 'Conversions', value: data.conversionsByType.reduce((sum, c) => sum + c.count, 0) },
   ];
@@ -59,15 +59,15 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
       {/* Funnel metrics */}
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="rounded-lg bg-muted p-3 text-center">
-          <p className="text-sm text-muted-foreground">Store Redirect Rate</p>
+          <p className="text-sm text-muted-foreground">Store redirect rate</p>
           <p className="text-lg font-semibold tabular-nums">{formatPercent(data.storeRedirects, data.totalClicks)}</p>
         </div>
         <div className="rounded-lg bg-muted p-3 text-center">
-          <p className="text-sm text-muted-foreground">Install Rate</p>
+          <p className="text-sm text-muted-foreground">Install rate</p>
           <p className="text-lg font-semibold tabular-nums">{formatPercent(data.matchedInstalls, data.totalClicks)}</p>
         </div>
         <div className="rounded-lg bg-muted p-3 text-center">
-          <p className="text-sm text-muted-foreground">Conversion Rate</p>
+          <p className="text-sm text-muted-foreground">Conversion rate</p>
           <p className="text-lg font-semibold tabular-nums">{formatPercent(data.conversionRate, 1)}</p>
         </div>
       </div>

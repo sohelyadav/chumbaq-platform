@@ -76,7 +76,7 @@ export function ImpersonationBanner() {
         className="pointer-events-auto fixed inset-x-0 top-0 z-[60] flex h-10 items-center justify-between gap-3 border-b bg-warning px-4 py-1 text-sm font-medium text-background"
       >
         <p className="min-w-0 truncate">
-          Viewing {session.tenant.email} as Super Admin · read-only · ends in {minutes} min
+          Viewing {session.tenant.email} as super admin · read-only · ends in {minutes} min
         </p>
         <Button type="button" variant="secondary" size="sm" className="shrink-0" onClick={exit}>
           Exit

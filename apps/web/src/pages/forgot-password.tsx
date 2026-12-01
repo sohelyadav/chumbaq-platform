@@ -65,7 +65,7 @@ export default function ForgotPasswordPage() {
       )}
       <p className="text-center text-sm">
         <Link to="/login" className="underline underline-offset-4">
-          Back to login
+          Back to sign in
         </Link>
       </p>
     </AccountPageShell>

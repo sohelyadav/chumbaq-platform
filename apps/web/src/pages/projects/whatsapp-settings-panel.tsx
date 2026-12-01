@@ -46,9 +46,9 @@ interface Field {
 const FIELDS: Record<WhatsAppProviderName, Field[]> = {
   meta: [
     { key: 'phoneNumberId', label: 'Phone number ID', placeholder: '1059545589544', hint: 'Under WhatsApp → API Setup in your Meta app. Not the phone number itself.' },
-    { key: 'businessAccountId', label: 'WhatsApp Business Account ID', placeholder: '2059545589544' },
+    { key: 'businessAccountId', label: 'WhatsApp Business account ID', placeholder: '2059545589544' },
     { key: 'accessToken', label: 'Access token', secret: true, hint: 'A system user token with whatsapp_business_messaging and whatsapp_business_management. Temporary tokens expire within a day.' },
-    { key: 'appSecret', label: 'App secret', secret: true, optional: true, hint: 'App settings → Basic. Signs webhooks; without it, delivery reports are only trusted for numbers your users already have.' },
+    { key: 'appSecret', label: 'App secret', secret: true, optional: true, hint: 'App settings → Basic. Signs webhooks; without it, delivery reports are only trusted for numbers your people already have.' },
   ],
   twilio_whatsapp: [
     { key: 'accountSid', label: 'Account SID', placeholder: 'AC…' },
@@ -63,7 +63,7 @@ const FIELDS: Record<WhatsAppProviderName, Field[]> = {
   ],
   interakt: [
     { key: 'apiKey', label: 'Secret key', secret: true, hint: 'Settings → Developer Setting. Public APIs need the Growth plan or above.' },
-    { key: 'webhookSecret', label: 'Webhook secret key', secret: true, optional: true, hint: 'The secret you set beside the webhook URL. Without it, events are only trusted for numbers your users already have.' },
+    { key: 'webhookSecret', label: 'Webhook secret key', secret: true, optional: true, hint: 'The secret you set beside the webhook URL. Without it, events are only trusted for numbers your people already have.' },
   ],
 };
 
@@ -107,7 +107,7 @@ function PolicyCard({ projectId }: { projectId: string }) {
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>whatsappOptIn: true</code>. Separate
               from SMS consent. Turn off only if you collect WhatsApp opt-in some
-              other way and everyone in your user base has given it.
+              other way and everyone you message has given it.
             </p>
           </div>
           <Switch checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
@@ -181,7 +181,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
                 {summary.keyHint && ` · secret ending ${summary.keyHint}`}
                 {!summary.webhooksSigned && (
                   <span className="text-warning">
-                    · webhooks unsigned: events are checked against your users before they count, and a START reply cannot undo a STOP
+                    · webhooks unsigned: events are checked against your people before they count, and a START reply cannot undo a STOP
                   </span>
                 )}
               </p>

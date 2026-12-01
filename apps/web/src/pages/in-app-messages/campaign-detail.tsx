@@ -38,10 +38,10 @@ import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format
 
 const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   modal: { label: 'Modal', icon: MessageSquare },
-  bottom_sheet: { label: 'Bottom Sheet', icon: PanelBottom },
-  banner_top: { label: 'Top Banner', icon: PanelTop },
-  banner_bottom: { label: 'Bottom Banner', icon: PanelBottom },
-  fullscreen: { label: 'Full Screen', icon: Maximize },
+  bottom_sheet: { label: 'Bottom sheet', icon: PanelBottom },
+  banner_top: { label: 'Top banner', icon: PanelTop },
+  banner_bottom: { label: 'Bottom banner', icon: PanelBottom },
+  fullscreen: { label: 'Full screen', icon: Maximize },
 };
 
 const RANGES = [
@@ -106,7 +106,7 @@ export default function CampaignDetailPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={`/projects/${projectId}/in-app-messages`}>
-                <ArrowLeft /> Back to In-App Messages
+                <ArrowLeft /> Back to in-app messages
               </Link>
             </Button>
           }
@@ -135,7 +135,7 @@ export default function CampaignDetailPage() {
       toast({ title: `Queued for ${result.queued} devices` });
       setShowTrigger(false);
     } catch {
-      toast({ title: 'Failed to trigger', variant: 'destructive' });
+      toast({ title: 'Could not trigger', variant: 'destructive' });
     }
   };
 
@@ -143,7 +143,7 @@ export default function CampaignDetailPage() {
     <Page>
       <PageHeader
         title={message.name}
-        back={{ to: `/projects/${projectId}/in-app-messages`, label: 'In-App Messages' }}
+        back={{ to: `/projects/${projectId}/in-app-messages`, label: 'In-app messages' }}
         badge={<StatusBadge kind="inApp" status={message.status} />}
         description={
           <span className="inline-flex flex-wrap items-center gap-x-1.5">
@@ -164,7 +164,7 @@ export default function CampaignDetailPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setShowTrigger(true)}>
-                <Send /> Trigger Now
+                <Send /> Trigger now
               </DropdownMenuItem>
               {(message.status === 'draft' || message.status === 'paused') && (
                 <DropdownMenuItem onClick={() => activateMutation.mutateAsync(message.id)}>
@@ -198,7 +198,7 @@ export default function CampaignDetailPage() {
           <StatCard label="Clicks" icon={MousePointer} value={formatNumber(clicks)} />
           <StatCard label="CTR" icon={TrendingUp} value={formatPercent(clicks, analytics.totalImpressions)} />
           <StatCard label="Dismissed" icon={XCircle} value={formatNumber(analytics.totalDismissals)} />
-          <StatCard label="Unique Users" icon={Users} value={formatNumber(analytics.uniqueUsers)} />
+          <StatCard label="Unique people" icon={Users} value={formatNumber(analytics.uniqueUsers)} />
         </StatGrid>
       ) : null}
 
@@ -208,7 +208,7 @@ export default function CampaignDetailPage() {
         <div className="lg:col-span-2">
           <Card>
             <CardHeader>
-              <CardTitle>Performance Over Time</CardTitle>
+              <CardTitle>Performance over time</CardTitle>
               <CardAction>
                 <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
                   <TabsList>
@@ -260,7 +260,7 @@ export default function CampaignDetailPage() {
         {!(analyticsQ.error && !analytics) && (
           <Card>
             <CardHeader>
-              <CardTitle>Conversion Funnel</CardTitle>
+              <CardTitle>Conversion funnel</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="h-64">
@@ -294,14 +294,14 @@ export default function CampaignDetailPage() {
         )}
       </div>
 
-      {/* Button Click Breakdown */}
+      {/* Button click breakdown */}
       {buttonsQ.error && !buttonBreakdown ? (
         <QueryError error={buttonsQ.error} onRetry={() => buttonsQ.refetch()} what="button clicks" />
       ) : (
         buttonBreakdown && buttonBreakdown.length > 0 && (
           <Card>
             <CardHeader>
-              <CardTitle>Button Click Breakdown</CardTitle>
+              <CardTitle>Button click breakdown</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -330,10 +330,10 @@ export default function CampaignDetailPage() {
         )
       )}
 
-      {/* Message Preview Card */}
+      {/* Message preview Card */}
       <Card>
         <CardHeader>
-          <CardTitle>Message Preview</CardTitle>
+          <CardTitle>Message preview</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border p-4 space-y-3 max-w-md">
@@ -374,15 +374,15 @@ export default function CampaignDetailPage() {
       <Dialog open={showTrigger} onOpenChange={setShowTrigger}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Trigger Message Now</DialogTitle>
+            <DialogTitle>Trigger message now</DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Push "{message.name}" to users immediately. Select target:
+              Push "{message.name}" to people immediately. Select audience:
             </p>
             <div className="space-y-2">
               <Button className="w-full justify-start" variant="outline" onClick={() => handleTrigger('all')}>
-                <Users className="mr-2 h-4 w-4" /> All Users
+                <Users className="mr-2 h-4 w-4" /> Everyone
               </Button>
             </div>
           </div>

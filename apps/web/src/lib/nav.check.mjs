@@ -30,12 +30,12 @@ const titleOf = (p) => sectionFor(p)?.title ?? null;
 
 check('project root is Dashboard', titleOf('/projects/p1') === 'Dashboard');
 check('trailing slash on the root is Dashboard', titleOf('/projects/p1/') === 'Dashboard');
-check('push-notifications/new is Push Notifications', titleOf('/projects/p1/push-notifications/new') === 'Push Notifications');
-check('widgets/swipe-strips/abc/edit is Swipe Strips', titleOf('/projects/p1/widgets/swipe-strips/abc/edit') === 'Swipe Strips');
-check('users/123 is Users', titleOf('/projects/p1/users/123') === 'Users');
+check('push-notifications/new is Push notifications', titleOf('/projects/p1/push-notifications/new') === 'Push notifications');
+check('widgets/swipe-strips/abc/edit is Swipe strips', titleOf('/projects/p1/widgets/swipe-strips/abc/edit') === 'Swipe strips');
+check('users/123 is People', titleOf('/projects/p1/users/123') === 'People');
 check('team is Members', titleOf('/projects/p1/team') === 'Members');
-check('mixpanel/cohorts/9 is Mixpanel Cohorts', titleOf('/projects/p1/mixpanel/cohorts/9') === 'Mixpanel Cohorts');
-check('mixpanel (setup) is Mixpanel Cohorts', titleOf('/projects/p1/mixpanel') === 'Mixpanel Cohorts');
+check('mixpanel/cohorts/9 is Mixpanel cohorts', titleOf('/projects/p1/mixpanel/cohorts/9') === 'Mixpanel cohorts');
+check('mixpanel (setup) is Mixpanel cohorts', titleOf('/projects/p1/mixpanel') === 'Mixpanel cohorts');
 check('unknown page is null', sectionFor('/projects/p1/nope') === null);
 check('a prefix that is not a whole segment does not match', sectionFor('/projects/p1/usersx') === null);
 

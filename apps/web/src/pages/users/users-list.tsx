@@ -48,7 +48,7 @@ export default function UsersListPage() {
 
   return (
     <Page>
-      <PageHeader title="Users" description="Users identified in your project via the SDK." />
+      <PageHeader title="People" description="People your app has identified through the SDK." />
 
       {statsLoading ? (
         <StatLoading count={6} />
@@ -56,12 +56,12 @@ export default function UsersListPage() {
         <QueryError error={statsError} onRetry={() => refetchStats()} what="user stats" />
       ) : stats ? (
         <StatGrid className="lg:grid-cols-3 xl:grid-cols-6">
-          <StatCard label="Total Users" value={formatNumber(stats.total)} icon={Users} />
+          <StatCard label="Total people" value={formatNumber(stats.total)} icon={Users} />
           <StatCard label="Active (30d)" value={formatNumber(stats.active30d)} icon={Contact} />
           <StatCard label="Identified" value={formatNumber(stats.identified)} icon={UserPlus} />
           <StatCard label="Push-Enabled" value={formatNumber(stats.pushEnabled)} icon={Bell} />
-          <StatCard label="With Revenue" value={formatNumber(stats.withRevenue)} icon={DollarSign} />
-          <StatCard label="Total Revenue" value={formatMoney(Number(stats.totalRevenue || 0), CURRENCY)} icon={DollarSign} />
+          <StatCard label="With revenue" value={formatNumber(stats.withRevenue)} icon={DollarSign} />
+          <StatCard label="Total revenue" value={formatMoney(Number(stats.totalRevenue || 0), CURRENCY)} icon={DollarSign} />
         </StatGrid>
       ) : null}
 
@@ -123,14 +123,14 @@ export default function UsersListPage() {
         ) : !members || members.length === 0 ? (
           <EmptyState
             icon={Contact}
-            title="No users found."
-            description="Users appear here once they interact via the SDK."
+            title="No people found."
+            description="People appear here once they interact with your app through the SDK."
           />
         ) : (
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>User</TableHead>
+                  <TableHead>Person</TableHead>
                   <TableHead>Platform</TableHead>
                   <TableHead>Location</TableHead>
                   <TableHead>Status</TableHead>
@@ -138,7 +138,7 @@ export default function UsersListPage() {
                   <TableHead className="text-right">Events</TableHead>
                   <TableHead className="text-right">Revenue</TableHead>
                   <TableHead>Source</TableHead>
-                  <TableHead>Last Seen</TableHead>
+                  <TableHead>Last seen</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

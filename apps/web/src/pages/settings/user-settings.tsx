@@ -46,7 +46,7 @@ export default function UserSettingsPage() {
       removeTokens();
       window.location.assign('/login?passwordChanged=1');
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to update password';
+      const msg = err?.response?.data?.message || 'Could not update password';
       toast({ title: 'Error', description: msg, variant: 'destructive' });
     }
   };
@@ -55,7 +55,7 @@ export default function UserSettingsPage() {
     <div className="px-4 py-8">
       <Page width="narrow">
         <PageHeader
-          title="Account Settings"
+          title="Account settings"
           description="Manage your personal profile and security preferences."
           back={{ to: '/projects', label: 'Projects' }}
         />
@@ -64,7 +64,7 @@ export default function UserSettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Profile Details</CardTitle>
+            <CardTitle>Profile details</CardTitle>
             <CardDescription>Your personal information</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -86,34 +86,34 @@ export default function UserSettingsPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Change Password</CardTitle>
-            <CardDescription>Update your login password here.</CardDescription>
+            <CardTitle>Change password</CardTitle>
+            <CardDescription>Update your password here.</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="current-password">Current Password</Label>
+                <Label htmlFor="current-password">Current password</Label>
                 <Input id="current-password" type="password" {...form.register('currentPassword')} />
                 {form.formState.errors.currentPassword && (
                   <p className="text-xs text-destructive">{form.formState.errors.currentPassword.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="new-password">New Password</Label>
+                <Label htmlFor="new-password">New password</Label>
                 <Input id="new-password" type="password" {...form.register('newPassword')} />
                 {form.formState.errors.newPassword && (
                   <p className="text-xs text-destructive">{form.formState.errors.newPassword.message}</p>
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="confirm-password">Confirm New Password</Label>
+                <Label htmlFor="confirm-password">Confirm new password</Label>
                 <Input id="confirm-password" type="password" {...form.register('confirmPassword')} />
                 {form.formState.errors.confirmPassword && (
                   <p className="text-xs text-destructive">{form.formState.errors.confirmPassword.message}</p>
                 )}
               </div>
               <Button type="submit" disabled={form.formState.isSubmitting}>
-                {form.formState.isSubmitting ? 'Updating...' : 'Update Password'}
+                {form.formState.isSubmitting ? 'Changing...' : 'Change password'}
               </Button>
             </form>
           </CardContent>

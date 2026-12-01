@@ -32,7 +32,7 @@ const FILTERS: Record<string, NotificationStatus[] | null> = {
 };
 
 const audienceLabel = (targetType?: string) => {
-  if (targetType === 'segment') return 'Segment';
+  if (targetType === 'segment') return 'Audience';
   if (targetType === 'devices') return 'Device list';
   return 'Everyone';
 };
@@ -66,8 +66,8 @@ export default function ProjectPushNotificationsPage() {
   return (
     <Page>
       <PageHeader
-        title="Push Notifications"
-        description="Send campaigns to your app users and track how they perform."
+        title="Push notifications"
+        description="Send campaigns to the people who use your app and track how they perform."
         actions={newCampaign}
       />
 
@@ -92,7 +92,7 @@ export default function ProjectPushNotificationsPage() {
               </AlertDescription>
               <div className="col-start-2 mt-2">
                 <Button variant="outline" size="sm" onClick={() => setTab('settings')}>
-                  Open Settings
+                  Open settings
                 </Button>
               </div>
             </Alert>

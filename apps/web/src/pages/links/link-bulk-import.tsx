@@ -42,7 +42,7 @@ export default function LinkBulkImportPage() {
 
   return (
     <Page width="narrow">
-      <PageHeader title="Bulk Import Links" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
+      <PageHeader title="Bulk import links" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
 
       <Card>
         <CardHeader>
@@ -50,7 +50,7 @@ export default function LinkBulkImportPage() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>CSV File</Label>
+            <Label>CSV file</Label>
             <div
               className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:bg-muted/50 transition"
               onClick={() => fileInputRef.current?.click()}
@@ -79,7 +79,7 @@ export default function LinkBulkImportPage() {
           </div>
 
           <Button onClick={handleUpload} disabled={!file || !projectId || isUploading}>
-            {isUploading ? 'Uploading...' : 'Import Links'}
+            {isUploading ? 'Uploading...' : 'Import links'}
           </Button>
         </CardContent>
       </Card>
@@ -87,7 +87,7 @@ export default function LinkBulkImportPage() {
       {result && (
         <Card>
           <CardHeader>
-            <CardTitle>Import Results</CardTitle>
+            <CardTitle>Import results</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex gap-4 mb-4">

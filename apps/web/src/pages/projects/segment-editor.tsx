@@ -639,7 +639,7 @@ export default function SegmentEditorPage() {
           action={
             <Button variant="outline" asChild>
               <Link to={backToList}>
-                <ArrowLeft /> Back to Audiences
+                <ArrowLeft /> Back to audiences
               </Link>
             </Button>
           }
@@ -790,7 +790,7 @@ export default function SegmentEditorPage() {
               Live is always current and queried on demand. Materialised stores
               the membership on a schedule — slower to notice a change, but it
               is what records when somebody <em>entered</em>, which is what a
-              segment-triggered journey needs to enrol them.
+              audience-triggered journey needs to enrol them.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -854,24 +854,28 @@ export default function SegmentEditorPage() {
             whether the rules mean what they intended, so it stays visible
             while editing rather than hiding behind a preview button. */}
         <div role="group" aria-label="Matching people" className="flex items-baseline gap-2">
-          <span className="text-sm font-semibold tabular-nums">
-            {countError || problem ? '—' : count === null ? '…' : formatNumber(count)}
-          </span>
+          {!problem && (
+            <span className="text-sm font-semibold tabular-nums">
+              {countError ? '—' : count === null ? '…' : formatNumber(count)}
+            </span>
+          )}
           <span className="text-sm text-muted-foreground">
-            {countError
-              ? 'could not count'
-              : problem
-                ? 'rules unfinished'
+            {problem
+              ? 'Finish the rules to see who matches.'
+              : countError
+                ? 'could not count'
                 : count === null
                   ? 'counting…'
-                  : 'people match'}
+                  : count === 1
+                    ? 'person matches'
+                    : 'people match'}
           </span>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => navigate(backToList)}>Cancel</Button>
           <Button onClick={handleSave} disabled={saving || unrepresentable}>
             {saving ? <Loader2 className="animate-spin" /> : <Save />}
-            {isCreate ? 'Create audience' : 'Save'}
+            {isCreate ? 'Create audience' : 'Save changes'}
           </Button>
         </div>
       </PageActionBar>

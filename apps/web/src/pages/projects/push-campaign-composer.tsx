@@ -1279,10 +1279,10 @@ export default function PushCampaignComposerPage() {
     if (carouselError) return carouselError;
     if (timerError) return timerError;
     if (recurrenceError) return recurrenceError;
-    if (audience === 'segment' && !segmentId) return 'Choose a segment to see its reach.';
+    if (audience === 'segment' && !segmentId) return 'Choose an audience to see its reach.';
     if (devicesError) return devicesError;
     if (audiencePreview.isPending) return 'Calculating reach…';
-    if (audiencePreview.isError) return "Couldn't calculate reach for this audience — try again.";
+    if (audiencePreview.isError) return "Could not calculate reach for this audience. Try again.";
     if (reach === 0) return 'This audience has no reachable devices.';
     if (reach !== undefined) {
       // Recurrence comes first: a repeating campaign never sends now, and
@@ -1310,11 +1310,11 @@ export default function PushCampaignComposerPage() {
    */
   const audienceProblem =
     audience === 'segment' && !segmentId
-      ? 'Choose a segment.'
+      ? 'Choose an audience.'
       : devicesError
         ? devicesError
         : audiencePreview.isError
-          ? "Couldn't calculate reach."
+          ? "Could not calculate reach."
           : reach === 0
             ? 'No reachable devices.'
             : null;
@@ -1521,7 +1521,7 @@ export default function PushCampaignComposerPage() {
     <Page>
       <PageHeader
         title="New push campaign"
-        back={{ to: backToList, label: 'Push Notifications' }}
+        back={{ to: backToList, label: 'Push notifications' }}
         description={
           // Spelled out because the stepper hides its labels on small
           // screens, where bare numbered circles say nothing.
@@ -1575,12 +1575,12 @@ export default function PushCampaignComposerPage() {
                     disabled={!segmentsLoading && !segmentsError && segments.length === 0}
                   >
                     {segmentsLoading
-                      ? 'A segment (loading…)'
+                      ? 'An audience (loading…)'
                       : segmentsError
-                        ? 'A segment (couldn’t load)'
+                        ? 'An audience (could not load)'
                         : segments.length === 0
-                          ? 'A segment (none defined)'
-                          : 'A segment'}
+                          ? 'An audience (none defined)'
+                          : 'An audience'}
                   </SelectItem>
                   <SelectItem value="devices">Specific devices</SelectItem>
                 </SelectContent>
@@ -1589,9 +1589,9 @@ export default function PushCampaignComposerPage() {
 
             {audience === 'segment' && (
               <div className="space-y-2">
-                <Label>Segment</Label>
+                <Label>Audience</Label>
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -1600,7 +1600,7 @@ export default function PushCampaignComposerPage() {
                 </Select>
                 {segmentsError && (
                   <p className="text-xs text-destructive">
-                    Couldn&rsquo;t load segments. Reload the page to try again.
+                    Could not load audiences. Reload the page to try again.
                   </p>
                 )}
               </div>
@@ -1815,7 +1815,7 @@ export default function PushCampaignComposerPage() {
           <div className="rounded-lg border bg-muted/30 p-4">
             {audience === 'segment' && !segmentId ? (
               <p className="text-sm text-muted-foreground">
-                Pick a segment to see its reach.
+                Pick an audience to see its reach.
               </p>
             ) : audience === 'devices' && selectedDevices.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -1841,7 +1841,7 @@ export default function PushCampaignComposerPage() {
                   {audiencePreview.data.deviceCount !== null &&
                     audiencePreview.data.deviceCount !==
                       audiencePreview.data.totalTokens &&
-                    ` — ${audience === 'devices' ? 'the selection covers' : 'the segment matches'} ${audiencePreview.data.deviceCount}, the rest have no push token`}
+                    ` — ${audience === 'devices' ? 'the selection covers' : 'the audience matches'} ${audiencePreview.data.deviceCount}, the rest have no push token`}
                   .
                 </p>
               </div>
@@ -1902,7 +1902,7 @@ export default function PushCampaignComposerPage() {
           <CardDescription>
             {experimentMode
               ? 'Shared defaults, plus what each variant says.'
-              : 'What the user sees.'}
+              : 'What people see.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -3239,7 +3239,7 @@ export default function PushCampaignComposerPage() {
               <ReviewRow label="Audience">
                 {audience === 'project' && 'Everyone in this project'}
                 {audience === 'segment' &&
-                  (segments.find((seg) => seg.id === segmentId)?.name ?? 'A segment')}
+                  (segments.find((seg) => seg.id === segmentId)?.name ?? 'An audience')}
                 {audience === 'devices' &&
                   `${selectedDevices.length} chosen ${selectedDevices.length === 1 ? 'person' : 'people'}`}
                 <span className="block text-muted-foreground">

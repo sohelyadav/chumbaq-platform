@@ -52,7 +52,7 @@ export default function ProjectApiKeysPage() {
       setPrivacyKey(false);
       toast({ title: 'API key created' });
     } catch {
-      toast({ title: 'Failed to create key', variant: 'destructive' });
+      toast({ title: 'Could not create key', variant: 'destructive' });
     }
   };
 
@@ -67,18 +67,18 @@ export default function ProjectApiKeysPage() {
       await revokeKey.mutateAsync(id);
       toast({ title: 'API key revoked' });
     } catch {
-      toast({ title: 'Failed to revoke key', variant: 'destructive' });
+      toast({ title: 'Could not revoke key', variant: 'destructive' });
     }
   };
 
   return (
     <Page>
       <PageHeader
-        title="API Keys"
+        title="API keys"
         actions={
           managesKeys && (
             <Button onClick={() => { setShowCreate(true); setCreatedKey(null); setPrivacyKey(false); }}>
-              <Plus /> Create Key
+              <Plus /> New key
             </Button>
           )
         }
@@ -153,7 +153,7 @@ export default function ProjectApiKeysPage() {
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{createdKey ? 'API Key Created' : 'Create API Key'}</DialogTitle>
+            <DialogTitle>{createdKey ? 'API key created' : 'New API key'}</DialogTitle>
           </DialogHeader>
           {createdKey ? (
             <div className="space-y-4">
@@ -176,7 +176,7 @@ export default function ProjectApiKeysPage() {
           ) : (
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Key Name</Label>
+                <Label>Key name</Label>
                 <Input
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
@@ -213,7 +213,7 @@ export default function ProjectApiKeysPage() {
               <DialogFooter>
                 <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
                 <Button onClick={handleCreate} disabled={createKey.isPending || !newKeyName.trim()}>
-                  {createKey.isPending ? 'Creating...' : 'Create'}
+                  {createKey.isPending ? 'Creating...' : 'Create key'}
                 </Button>
               </DialogFooter>
             </div>
