@@ -55,7 +55,7 @@ const USER_HASH_REQUIRED =
   'externalUserId needs a userHash: HMAC-SHA256 of the id under the project identity secret, made on your server.';
 const EMPTY_LIST = 'No people found.';
 const EMPTY_LIST_HINT = 'People appear here once they interact with your app through the SDK.';
-const STAT_TITLES = ['Total people', 'Active (30d)', 'Identified', 'Push-Enabled', 'With revenue', 'Total revenue'];
+const STAT_TITLES = ['Total people', 'Active (30d)', 'Identified', 'Push enabled', 'With revenue', 'Total revenue'];
 
 function uniqueId(label: string): string {
   return `${label}-${randomBytes(4).toString('hex')}`;
@@ -170,7 +170,7 @@ test('PPL-003 Stat values match the device rows of the project', async ({ page, 
   await expect(statValue(page, 'Total people')).toHaveText('5');
   await expect(statValue(page, 'Active (30d)')).toHaveText('4');
   await expect(statValue(page, 'Identified')).toHaveText('3');
-  await expect(statValue(page, 'Push-Enabled')).toHaveText('1');
+  await expect(statValue(page, 'Push enabled')).toHaveText('1');
   await expect(statValue(page, 'With revenue')).toHaveText('2');
   await expect(statValue(page, 'Total revenue')).toHaveText('$1,249.50');
 });

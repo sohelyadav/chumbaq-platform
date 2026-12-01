@@ -59,7 +59,7 @@ export default function UsersListPage() {
           <StatCard label="Total people" value={formatNumber(stats.total)} icon={Users} />
           <StatCard label="Active (30d)" value={formatNumber(stats.active30d)} icon={Contact} />
           <StatCard label="Identified" value={formatNumber(stats.identified)} icon={UserPlus} />
-          <StatCard label="Push-Enabled" value={formatNumber(stats.pushEnabled)} icon={Bell} />
+          <StatCard label="Push enabled" value={formatNumber(stats.pushEnabled)} icon={Bell} />
           <StatCard label="With revenue" value={formatNumber(stats.withRevenue)} icon={DollarSign} />
           <StatCard label="Total revenue" value={formatMoney(Number(stats.totalRevenue || 0), CURRENCY)} icon={DollarSign} />
         </StatGrid>
