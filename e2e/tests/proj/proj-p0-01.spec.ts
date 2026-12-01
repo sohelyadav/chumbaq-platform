@@ -188,11 +188,13 @@ test('PROJ-007 selector renders the account\'s projects', async ({ page, clientI
   await expect(joined.getByText('Member', { exact: true })).toBeVisible();
   for (const card of [apps, web, joined]) await expect(card.locator('svg.lucide-globe')).toHaveCount(1);
 
-  // The dashed "New project" card ends the grid; no link counts are shown.
+  // The dashed "New project" button ends the grid, right after the last project card; no link counts are shown.
   await expect(page.locator('span', { hasText: /^New project$/ })).toBeVisible();
-  const lastCard = page.locator('[data-slot="card"]').last();
-  await expect(lastCard).toHaveClass(/border-dashed/);
-  await expect(lastCard).toHaveText('New project');
+  const newCard = page.locator('[data-slot="card"]').last().locator('xpath=following-sibling::*');
+  await expect(newCard).toHaveCount(1);
+  await expect(newCard).toHaveRole('button');
+  await expect(newCard).toHaveClass(/border-dashed/);
+  await expect(newCard).toHaveText('New project');
   await expect(page.getByText(/\d+ links?$/)).toHaveCount(0);
 });
 

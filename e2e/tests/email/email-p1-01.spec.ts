@@ -214,7 +214,7 @@ test('EMAIL-013 columns and row content', async ({ page }) => {
   await expect(headers).toHaveText(['Subject', 'Status', 'Sent', 'Delivered', 'Opened', 'CTR', 'Bounced', 'When']);
   const row = campaignRow(page, 'Spring sale');
   await expect(row).toBeVisible();
-  expect(await cellTexts(row)).toEqual(['Spring sale', 'Sent', '9/10', '4', '3', '25%', '1', whenLabel(new Date(log.sentAt))]);
+  expect(await cellTexts(row)).toEqual(['Spring sale', 'Sent', '9/10', '4', '3', '25.0%', '1', whenLabel(new Date(log.sentAt))]);
 });
 
 test('EMAIL-014 status labels for every status', async ({ page }) => {

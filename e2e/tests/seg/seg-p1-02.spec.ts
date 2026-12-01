@@ -1214,7 +1214,7 @@ test('SEG-138 a server refusal on save is shown', async ({ page, clientIp }) => 
     },
   );
   await save.click();
-  const joined = toastTitled(page, 'Could not save journey').filter({ hasText: 'name must be a string steps must be an array' });
+  const joined = toastTitled(page, 'Could not save journey').filter({ hasText: 'name must be a string; steps must be an array' });
   await expect(joined).toHaveCount(1);
 });
 

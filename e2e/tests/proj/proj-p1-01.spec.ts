@@ -116,8 +116,8 @@ test('PROJ-012 the count shows billed projects, not every project listed', async
   const memberCard = projectCard(page, joined.name);
   await expect(adminCard.getByText('Admin', { exact: true })).toBeVisible();
   await expect(memberCard.getByText('Member', { exact: true })).toBeVisible();
-  // Owner and admin badges are the secondary variant, member the outline one.
-  await expect(adminCard.locator('[data-slot="badge"]')).toHaveAttribute('data-variant', 'secondary');
+  // A role is a categorical value: every role badge is the outline variant.
+  await expect(adminCard.locator('[data-slot="badge"]')).toHaveAttribute('data-variant', 'outline');
   await expect(memberCard.locator('[data-slot="badge"]')).toHaveAttribute('data-variant', 'outline');
   await expect(page.getByText(`0 of ${meta.projectLimit} projects`)).toBeVisible();
   await expect(page.getByRole('button', { name: 'New project' }).first()).toBeEnabled();

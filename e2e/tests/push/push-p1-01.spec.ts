@@ -193,7 +193,7 @@ test('PUSH-007 table columns and row content', async ({ page }) => {
     'Everyone',
     '9/10',
     '4',
-    '25%',
+    '25.0%',
     shownUtc(sentAt),
   ]);
   await expect(row.getByText('Track it in the app', { exact: true })).toBeVisible();

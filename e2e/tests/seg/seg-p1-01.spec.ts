@@ -1165,7 +1165,7 @@ test('SEG-061 a server refusal on save is shown', async ({ page, clientIp }) => 
   await create.click();
   const first = toastTitled(page, 'Could not save');
   await expect(first).toHaveCount(1);
-  await expect(first).toContainText('name must be a string, definition must be an object');
+  await expect(first).toContainText('name must be a string; definition must be an object');
 
   refusal = { statusCode: 400, message: 'root.children[0]: behaviour rule requires an eventName', error: 'Bad Request' };
   await create.click();
