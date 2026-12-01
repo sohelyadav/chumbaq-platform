@@ -9,6 +9,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -122,7 +123,7 @@ export default function ProjectWebhooksPage() {
       <TableCard>
         {isLoading ? (
           <TableLoading columns={5} rows={3} />
-        ) : error ? (
+        ) : error && !webhooks ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="webhooks" />
           </div>
@@ -165,7 +166,7 @@ export default function ProjectWebhooksPage() {
                   </TableCell>
                   <TableCell>
                     {!manages ? (
-                      <Badge variant={wh.isActive ? 'success' : 'secondary'}>{wh.isActive ? 'On' : 'Off'}</Badge>
+                      <StatusBadge kind="webhook" status={wh.isActive ? 'on' : 'off'} />
                     ) : (
                       <Switch
                         checked={wh.isActive}

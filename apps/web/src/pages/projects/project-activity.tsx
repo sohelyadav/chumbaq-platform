@@ -229,9 +229,9 @@ export default function ProjectActivityPage() {
         }
       >
         {rangeBackwards ? (
-          <p className="p-4 text-sm text-destructive">The start date is after the end date.</p>
-        ) : error ? (
-          <div className="p-4">
+          <p className="p-6 text-sm text-destructive">The start date is after the end date.</p>
+        ) : error && !data ? (
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="the activity log" />
           </div>
         ) : isLoading ? (

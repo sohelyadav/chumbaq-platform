@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Receipt } from 'lucide-react';
 import type { BillingInvoiceView } from '@chumbaq/shared';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { INVOICES_PAGE_SIZE, useInvoices } from '@/hooks/use-billing';
 import { formatPaise, safeProviderUrl } from '@/lib/billing-format';
@@ -11,7 +11,6 @@ import { Pagination } from '@/components/pagination';
 import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { formatDate } from '@/lib/format';
-import { humanise } from '@/lib/labels';
 
 const day = (iso: string | null) => (iso ? formatDate(iso) : null);
 
@@ -50,7 +49,7 @@ export function InvoicesTable() {
       </TableCard>
     );
   }
-  if (error) {
+  if (error && !data) {
     return (
       <TableCard title="Invoices">
         <div className="p-6">
@@ -95,7 +94,7 @@ export function InvoicesTable() {
                 <TableCell className="text-right tabular-nums">{money(invoice.taxPaise, invoice.currency)}</TableCell>
               )}
               <TableCell>
-                <Badge variant={invoice.status === 'paid' ? 'secondary' : 'outline'}>{humanise(invoice.status)}</Badge>
+                <StatusBadge kind="invoice" status={invoice.status} />
               </TableCell>
               <TableCell>
                 <InvoiceLink url={invoice.shortUrl} />

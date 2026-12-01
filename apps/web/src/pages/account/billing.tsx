@@ -6,7 +6,6 @@ import { IntervalToggle, PlanCards } from '@/components/billing/plan-cards';
 import { NotFound } from '@/components/route-error';
 import { Page, PageHeader } from '@/components/page';
 import { QueryError } from '@/components/query-error';
-import { Badge } from '@/components/ui/badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,7 +21,8 @@ import {
 import { toast } from '@/components/ui/use-toast';
 import { useBilling, useBillingEnabled, useCancelBilling, useChangePlan, useSubscribe } from '@/hooks/use-billing';
 import { getImpersonation } from '@/lib/auth';
-import { anyPriceTaxed, BILLING_STATE_LABELS, formatPaise, mauShare } from '@/lib/billing-format';
+import { anyPriceTaxed, formatPaise, mauShare } from '@/lib/billing-format';
+import { StatusBadge } from '@/components/status-badge';
 import {
   beforeCheckout,
   cancelOffer,
@@ -242,7 +242,7 @@ export default function BillingPage() {
         />
 
         {billing.isLoading && <Skeleton className="h-40 rounded-xl" />}
-        {billing.isError && <QueryError error={billing.error} onRetry={() => billing.refetch()} what="billing" />}
+        {billing.isError && !billing.data && <QueryError error={billing.error} onRetry={() => billing.refetch()} what="billing" />}
 
         {payment && (
           <Alert role="status" variant={payment.phase === 'received' ? 'success' : 'default'}>
@@ -263,9 +263,7 @@ export default function BillingPage() {
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <CardTitle>{o.effectivePlan.name}</CardTitle>
-                  <Badge variant={o.state === 'halted' || o.state === 'past_due' ? 'destructive' : 'secondary'}>
-                    {BILLING_STATE_LABELS[o.state]}
-                  </Badge>
+                  <StatusBadge kind="billing" status={o.state} />
                 </div>
                 {scheduleLine(o) && <CardDescription>{scheduleLine(o)}</CardDescription>}
                 {o.state === 'past_due' && (

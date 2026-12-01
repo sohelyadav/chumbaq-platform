@@ -411,6 +411,7 @@ export default function UserMemberDetailPage() {
     <Page>
       <PageHeader
         title={displayName}
+        documentTitle="Person"
         description="Profile and event timeline"
         back={{ to: `/projects/${projectId}/users`, label: 'People' }}
         actions={
@@ -424,7 +425,7 @@ export default function UserMemberDetailPage() {
       />
 
       <StatGrid>
-        <StatCard label="Sessions" icon={Eye} value={formatNumber(person.totalSessions)} />
+        <StatCard label="Sessions" value={formatNumber(person.totalSessions)} />
         <StatCard label="Events" value={formatNumber(eventTotal)} />
         <StatCard
           label="Lifetime value"

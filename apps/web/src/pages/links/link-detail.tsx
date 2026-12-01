@@ -203,7 +203,7 @@ export default function LinkDetailPage() {
         <TabsContent value="overview" className="space-y-6">
           {analyticsQ.isLoading ? (
             <StatLoading count={5} />
-          ) : analyticsQ.error ? (
+          ) : analyticsQ.error && !analyticsQ.data ? (
             <QueryError error={analyticsQ.error} onRetry={() => analyticsQ.refetch()} what="link analytics" />
           ) : (
             stats.length > 0 && (
@@ -380,7 +380,7 @@ export default function LinkDetailPage() {
             <CardContent>
               {variantsQ.isLoading ? (
                 <Skeleton className="h-24 rounded-lg" />
-              ) : variantsQ.error ? (
+              ) : variantsQ.error && !variantsQ.data ? (
                 <QueryError error={variantsQ.error} onRetry={() => variantsQ.refetch()} what="variants" />
               ) : variants && variants.length > 0 ? (
                 <div className="space-y-2">

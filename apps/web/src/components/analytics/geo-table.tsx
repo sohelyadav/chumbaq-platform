@@ -69,7 +69,7 @@ export function GeoTable({ linkId }: GeoTableProps) {
     return <Skeleton className="h-64 rounded-lg" />;
   }
 
-  if (error) {
+  if (error && !data) {
     return <QueryError error={error} onRetry={() => refetch()} what="geographic data" />;
   }
 

@@ -27,19 +27,13 @@ import { QueryError } from '@/components/query-error';
 import { StatLoading } from '@/components/loading';
 import { DeviceBreakdownView } from '@/components/analytics/device-breakdown';
 import { formatDay, formatNumber, formatPercent } from '@/lib/format';
+import { chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const ranges = [
   { label: '7d', days: 7, granularity: 'day' as const },
   { label: '30d', days: 30, granularity: 'day' as const },
   { label: '90d', days: 90, granularity: 'week' as const },
 ];
-
-const tooltipStyle = {
-  backgroundColor: 'var(--card)',
-  border: '1px solid var(--border)',
-  borderRadius: '0.5rem',
-  fontSize: '0.75rem',
-};
 
 export default function ProjectAnalyticsPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -78,7 +72,7 @@ export default function ProjectAnalyticsPage() {
 
       {summaryQ.isLoading ? (
         <StatLoading count={5} />
-      ) : summaryQ.error ? (
+      ) : summaryQ.error && !summaryQ.data ? (
         <QueryError error={summaryQ.error} onRetry={() => summaryQ.refetch()} what="analytics" />
       ) : summary ? (
         <StatGrid className="lg:grid-cols-5">
@@ -109,7 +103,7 @@ export default function ProjectAnalyticsPage() {
           <div className="h-[280px]">
             {tsQ.isLoading ? (
               <Skeleton className="h-full rounded-lg" />
-            ) : tsQ.error ? (
+            ) : tsQ.error && !tsQ.data ? (
               <QueryError error={tsQ.error} onRetry={() => tsQ.refetch()} what="click trends" />
             ) : chartData.length === 0 ? (
               <div className="flex h-full items-center justify-center">
@@ -121,7 +115,7 @@ export default function ProjectAnalyticsPage() {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={4} />
                   <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} allowDecimals={false} />
-                  <Tooltip contentStyle={tooltipStyle} />
+                  <Tooltip contentStyle={chartTooltipStyle} />
                   <Area type="monotone" dataKey="clicks" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.1} strokeWidth={2} />
                 </AreaChart>
               </ResponsiveContainer>
@@ -138,7 +132,7 @@ export default function ProjectAnalyticsPage() {
           <CardContent>
             {devicesQ.isLoading ? (
               <Skeleton className="h-64 rounded-lg" />
-            ) : devicesQ.error ? (
+            ) : devicesQ.error && !devicesQ.data ? (
               <QueryError error={devicesQ.error} onRetry={() => devicesQ.refetch()} what="device data" />
             ) : !devices || devices.deviceTypes.length === 0 ? (
               <EmptyState icon={Smartphone} title="No device data" />
@@ -151,7 +145,7 @@ export default function ProjectAnalyticsPage() {
         <TableCard title="Geographic distribution">
           {geoQ.isLoading ? (
             <Skeleton className="m-6 h-64 rounded-lg" />
-          ) : geoQ.error ? (
+          ) : geoQ.error && !geoQ.data ? (
             <div className="p-6">
               <QueryError error={geoQ.error} onRetry={() => geoQ.refetch()} what="geographic data" />
             </div>
@@ -189,7 +183,7 @@ export default function ProjectAnalyticsPage() {
         <TableCard title="Top referrers" description="Where your traffic is coming from">
           {referrersQ.isLoading ? (
             <Skeleton className="m-6 h-48 rounded-lg" />
-          ) : referrersQ.error ? (
+          ) : referrersQ.error && !referrersQ.data ? (
             <div className="p-6">
               <QueryError error={referrersQ.error} onRetry={() => referrersQ.refetch()} what="referrers" />
             </div>
@@ -230,7 +224,7 @@ export default function ProjectAnalyticsPage() {
         >
           {dashQ.isLoading ? (
             <Skeleton className="m-6 h-48 rounded-lg" />
-          ) : dashQ.error ? (
+          ) : dashQ.error && !dashQ.data ? (
             <div className="p-6">
               <QueryError error={dashQ.error} onRetry={() => dashQ.refetch()} what="top links" />
             </div>

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { useLinkTimeseries } from '@/hooks/use-analytics';
 import { formatDay } from '@/lib/format';
+import { chartTooltipStyle } from './chart-style';
 
 interface ClicksChartProps {
   linkId: string;
@@ -59,7 +60,7 @@ export function ClicksChart({ linkId, hideFilters, rangeIdx: externalIdx, onRang
       <div className="min-h-[180px] flex-1">
         {isLoading ? (
           <Skeleton className="h-full rounded-lg" />
-        ) : error ? (
+        ) : error && !data ? (
           <QueryError error={error} onRetry={() => refetch()} what="click data" />
         ) : chartData.length === 0 ? (
           <div className="flex h-full items-center justify-center">
@@ -72,12 +73,7 @@ export function ClicksChart({ linkId, hideFilters, rangeIdx: externalIdx, onRang
               <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={4} />
               <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} allowDecimals={false} />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.875rem',
-                }}
+                contentStyle={chartTooltipStyle}
               />
               <Area
                 type="monotone"

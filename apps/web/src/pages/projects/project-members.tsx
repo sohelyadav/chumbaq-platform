@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Check, Copy, History, Mail, MoreVertical, RotateCw, Trash2, UserPlus, X } from 'lucide-react';
 import type { CreatedInvitation, ProjectMember, ProjectRole } from '@chumbaq/shared';
 import { Badge } from '@/components/ui/badge';
+import { humanise } from '@/lib/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
@@ -58,7 +59,7 @@ import { Tip } from '@/components/tip';
 const SEAT_LIMIT_MESSAGE = 'Your plan has no free seats. Upgrade to invite teammates.';
 
 function RoleBadge({ role }: { role: ProjectRole }) {
-  return <Badge variant={role === 'member' ? 'outline' : 'default'}>{roleLabel(role)}</Badge>;
+  return <Badge variant="outline">{humanise(role)}</Badge>;
 }
 
 function RolePicker({
@@ -263,8 +264,8 @@ export default function ProjectMembersPage() {
       >
         {isLoading ? (
           <TableLoading columns={3} rows={3} />
-        ) : error ? (
-          <div className="p-4">
+        ) : error && !membersResponse ? (
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="members" />
           </div>
         ) : (
@@ -340,7 +341,7 @@ export default function ProjectMembersPage() {
           title="Pending invites"
           description="Each link works once and for 7 days. Resending makes a new link and the old one stops working."
         >
-          {invitationsError ? (
+          {invitationsError && !invitations ? (
             <div className="p-6">
               <QueryError error={invitationsError} onRetry={() => refetchInvitations()} what="invites" />
             </div>

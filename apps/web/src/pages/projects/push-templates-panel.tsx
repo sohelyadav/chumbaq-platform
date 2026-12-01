@@ -414,7 +414,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
       >
         {isLoading ? (
           <TableLoading columns={5} rows={3} />
-        ) : error ? (
+        ) : error && !templates ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="templates" />
           </div>

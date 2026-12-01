@@ -97,7 +97,7 @@ export default function AttributionDashboardPage() {
       >
         {channelsQ.isLoading ? (
           <Loading />
-        ) : channelsQ.error ? (
+        ) : channelsQ.error && !channelsQ.data ? (
           <div className="p-6">
             <QueryError error={channelsQ.error} onRetry={() => channelsQ.refetch()} what="channel attribution" />
           </div>
@@ -130,7 +130,7 @@ export default function AttributionDashboardPage() {
       <TableCard title="Campaign attribution" description="Per-campaign credit and conversion breakdown">
         {campaignsQ.isLoading ? (
           <Loading />
-        ) : campaignsQ.error ? (
+        ) : campaignsQ.error && !campaignsQ.data ? (
           <div className="p-6">
             <QueryError error={campaignsQ.error} onRetry={() => campaignsQ.refetch()} what="campaign attribution" />
           </div>
@@ -165,7 +165,7 @@ export default function AttributionDashboardPage() {
       <TableCard title="Model comparison" description="Side-by-side credit per channel across all attribution models">
         {comparisonQ.isLoading ? (
           <Loading />
-        ) : comparisonQ.error ? (
+        ) : comparisonQ.error && !comparisonQ.data ? (
           <div className="p-6">
             <QueryError error={comparisonQ.error} onRetry={() => comparisonQ.refetch()} what="the model comparison" />
           </div>

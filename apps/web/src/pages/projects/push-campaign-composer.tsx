@@ -674,6 +674,8 @@ export default function PushCampaignComposerPage() {
     data: segmentsData,
     isLoading: segmentsLoading,
     isError: segmentsError,
+    error: segmentsLoadError,
+    refetch: refetchSegments,
   } = useSegments(projectId);
   const segments = segmentsData ?? [];
   // The gallery always has the built-in presets to show, so a loading state
@@ -1602,10 +1604,8 @@ export default function PushCampaignComposerPage() {
                     ))}
                   </SelectContent>
                 </Select>
-                {segmentsError && (
-                  <p className="text-xs text-destructive">
-                    Could not load audiences. Reload the page to try again.
-                  </p>
+                {segmentsError && !segmentsData && (
+                  <QueryError error={segmentsLoadError} onRetry={() => refetchSegments()} what="audiences" />
                 )}
               </div>
             )}
@@ -1826,7 +1826,7 @@ export default function PushCampaignComposerPage() {
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> Counting devices…
               </p>
-            ) : audiencePreview.isError ? (
+            ) : audiencePreview.isError && !audiencePreview.data ? (
               <QueryError
                 error={audiencePreview.error}
                 onRetry={() => audiencePreview.variables && audiencePreview.mutate(audiencePreview.variables)}

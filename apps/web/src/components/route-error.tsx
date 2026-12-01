@@ -18,7 +18,7 @@ export function NotFound() {
 export function RouteError() {
   const error = useRouteError();
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
       <Logo />
       {isRouteErrorResponse(error) && error.status === 404 ? (
         <NotFound />
@@ -31,6 +31,6 @@ export function RouteError() {
           </Button>
         </div>
       )}
-    </div>
+    </main>
   );
 }

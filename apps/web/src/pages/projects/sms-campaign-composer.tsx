@@ -27,13 +27,10 @@ import {
 } from '@/hooks/use-sms';
 import { countSegments, withOptOut } from '@/lib/sms-segments';
 import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 /** Twilio refuses longer bodies. */
 const MAX_LENGTH = 1600;
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
 
 const evenWeights = (count: number) =>
   Array.from({ length: count }, (_, i) =>
@@ -73,7 +70,7 @@ export default function SmsCampaignComposerPage() {
 
   const { data: status, error: statusError, refetch: refetchStatus } = useSmsSettings(projectId);
   const {
-    data: segments = [], isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+    data: segments, isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
   } = useSegments(projectId);
   const preview = useSmsAudiencePreview(projectId!);
   const send = useSendSmsCampaign(projectId!);
@@ -179,7 +176,7 @@ export default function SmsCampaignComposerPage() {
       });
       navigate(backToList);
     } catch (err) {
-      toast({ title: 'Could not create text', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not create text', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -192,7 +189,7 @@ export default function SmsCampaignComposerPage() {
           : { title: 'Test failed', description: result.error, variant: 'destructive' },
       );
     } catch (err) {
-      toast({ title: 'Test failed', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Test failed', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -264,13 +261,13 @@ export default function SmsCampaignComposerPage() {
                   <SelectItem value="segment">An audience</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (segmentsError ? (
+              {audience === 'segment' && (segmentsError && !segments ? (
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
                   <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
-                    {segments.map((seg) => (
+                    {segments?.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -286,7 +283,7 @@ export default function SmsCampaignComposerPage() {
                 <Label htmlFor="sms-campaign-composer-schedule-for-later">Schedule for later</Label>
                 <Switch id="sms-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
-              {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
+              {later && <DateTimePicker aria-label="Send at" value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="sms-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>

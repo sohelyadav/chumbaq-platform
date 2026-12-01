@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import axios from 'axios';
 import {
   ArrowLeft, Loader2, Plus, Trash2, Users2, Activity, UserCircle,
   AlertTriangle, Save,
@@ -41,15 +40,7 @@ import {
   type GroupRuleForm, type PropertyFilterForm,
 } from '@/lib/segment-form';
 import { Tip } from '@/components/tip';
-
-function errorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const message = err.response?.data?.message;
-    if (typeof message === 'string') return message;
-    if (Array.isArray(message)) return message.join(', ');
-  }
-  return 'Unknown error';
-}
+import { errorMessage } from '@/lib/api-error';
 
 function kindOf(field: string): AttributeKind {
   return ATTRIBUTE_FIELDS.find((f) => f.field === field)?.kind ?? 'text';
@@ -90,8 +81,10 @@ const CUSTOM_FIELD = '__custom__';
 // ─── Rule rows ────────────────────────────────────────────────────────────
 
 function ValueInput({
-  op, kind, value, onChange, placeholder,
+  label, op, kind, value, onChange, placeholder,
 }: {
+  /** The rule's name, "Rule 2" or "Rule 2.1", so each row's controls have names of their own. */
+  label: string;
   op: SegmentAttributeOp;
   kind: AttributeKind;
   value: string;
@@ -105,7 +98,7 @@ function ValueInput({
   if (kind === 'boolean') {
     return (
       <Select value={value || 'true'} onValueChange={onChange}>
-        <SelectTrigger aria-label="Value" className="w-[120px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`${label} value`} className="w-[120px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="true">Yes</SelectItem>
           <SelectItem value="false">No</SelectItem>
@@ -117,6 +110,7 @@ function ValueInput({
   if (kind === 'date') {
     return (
       <DateTimePicker
+        aria-label={`${label} date`}
         dateOnly
         className="w-[200px]"
         placeholder="Pick a date"
@@ -129,7 +123,7 @@ function ValueInput({
   }
 
   return (
-    <Input aria-label="Value"
+    <Input aria-label={`${label} value`}
       className="w-[200px]"
       type={kind === 'number' ? 'number' : 'text'}
       value={value}
@@ -142,8 +136,9 @@ function ValueInput({
 }
 
 function PropertyFilterRow({
-  filter, onChange, onRemove,
+  label, filter, onChange, onRemove,
 }: {
+  label: string;
   filter: PropertyFilterForm;
   onChange: (next: PropertyFilterForm) => void;
   onRemove: () => void;
@@ -151,7 +146,7 @@ function PropertyFilterRow({
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">where</span>
-      <Input aria-label="Property"
+      <Input aria-label={`${label} property`}
         className="w-[160px]"
         value={filter.property}
         onChange={(e) => onChange({ ...filter, property: e.target.value })}
@@ -161,7 +156,7 @@ function PropertyFilterRow({
         value={filter.op}
         onValueChange={(op) => onChange({ ...filter, op: op as SegmentAttributeOp })}
       >
-        <SelectTrigger aria-label="Operator" className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`${label} operator`} className="w-[150px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'exists', 'not_exists'] as SegmentAttributeOp[]).map((op) => (
             <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -171,7 +166,7 @@ function PropertyFilterRow({
       {/* Typed as text: an event property is free-form jsonb, so the editor
           cannot know whether `amount` is a number until someone types one.
           The conversion coerces it for ordered comparisons. */}
-      <ValueInput op={filter.op} kind="text" value={filter.value}
+      <ValueInput label={label} op={filter.op} kind="text" value={filter.value}
         onChange={(value) => onChange({ ...filter, value })} />
       <RemoveButton label="Remove filter" onClick={onRemove} />
     </div>
@@ -179,8 +174,9 @@ function PropertyFilterRow({
 }
 
 function EventRow({
-  rule, events, onChange, onRemove,
+  label, rule, events, onChange, onRemove,
 }: {
+  label: string;
   rule: EventRuleForm;
   events: EventNames;
   onChange: (next: EventRuleForm) => void;
@@ -207,7 +203,7 @@ function EventRow({
             value={rule.eventName}
             onValueChange={(eventName) => onChange({ ...rule, eventName })}
           >
-            <SelectTrigger aria-label="Event" className="w-[230px]">
+            <SelectTrigger aria-label={`${label} event`} className="w-[230px]">
               <SelectValue placeholder="choose an event" />
             </SelectTrigger>
             <SelectContent>
@@ -241,7 +237,7 @@ function EventRow({
             onChange({ ...rule, occurrence: occurrence as SegmentOccurrence })
           }
         >
-          <SelectTrigger aria-label="Occurrence" className="w-[130px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} occurrence`} className="w-[130px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.keys(OCCURRENCE_LABELS) as SegmentOccurrence[]).map((o) => (
               <SelectItem key={o} value={o}>{OCCURRENCE_LABELS[o]}</SelectItem>
@@ -253,7 +249,7 @@ function EventRow({
             mean, and an editable box would invite a contradiction. */}
         {!never && (
           <>
-            <Input aria-label="Count"
+            <Input aria-label={`${label} count`}
               className="w-[80px]" type="number" min={0} value={rule.count}
               onChange={(e) => onChange({ ...rule, count: e.target.value })}
             />
@@ -264,7 +260,7 @@ function EventRow({
         )}
 
         <span className="text-muted-foreground">in the last</span>
-        <Input aria-label="Days"
+        <Input aria-label={`${label} days`}
           className="w-[80px]" type="number" min={1} max={MAX_WITHIN_DAYS}
           value={rule.withinDays}
           onChange={(e) => onChange({ ...rule, withinDays: e.target.value })}
@@ -277,6 +273,7 @@ function EventRow({
           {rule.where.map((filter, i) => (
             <PropertyFilterRow
               key={filter.id}
+              label={`${label} filter ${i + 1}`}
               filter={filter}
               onChange={(next) => {
                 const where = [...rule.where];
@@ -302,8 +299,9 @@ function EventRow({
 }
 
 function AttributeRow({
-  rule, onChange, onRemove,
+  label, rule, onChange, onRemove,
 }: {
+  label: string;
   rule: AttributeRuleForm;
   onChange: (next: AttributeRuleForm) => void;
   onRemove: () => void;
@@ -341,7 +339,7 @@ function AttributeRow({
             )
           }
         >
-          <SelectTrigger aria-label="Attribute" className="w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} attribute`} className="w-[190px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {ATTRIBUTE_FIELDS.map((f) => (
               <SelectItem key={f.field} value={f.field}>{f.label}</SelectItem>
@@ -351,7 +349,7 @@ function AttributeRow({
         </Select>
 
         {isCustom && (
-          <Input aria-label="Trait name"
+          <Input aria-label={`${label} trait name`}
             className="w-[170px]"
             value={rule.field.slice('traits.'.length)}
             onChange={(e) => onChange({ ...rule, field: `traits.${e.target.value}` })}
@@ -363,7 +361,7 @@ function AttributeRow({
           value={rule.op}
           onValueChange={(op) => onChange({ ...rule, op: op as SegmentAttributeOp })}
         >
-          <SelectTrigger aria-label="Operator" className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} operator`} className="w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {allowed.map((op) => (
               <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -371,7 +369,7 @@ function AttributeRow({
           </SelectContent>
         </Select>
 
-        <ValueInput op={rule.op} kind={kind} value={rule.value}
+        <ValueInput label={label} op={rule.op} kind={kind} value={rule.value}
           onChange={(value) => onChange({ ...rule, value })} />
       </div>
     </div>
@@ -379,8 +377,9 @@ function AttributeRow({
 }
 
 function GroupRow({
-  rule, events, onChange, onRemove,
+  label, rule, events, onChange, onRemove,
 }: {
+  label: string;
   rule: GroupRuleForm;
   events: EventNames;
   onChange: (next: GroupRuleForm) => void;
@@ -405,7 +404,7 @@ function GroupRow({
               onChange({ ...rule, operator: operator as 'and' | 'or' })
             }
           >
-            <SelectTrigger aria-label="Match" className="w-[110px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={`${label} match`} className="w-[110px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="or">any of</SelectItem>
               <SelectItem value="and">all of</SelectItem>
@@ -420,12 +419,12 @@ function GroupRow({
         {rule.children.map((child, i) =>
           child.kind === 'event' ? (
             <EventRow
-              key={child.id} rule={child} events={events}
+              key={child.id} label={`${label}.${i + 1}`} rule={child} events={events}
               onChange={(next) => setChild(i, next)} onRemove={() => removeChild(i)}
             />
           ) : (
             <AttributeRow
-              key={child.id} rule={child}
+              key={child.id} label={`${label}.${i + 1}`} rule={child}
               onChange={(next) => setChild(i, next)} onRemove={() => removeChild(i)}
             />
           ),
@@ -725,17 +724,17 @@ export default function SegmentEditorPage() {
             {rules.map((rule, i) =>
               rule.kind === 'group' ? (
                 <GroupRow
-                  key={rule.id} rule={rule} events={events}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule} events={events}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ) : rule.kind === 'event' ? (
                 <EventRow
-                  key={rule.id} rule={rule} events={events}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule} events={events}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ) : (
                 <AttributeRow
-                  key={rule.id} rule={rule}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ),

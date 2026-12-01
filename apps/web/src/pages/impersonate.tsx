@@ -24,7 +24,7 @@ export default function ImpersonatePage() {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <main className="flex min-h-screen items-center justify-center p-6">
       {error ? (
         <div className="flex max-w-sm flex-col items-center gap-3">
           <Alert variant="destructive">{error}</Alert>
@@ -38,6 +38,6 @@ export default function ImpersonatePage() {
           Opening view-as...
         </p>
       )}
-    </div>
+    </main>
   );
 }

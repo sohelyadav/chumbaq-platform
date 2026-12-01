@@ -3,24 +3,17 @@ import { Link, useParams, useNavigate } from 'react-router-dom';
 import { Plus, Trash2, Image, Grid3X3, Play, Layers, GalleryHorizontal, Copy, ChevronDown, Pencil, Eye, MousePointer, TrendingUp, Users } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Tooltip as UiTooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { Switch } from '@/components/ui/switch';
-import { SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Tip } from '@/components/tip';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   useBannerCategories,
-  useCreateBannerCategory,
   useDeleteBannerCategory,
   useInAppBanners,
   useWidgetAnalyticsSummary,
   useWidgetAnalyticsTimeseries,
   type BannerCategory,
 } from '@/hooks/use-inline-banners';
-import { apiPost } from '@/lib/api';
 import { toast } from '@/components/ui/use-toast';
 import { cn } from '@/lib/utils';
 import { TableCard } from '@/components/table-card';
@@ -29,10 +22,11 @@ import { StatGrid, StatCard } from '@/components/stat-card';
 import { StatusBadge } from '@/components/status-badge';
 import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
+import { NotFound } from '@/components/route-error';
 import { StatLoading, TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
-import { useQueryClient } from '@tanstack/react-query';
+import { CHART_MAX_BAR_SIZE, chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const WIDGET_TYPES: Record<string, { layout: string; backendLayout: string; label: string; icon: typeof Image; description: string; itemLabel: string }> = {
   banners: {
@@ -77,117 +71,21 @@ const WIDGET_TYPES: Record<string, { layout: string; backendLayout: string; labe
   },
 };
 
-const ASPECT_RATIOS = [
-  { label: '16:9', value: '16:9' },
-  { label: '4:3', value: '4:3' },
-  { label: '1:1', value: '1:1' },
-  { label: '3:2', value: '3:2' },
-  { label: '21:9', value: '21:9' },
-  { label: '9:16', value: '9:16' },
-];
-
-interface CreateForm {
-  name: string;
-  description: string;
-  aspectRatio: string;
-  autoRotate: boolean;
-  rotationInterval: string;
-  heading: string;
-  backgroundColor: string;
-  padding: string;
-  config: Record<string, any>;
-  // Banner-level fields (single layout only)
-  imageUrl: string;
-  clickUrl: string;
-  ctaText: string;
-  startsAt: Date | undefined;
-  expiresAt: Date | undefined;
-}
-
-const defaultForm: CreateForm = {
-  name: '',
-  description: '',
-  aspectRatio: '16:9',
-  autoRotate: true,
-  rotationInterval: '5',
-  heading: '',
-  backgroundColor: '#ffffff',
-  padding: '0',
-  config: {},
-  imageUrl: '',
-  clickUrl: '',
-  ctaText: '',
-  startsAt: undefined,
-  expiresAt: undefined,
-};
-
 export default function BannerCategoriesListPage() {
   const { projectId, type } = useParams<{ projectId: string; type: string }>();
   const navigate = useNavigate();
   const widgetType = WIDGET_TYPES[type || ''];
   const { data: allCategories, isLoading, error, refetch } = useBannerCategories(projectId);
-  const createCategory = useCreateBannerCategory(projectId!);
   const deleteCategory = useDeleteBannerCategory(projectId!);
-  const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState<CreateForm>(defaultForm);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const confirm = useConfirm();
 
   if (!widgetType) {
-    return <div className="p-8 text-center text-muted-foreground">Unknown widget type.</div>;
+    return <NotFound />;
   }
 
   const categories = allCategories?.filter((c) => c.layout === widgetType.backendLayout) ?? [];
   const isSingleLayout = widgetType.layout === 'single';
-
-  const queryClient = useQueryClient();
-
-  const handleCreate = async () => {
-    if (!form.name) return;
-    if (isSingleLayout && (!form.imageUrl || !form.clickUrl)) {
-      toast({ title: 'Image URL and Click URL are required', variant: 'destructive' });
-      return;
-    }
-    if (isSingleLayout && form.startsAt && form.expiresAt && form.startsAt >= form.expiresAt) {
-      toast({ title: 'End date must be after start date', variant: 'destructive' });
-      return;
-    }
-    try {
-      const category = await createCategory.mutateAsync({
-        name: form.name,
-        description: form.description || undefined,
-        layout: widgetType.backendLayout,
-        aspectRatio: form.aspectRatio,
-        autoRotate: form.autoRotate,
-        rotationInterval: parseInt(form.rotationInterval, 10) || 5,
-        heading: form.heading || undefined,
-        backgroundColor: form.backgroundColor,
-        padding: parseInt(form.padding, 10) || 0,
-        config: Object.keys(form.config).length > 0 ? form.config : undefined,
-      } as any);
-      if (isSingleLayout && category?.id) {
-        await apiPost(`/api/banner-categories/${category.id}/banners`, {
-          title: form.name,
-          imageUrl: form.imageUrl,
-          clickUrl: form.clickUrl,
-          ctaText: form.ctaText || undefined,
-          startsAt: form.startsAt?.toISOString() || undefined,
-          expiresAt: form.expiresAt?.toISOString() || undefined,
-          sortOrder: 0,
-        });
-        queryClient.invalidateQueries({ queryKey: ['in-app-banners', category.id] });
-      }
-      setShowCreate(false);
-      setForm(defaultForm);
-      toast({ title: `${widgetType.label.slice(0, -1)} created` });
-    } catch {
-      toast({ title: 'Could not create', variant: 'destructive' });
-    }
-  };
-
-  const updateConfig = (key: string, value: any) => {
-    setForm({ ...form, config: { ...form.config, [key]: value } });
-  };
 
   const handleRowClick = (category: BannerCategory) => {
     setExpandedId(expandedId === category.id ? null : category.id);
@@ -208,7 +106,7 @@ export default function BannerCategoriesListPage() {
       <TableCard>
         {isLoading ? (
           <TableLoading columns={7} />
-        ) : error ? (
+        ) : error && !allCategories ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what={widgetType.label.toLowerCase()} />
           </div>
@@ -262,119 +160,6 @@ export default function BannerCategoriesListPage() {
           </Table>
         )}
       </TableCard>
-
-      {/* Create Dialog */}
-      <Dialog open={showCreate} onOpenChange={setShowCreate}>
-        <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{isSingleLayout ? 'New banner' : `New ${widgetType.label.slice(0, -1).toLowerCase()} widget`}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="banners-list-name">Name *</Label>
-              <Input id="banners-list-name"
-                value={form.name}
-                onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder={isSingleLayout ? 'e.g. Summer Sale Banner' : `e.g. Homepage ${widgetType.label.slice(0, -1).toLowerCase()}`}
-              />
-            </div>
-
-            <>
-                <div className="space-y-2">
-                  <Label htmlFor="banners-list-description">Description</Label>
-                  <Input id="banners-list-description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional description" />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="banners-list-aspect-ratio">Aspect ratio</Label>
-                  <Select value={form.aspectRatio} onValueChange={(v: string) => setForm({ ...form, aspectRatio: v })}>
-                    <SelectTrigger id="banners-list-aspect-ratio"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {ASPECT_RATIOS.map((r) => (
-                        <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="banners-list-heading">Heading</Label>
-                  <Input id="banners-list-heading" value={form.heading} onChange={(e) => setForm({ ...form, heading: e.target.value })} placeholder="Optional heading above widget" />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="banners-list-background-color">Background color</Label>
-                    <div className="flex gap-2">
-                      <Input id="banners-list-background-color" type="color" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
-                      <Input aria-label="Background hex code" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="banners-list-padding-px">Padding (px)</Label>
-                    <Input id="banners-list-padding-px" type="number" value={form.padding} onChange={(e) => setForm({ ...form, padding: e.target.value })} />
-                  </div>
-                </div>
-
-                {widgetType.layout === 'carousel' && (
-                  <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Carousel settings</p>
-                    <div className="flex items-center justify-between">
-                      <Label htmlFor="banners-list-auto-rotate">Auto rotate</Label>
-                      <Switch id="banners-list-auto-rotate" checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} />
-                    </div>
-                    {form.autoRotate && (
-                      <div className="space-y-2">
-                        <Label htmlFor="banners-list-rotation-interval-seconds">Rotation interval (seconds)</Label>
-                        <Input id="banners-list-rotation-interval-seconds" type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} />
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-show-dots">Show dots</Label><Switch id="banners-list-show-dots" checked={form.config.showDots ?? true} onCheckedChange={(checked) => updateConfig('showDots', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-show-arrows">Show arrows</Label><Switch id="banners-list-show-arrows" checked={form.config.showArrows ?? true} onCheckedChange={(checked) => updateConfig('showArrows', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-infinite-loop">Infinite loop</Label><Switch id="banners-list-infinite-loop" checked={form.config.infinite ?? true} onCheckedChange={(checked) => updateConfig('infinite', checked)} /></div>
-                  </div>
-                )}
-
-                {widgetType.layout === 'grid' && (
-                  <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Grid settings</p>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label htmlFor="banners-list-columns">Columns</Label><Input id="banners-list-columns" type="number" value={form.config.columns ?? 2} onChange={(e) => updateConfig('columns', parseInt(e.target.value, 10) || 2)} /></div>
-                      <div className="space-y-2"><Label htmlFor="banners-list-gap-px">Gap (px)</Label><Input id="banners-list-gap-px" type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
-                    </div>
-                  </div>
-                )}
-
-                {widgetType.layout === 'stories' && (
-                  <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Stories settings</p>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-auto-advance">Auto advance</Label><Switch id="banners-list-auto-advance" checked={form.config.autoAdvance ?? true} onCheckedChange={(checked) => updateConfig('autoAdvance', checked)} /></div>
-                    <div className="space-y-2"><Label htmlFor="banners-list-advance-interval-seconds">Advance interval (seconds)</Label><Input id="banners-list-advance-interval-seconds" type="number" value={form.config.advanceInterval ?? 5} onChange={(e) => updateConfig('advanceInterval', parseInt(e.target.value, 10) || 5)} /></div>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-show-progress-bar">Show progress bar</Label><Switch id="banners-list-show-progress-bar" checked={form.config.showProgressBar ?? true} onCheckedChange={(checked) => updateConfig('showProgressBar', checked)} /></div>
-                  </div>
-                )}
-
-                {widgetType.layout === 'swipe_strip' && (
-                  <div className="space-y-3 rounded-lg border p-3">
-                    <p className="text-sm font-medium">Swipe strip settings</p>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-auto-rotate-2">Auto rotate</Label><Switch id="banners-list-auto-rotate-2" checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} /></div>
-                    {form.autoRotate && (
-                      <div className="space-y-2"><Label htmlFor="banners-list-rotation-interval-seconds-2">Rotation interval (seconds)</Label><Input id="banners-list-rotation-interval-seconds-2" type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} /></div>
-                    )}
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label htmlFor="banners-list-item-width-px">Item width (px)</Label><Input id="banners-list-item-width-px" type="number" value={form.config.itemWidth ?? 120} onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)} /></div>
-                      <div className="space-y-2"><Label htmlFor="banners-list-gap-px-2">Gap (px)</Label><Input id="banners-list-gap-px-2" type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
-                    </div>
-                    <div className="flex items-center justify-between"><Label htmlFor="banners-list-snap-to-item">Snap to item</Label><Switch id="banners-list-snap-to-item" checked={form.config.snapToItem ?? true} onCheckedChange={(checked) => updateConfig('snapToItem', checked)} /></div>
-                  </div>
-                )}
-              </>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
-            <Button onClick={handleCreate} disabled={createCategory.isPending}>
-              {createCategory.isPending ? 'Creating...' : isSingleLayout ? 'Create banner' : 'Create widget'}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </Page>
   );
 }
@@ -473,20 +258,17 @@ function ExpandableBannerRow({
         <TableCell className="text-right tabular-nums">{formatNumber(totalImpressions)}</TableCell>
         <TableCell className="text-right tabular-nums">{formatNumber(totalClicks)}</TableCell>
         <TableCell>
-          <UiTooltip>
-            <TooltipTrigger asChild>
-              <button
-                type="button"
-                aria-label={isExpanded ? 'Hide details' : 'Show details'}
-                aria-expanded={isExpanded}
-                onClick={onToggle}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <ChevronDown className={cn('size-4 transition-transform', isExpanded && 'rotate-180')} />
-              </button>
-            </TooltipTrigger>
-            <TooltipContent>{isExpanded ? 'Hide details' : 'Show details'}</TooltipContent>
-          </UiTooltip>
+          <Tip label={isExpanded ? 'Hide details' : 'Show details'}>
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={isExpanded ? 'Hide details' : 'Show details'}
+              aria-expanded={isExpanded}
+              onClick={onToggle}
+            >
+              <ChevronDown className={cn('transition-transform', isExpanded && 'rotate-180')} />
+            </Button>
+          </Tip>
         </TableCell>
       </TableRow>
 
@@ -496,7 +278,7 @@ function ExpandableBannerRow({
             <div className="space-y-6 p-6">
               {summaryLoading ? (
                 <StatLoading />
-              ) : summaryError || !summary ? (
+              ) : !summary ? (
                 <QueryError error={summaryError} onRetry={() => refetchSummary()} what="the statistics" />
               ) : (
                 <StatGrid>
@@ -524,7 +306,7 @@ function ExpandableBannerRow({
                 <div className="h-52 rounded-lg border bg-background p-3">
                   {timeseries && timeseries.length > 0 ? (
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={timeseries}>
+                      <BarChart data={timeseries} maxBarSize={CHART_MAX_BAR_SIZE}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                         <XAxis
                           dataKey="date"
@@ -533,12 +315,7 @@ function ExpandableBannerRow({
                         />
                         <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} />
                         <Tooltip
-                          contentStyle={{
-                            backgroundColor: 'var(--card)',
-                            border: '1px solid var(--border)',
-                            borderRadius: 8,
-                            fontSize: 12,
-                          }}
+                          contentStyle={chartTooltipStyle}
                           labelFormatter={(d) => formatDate(d)}
                         />
                         <Bar dataKey="impressions" fill="var(--chart-2)" fillOpacity={0.75} radius={[4, 4, 0, 0]} name="Impressions" />

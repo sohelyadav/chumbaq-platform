@@ -132,7 +132,7 @@ export default function InAppMessagesCampaignListPage() {
 
       {isLoading ? (
         <StatLoading />
-      ) : error ? (
+      ) : error && !data ? (
         <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
       ) : (
         <StatGrid>
@@ -179,10 +179,12 @@ export default function InAppMessagesCampaignListPage() {
         </Tabs>
       </div>
 
-      {!error && (
+      {!(error && !data) && (
       <TableCard>
         {isLoading ? (
           <TableLoading columns={8} />
+        ) : messages.length === 0 && (searchQuery || statusFilter) ? (
+          <EmptyState icon={MessageSquare} title="No campaigns match this filter." />
         ) : messages.length === 0 ? (
           <EmptyState
             icon={MessageSquare}

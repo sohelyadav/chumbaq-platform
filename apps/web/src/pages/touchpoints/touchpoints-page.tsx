@@ -113,7 +113,7 @@ export default function TouchpointsPage() {
                 <Skeleton key={i} className="h-16 rounded-lg" />
               ))}
             </div>
-          ) : journeyQ.error ? (
+          ) : journeyQ.error && !journeyQ.data ? (
             <QueryError error={journeyQ.error} onRetry={() => journeyQ.refetch()} what="the journey" />
           ) : !journey || journey.length === 0 ? (
             <EmptyState icon={GitBranch} title="No touchpoints found for this person" />
@@ -175,7 +175,7 @@ export default function TouchpointsPage() {
       >
         {channelQ.isLoading ? (
           <Skeleton className="m-6 h-48 rounded-lg" />
-        ) : channelQ.error ? (
+        ) : channelQ.error && !channelQ.data ? (
           <div className="p-6">
             <QueryError error={channelQ.error} onRetry={() => channelQ.refetch()} what="channel data" />
           </div>

@@ -94,7 +94,7 @@ export default function ProjectApiKeysPage() {
         <TableCard>
           {isLoading ? (
             <TableLoading columns={5} rows={3} />
-          ) : error ? (
+          ) : error && !keys ? (
             <div className="p-6">
               <QueryError error={error} onRetry={() => refetch()} what="API keys" />
             </div>

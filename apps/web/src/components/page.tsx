@@ -32,10 +32,12 @@ interface PageHeaderProps {
   actions?: ReactNode;
   /** The breadcrumb's second level; defaults to the title when `back` is set. */
   crumb?: string;
+  /** The browser tab's title, when the visible title should not go there (a person's email, say); defaults to the title. */
+  documentTitle?: string;
 }
 
-export function PageHeader({ title, description, back, badge, actions, crumb }: PageHeaderProps) {
-  useDocumentTitle(title);
+export function PageHeader({ title, description, back, badge, actions, crumb, documentTitle }: PageHeaderProps) {
+  useDocumentTitle(documentTitle ?? title);
   const { setOverride } = useBreadcrumb();
   const label = back ? (crumb ?? title) : undefined;
   useEffect(() => {

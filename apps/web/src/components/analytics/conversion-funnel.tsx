@@ -5,6 +5,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { useLinkAnalytics } from '@/hooks/use-analytics';
 import { formatPercent } from '@/lib/format';
+import { chartTooltipStyle } from './chart-style';
 
 interface ConversionFunnelProps {
   linkId: string;
@@ -17,7 +18,7 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
     return <Skeleton className="h-64 rounded-lg" />;
   }
 
-  if (error) {
+  if (error && !data) {
     return <QueryError error={error} onRetry={() => refetch()} what="the conversion funnel" />;
   }
 
@@ -45,12 +46,7 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
             tick={{ fill: 'var(--muted-foreground)' }}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              border: '1px solid var(--border)',
-              borderRadius: '0.5rem',
-              fontSize: '0.875rem',
-            }}
+            contentStyle={chartTooltipStyle}
           />
           <Bar dataKey="value" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
         </BarChart>

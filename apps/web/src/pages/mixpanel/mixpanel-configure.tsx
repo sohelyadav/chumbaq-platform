@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Page, PageHeader } from '@/components/page';
@@ -68,12 +68,8 @@ export default function MixpanelConfigurePage() {
           <CardContent className="space-y-3">
             <div className="flex items-center gap-3">
               <span className="text-sm text-muted-foreground">Status:</span>
-              <Badge variant={status.configured ? 'success' : 'secondary'}>
-                {status.configured ? 'Configured' : 'Not configured'}
-              </Badge>
-              {status.isActive && (
-                <Badge variant="secondary">Active</Badge>
-              )}
+              <StatusBadge kind="integration" status={status.configured ? 'configured' : 'not_configured'} />
+              {status.isActive && <StatusBadge kind="provider" status="active" />}
             </div>
             {status.configured && (
               <div className="grid grid-cols-[150px_1fr] gap-1 text-sm pt-2">

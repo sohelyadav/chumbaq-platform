@@ -157,7 +157,7 @@ export default function MixpanelCohortsListPage() {
           <CardDescription>Select a cohort from Mixpanel to import.</CardDescription>
         </CardHeader>
         <CardContent>
-          {availableError ? (
+          {availableError && !availableCohorts ? (
             <QueryError error={availableError} onRetry={() => refetchAvailable()} what="Mixpanel cohorts" />
           ) : (
           <div className="flex items-center gap-3">
@@ -196,7 +196,7 @@ export default function MixpanelCohortsListPage() {
       <TableCard title="Imported cohorts" description="Cohorts synced from your Mixpanel project.">
         {importedLoading ? (
           <TableLoading columns={7} />
-        ) : importedError ? (
+        ) : importedError && !importedCohorts ? (
           <div className="p-6">
             <QueryError error={importedError} onRetry={() => refetchImported()} what="imported cohorts" />
           </div>

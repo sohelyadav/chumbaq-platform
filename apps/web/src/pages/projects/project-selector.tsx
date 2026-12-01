@@ -18,7 +18,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { toast } from '@/components/ui/use-toast';
 import { canCreateProject, projectCountLabel } from '@/lib/project-limit';
-import { roleLabel } from '@/lib/project-role';
+import { humanise } from '@/lib/labels';
 import { Badge } from '@/components/ui/badge';
 import { useBillingEnabled } from '@/hooks/use-billing';
 import { getImpersonation } from '@/lib/auth';
@@ -134,7 +134,7 @@ export default function ProjectSelectorPage() {
             <Skeleton key={i} className="h-32 rounded-xl" />
           ))}
         </div>
-      ) : error ? (
+      ) : error && !projectsResponse ? (
         <QueryError error={error} onRetry={() => refetch()} what="projects" />
       ) : !projects || projects.length === 0 ? (
         <Card className="mx-auto max-w-md">
@@ -154,16 +154,18 @@ export default function ProjectSelectorPage() {
           {projects.map((project) => (
             <Card
               key={project.id}
-              className="cursor-pointer hover:border-primary/50 transition-colors group"
-              onClick={() => navigate(`/projects/${project.id}`)}
+              className="relative cursor-pointer hover:border-primary/50 transition-colors group has-[a:focus-visible]:ring-[3px] has-[a:focus-visible]:ring-ring/50"
             >
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
-                  <CardTitle>{project.name}</CardTitle>
+                  <CardTitle>
+                    {/* The link's box covers the card, so the whole card opens the project. */}
+                    <Link to={`/projects/${project.id}`} className="outline-none after:absolute after:inset-0">
+                      {project.name}
+                    </Link>
+                  </CardTitle>
                   <div className="flex items-center gap-2">
-                    {project.role && (
-                      <Badge variant={project.role === 'member' ? 'outline' : 'secondary'}>{roleLabel(project.role)}</Badge>
-                    )}
+                    {project.role && <Badge variant="outline">{humanise(project.role)}</Badge>}
                     <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                 </div>
@@ -188,15 +190,14 @@ export default function ProjectSelectorPage() {
 
           {/* Create new project card, left out once the account is at its limit */}
           {canCreate && (
-            <Card
-              className="cursor-pointer border-dashed hover:border-primary/50 transition-colors"
+            <button
+              type="button"
               onClick={openCreate}
+              className="flex min-h-[120px] cursor-pointer flex-col items-center justify-center rounded-xl border-dashed bg-card py-6 text-muted-foreground shadow-xs ring-1 ring-foreground/10 transition-colors outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
             >
-              <CardContent className="flex flex-col items-center justify-center h-full min-h-[120px] text-muted-foreground">
-                <Plus className="h-8 w-8 mb-2" />
-                <span className="text-sm font-medium">New project</span>
-              </CardContent>
-            </Card>
+              <Plus className="h-8 w-8 mb-2" />
+              <span className="text-sm font-medium">New project</span>
+            </button>
           )}
         </div>
       )}

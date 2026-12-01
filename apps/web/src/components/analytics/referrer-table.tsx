@@ -17,7 +17,7 @@ export function ReferrerTable({ linkId }: ReferrerTableProps) {
     return <Skeleton className="h-64 rounded-lg" />;
   }
 
-  if (error) {
+  if (error && !data) {
     return <QueryError error={error} onRetry={() => refetch()} what="referrers" />;
   }
 

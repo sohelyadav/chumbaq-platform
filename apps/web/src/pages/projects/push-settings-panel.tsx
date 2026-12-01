@@ -45,15 +45,7 @@ import { QueryError } from '@/components/query-error';
 import { formatDay, formatDateTime, formatNumber } from '@/lib/format';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
-
-// Matches the tooltip styling `project-analytics.tsx` uses for its Recharts
-// charts, so a trend line here doesn't look like it came from a different app.
-const tooltipStyle = {
-  backgroundColor: 'var(--card)',
-  border: '1px solid var(--border)',
-  borderRadius: '0.5rem',
-  fontSize: '0.75rem',
-};
+import { chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const REACHABILITY_WINDOWS = [7, 30, 90] as const;
 
@@ -476,7 +468,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           <CardContent className="space-y-6">
             {channelsLoading ? (
               <Skeleton className="h-8 w-48" />
-            ) : channelsIsError ? (
+            ) : channelsIsError && !channels ? (
               <QueryError error={channelsError} onRetry={() => refetchChannels()} what="channel status" />
             ) : (
               <>
@@ -784,7 +776,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 <Skeleton className="h-14 w-40" />
                 <Skeleton className="h-40" />
               </div>
-            ) : reachabilityIsError ? (
+            ) : reachabilityIsError && !reachability ? (
               <QueryError error={reachabilityError} onRetry={() => refetchReachability()} what="reachability data" />
             ) : reachability ? (
               <>
@@ -852,7 +844,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} tickMargin={4} />
                           <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={30} allowDecimals={false} />
-                          <Tooltip contentStyle={tooltipStyle} />
+                          <Tooltip contentStyle={chartTooltipStyle} />
                           <Area
                             type="monotone"
                             dataKey="likelyUninstalls"

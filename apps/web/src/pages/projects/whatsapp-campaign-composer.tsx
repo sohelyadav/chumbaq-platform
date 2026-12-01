@@ -35,10 +35,7 @@ import {
   fromTemplate,
 } from '@/lib/whatsapp-content';
 import { Tip } from '@/components/tip';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { errorMessage } from '@/lib/api-error';
 
 const evenWeights = (count: number) =>
   Array.from({ length: count }, (_, i) => Math.floor(100 / count) + (i < 100 % count ? 1 : 0));
@@ -219,7 +216,7 @@ export default function WhatsAppCampaignComposerPage() {
   const canList = templateList?.canList ?? true;
   const templates = templateList?.templates ?? [];
   const {
-    data: segments = [], isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+    data: segments, isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
   } = useSegments(projectId);
   const preview = useWhatsAppAudiencePreview(projectId!);
   const send = useSendWhatsAppCampaign(projectId!);
@@ -313,7 +310,7 @@ export default function WhatsAppCampaignComposerPage() {
       });
       navigate(backToList);
     } catch (err) {
-      toast({ title: 'Could not create campaign', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not create campaign', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -326,7 +323,7 @@ export default function WhatsAppCampaignComposerPage() {
           : { title: 'Test failed', description: result.error, variant: 'destructive' },
       );
     } catch (err) {
-      toast({ title: 'Test failed', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Test failed', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -399,13 +396,13 @@ export default function WhatsAppCampaignComposerPage() {
                   <SelectItem value="segment">An audience</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (segmentsError ? (
+              {audience === 'segment' && (segmentsError && !segments ? (
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
                   <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
-                    {segments.map((seg) => (
+                    {segments?.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -421,7 +418,7 @@ export default function WhatsAppCampaignComposerPage() {
                 <Label htmlFor="whatsapp-campaign-composer-schedule-for-later">Schedule for later</Label>
                 <Switch id="whatsapp-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
-              {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
+              {later && <DateTimePicker aria-label="Send at" value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="whatsapp-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>

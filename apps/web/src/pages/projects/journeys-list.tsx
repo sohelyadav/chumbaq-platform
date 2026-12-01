@@ -157,7 +157,7 @@ export default function JourneysListPage() {
       >
         {isLoading ? (
           <TableLoading columns={6} />
-        ) : error ? (
+        ) : error && !journeys ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="journeys" />
           </div>

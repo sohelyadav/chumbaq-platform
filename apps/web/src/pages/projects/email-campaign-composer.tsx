@@ -26,6 +26,7 @@ import {
   useTestSendEmail,
 } from '@/hooks/use-email';
 import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 const STARTER_HTML = `<html>
   <body style="font-family: -apple-system, Segoe UI, sans-serif; color: #111827;">
@@ -34,10 +35,6 @@ const STARTER_HTML = `<html>
     <p><a href="https://yourapp.com">Open the app</a></p>
   </body>
 </html>`;
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
 
 /** Weights that add to exactly 100, split as evenly as whole numbers allow. */
 const evenWeights = (count: number) =>
@@ -52,7 +49,7 @@ export default function EmailCampaignComposerPage() {
 
   const { data: status, error: statusError, refetch: refetchStatus } = useEmailSettings(projectId);
   const {
-    data: segments = [], isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+    data: segments, isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
   } = useSegments(projectId);
   const preview = useEmailAudiencePreview(projectId!);
   const send = useSendEmailCampaign(projectId!);
@@ -155,7 +152,7 @@ export default function EmailCampaignComposerPage() {
       });
       navigate(backToList);
     } catch (err) {
-      toast({ title: 'Could not create email', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not create email', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -174,7 +171,7 @@ export default function EmailCampaignComposerPage() {
           : { title: 'Test failed', description: result.error, variant: 'destructive' },
       );
     } catch (err) {
-      toast({ title: 'Test failed', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Test failed', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -257,13 +254,13 @@ export default function EmailCampaignComposerPage() {
                   <SelectItem value="segment">An audience</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (segmentsError ? (
+              {audience === 'segment' && (segmentsError && !segments ? (
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
                   <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
-                    {segments.map((seg) => (
+                    {segments?.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
                     ))}
                   </SelectContent>
@@ -279,7 +276,7 @@ export default function EmailCampaignComposerPage() {
                 <Label htmlFor="email-campaign-composer-schedule-for-later">Schedule for later</Label>
                 <Switch id="email-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
-              {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
+              {later && <DateTimePicker aria-label="Send at" value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
                   <Label htmlFor="email-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>

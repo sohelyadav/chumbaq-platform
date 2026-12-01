@@ -182,8 +182,8 @@ export default function BannerEditorPage() {
 
   const handleSave = async () => {
     if (!isStory && !form.name) { toast({ title: 'Name is required', variant: 'destructive' }); return; }
-    if (!isMultiItem && !isStory && (!form.imageUrl || !form.clickUrl)) { toast({ title: 'Image URL and Click URL are required', variant: 'destructive' }); return; }
-    if (isStory && form.storyType === 'image' && (!form.name || !form.imageUrl)) { toast({ title: 'Name and Image URL are required', variant: 'destructive' }); return; }
+    if (!isMultiItem && !isStory && (!form.imageUrl || !form.clickUrl)) { toast({ title: 'Image URL and click URL are required', variant: 'destructive' }); return; }
+    if (isStory && form.storyType === 'image' && (!form.name || !form.imageUrl)) { toast({ title: 'Name and image URL are required', variant: 'destructive' }); return; }
     if (isStory && form.storyType === 'text' && (!form.storyText || !form.storyBgColor)) { toast({ title: 'Story text and background color are required', variant: 'destructive' }); return; }
     if (form.aspectRatio === 'custom' && !/^\d+:\d+$/.test(form.customRatio)) { toast({ title: 'Enter a valid custom ratio (e.g. 5:4)', variant: 'destructive' }); return; }
     if (!isMultiItem && form.startsAt && form.expiresAt && form.startsAt >= form.expiresAt) { toast({ title: 'End date must be after start date', variant: 'destructive' }); return; }

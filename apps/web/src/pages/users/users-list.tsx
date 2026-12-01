@@ -52,7 +52,7 @@ export default function UsersListPage() {
 
       {statsLoading ? (
         <StatLoading count={6} />
-      ) : statsError ? (
+      ) : statsError && !stats ? (
         <QueryError error={statsError} onRetry={() => refetchStats()} what="people stats" />
       ) : stats ? (
         <StatGrid className="lg:grid-cols-3 xl:grid-cols-6">
@@ -116,7 +116,7 @@ export default function UsersListPage() {
       >
         {isLoading ? (
           <TableLoading columns={9} />
-        ) : error ? (
+        ) : error && !response ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="people" />
           </div>

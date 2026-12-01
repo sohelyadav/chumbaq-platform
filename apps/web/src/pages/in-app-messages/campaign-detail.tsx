@@ -34,6 +34,7 @@ import { QueryError } from '@/components/query-error';
 import { PageLoading, StatLoading } from '@/components/loading';
 import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
 import { Tip } from '@/components/tip';
+import { CHART_MAX_BAR_SIZE, chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   modal: { label: 'Modal', icon: MessageSquare },
@@ -49,13 +50,6 @@ const RANGES = [
   { label: '90d', days: 90 },
   { label: 'All', days: 0 },
 ];
-
-const tooltipStyle = {
-  backgroundColor: 'var(--card)',
-  border: '1px solid var(--border)',
-  borderRadius: '0.5rem',
-  fontSize: '0.75rem',
-};
 
 export default function CampaignDetailPage() {
   const { projectId, id } = useParams<{ projectId: string; id: string }>();
@@ -228,7 +222,7 @@ export default function CampaignDetailPage() {
                   <QueryError error={tsQ.error} onRetry={() => tsQ.refetch()} what="performance over time" />
                 ) : timeseries && timeseries.length > 0 ? (
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={timeseries}>
+                    <BarChart data={timeseries} maxBarSize={CHART_MAX_BAR_SIZE}>
                       <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                       <XAxis
                         dataKey="date"
@@ -236,7 +230,7 @@ export default function CampaignDetailPage() {
                         tickFormatter={(d) => formatDay(d)}
                       />
                       <YAxis tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }} allowDecimals={false} />
-                      <Tooltip contentStyle={tooltipStyle} labelFormatter={(d) => formatDay(d)} />
+                      <Tooltip contentStyle={chartTooltipStyle} labelFormatter={(d) => formatDay(d)} />
                       <Legend
                         iconSize={8}
                         wrapperStyle={{ fontSize: '12px' }}
@@ -278,7 +272,7 @@ export default function CampaignDetailPage() {
                         tick={{ fontSize: 12, fill: 'var(--muted-foreground)' }}
                         width={90}
                       />
-                      <Tooltip contentStyle={tooltipStyle} />
+                      <Tooltip contentStyle={chartTooltipStyle} />
                       <Bar dataKey="value" radius={[0, 4, 4, 0]}>
                         {funnelData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.fill} />

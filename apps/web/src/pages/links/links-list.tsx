@@ -85,8 +85,8 @@ export default function LinksListPage() {
       >
         {isLoading ? (
           <TableLoading columns={6} />
-        ) : error ? (
-          <div className="p-4">
+        ) : error && !data ? (
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="links" />
           </div>
         ) : !data || data.data.length === 0 ? (

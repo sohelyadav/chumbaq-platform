@@ -109,11 +109,12 @@ export default function ProjectPushNotificationsPage() {
 
           <TableCard
             title="Campaigns"
+            // ui-rules-ok: title-case "Delivered" names the column
             description="Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers."
           >
             {logsLoading ? (
               <TableLoading columns={7} />
-            ) : logsError ? (
+            ) : logsError && !logsResponse ? (
               <div className="p-6">
                 <QueryError error={logsError} onRetry={() => refetch()} what="campaigns" />
               </div>
@@ -178,7 +179,7 @@ export default function ProjectPushNotificationsPage() {
                             <TooltipContent>No delivery reported yet — the app SDK reports these</TooltipContent>
                           </Tooltip>
                         ) : (
-                          <span className="font-medium">{log.engagement.clickThroughRate}%</span>
+                          <span className="font-medium">{formatNumber(log.engagement.clickThroughRate, 1)}%</span>
                         )}
                       </TableCell>
                       <TableCell className="text-muted-foreground">

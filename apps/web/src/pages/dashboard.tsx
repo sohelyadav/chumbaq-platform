@@ -36,7 +36,7 @@ export default function DashboardPage() {
 
       {isLoading ? (
         <StatLoading />
-      ) : error ? (
+      ) : error && !stats ? (
         <QueryError error={error} onRetry={() => refetch()} what="dashboard stats" />
       ) : stats ? (
         <>

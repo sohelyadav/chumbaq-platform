@@ -1,9 +1,10 @@
-import type { SegmentStatus } from '@chumbaq/shared';
+import type { BillingAccountState, SegmentStatus } from '@chumbaq/shared';
 import type { NotificationStatus } from '@/hooks/use-push-notifications';
 import type { MessageStatus } from '@/hooks/use-in-app-messages';
 import type { JourneyStatus } from '@/hooks/use-journeys';
 import type { MixpanelCohort } from '@/hooks/use-mixpanel-cohorts';
 import { humanise } from './labels';
+import { BILLING_STATE_LABELS } from './billing-format';
 
 export type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 export type StatusKind =
@@ -18,7 +19,11 @@ export type StatusKind =
   | 'cohortMember'
   | 'apiKey'
   | 'person'
-  | 'provider';
+  | 'provider'
+  | 'billing'
+  | 'invoice'
+  | 'webhook'
+  | 'integration';
 
 type Entry = { label: string; tone: Tone };
 
@@ -101,6 +106,31 @@ const provider = {
   active: { label: 'Active', tone: 'success' },
 } satisfies Record<string, Entry>;
 
+// An account's billing state, worded in one place; only a payment that is failing or being retried needs attention.
+const billing = Object.fromEntries(
+  (Object.keys(BILLING_STATE_LABELS) as BillingAccountState[]).map((state) => [
+    state,
+    { label: BILLING_STATE_LABELS[state], tone: state === 'past_due' || state === 'halted' ? 'danger' : 'neutral' },
+  ]),
+) as Record<BillingAccountState, Entry>;
+
+// Razorpay's invoice statuses; any other is shown humanised.
+const invoice = {
+  paid: { label: 'Paid', tone: 'success' },
+  issued: { label: 'Issued', tone: 'info' },
+  partially_paid: { label: 'Partially paid', tone: 'warning' },
+} satisfies Record<string, Entry>;
+
+const webhook = {
+  on: { label: 'On', tone: 'success' },
+  off: { label: 'Off', tone: 'neutral' },
+} satisfies Record<string, Entry>;
+
+const integration = {
+  configured: { label: 'Configured', tone: 'success' },
+  not_configured: { label: 'Not configured', tone: 'neutral' },
+} satisfies Record<string, Entry>;
+
 const TABLE: Record<StatusKind, Record<string, Entry>> = {
   campaign,
   inApp,
@@ -114,6 +144,10 @@ const TABLE: Record<StatusKind, Record<string, Entry>> = {
   apiKey,
   person,
   provider,
+  billing,
+  invoice,
+  webhook,
+  integration,
 };
 
 export function statusOf(kind: StatusKind, status: string): Entry {

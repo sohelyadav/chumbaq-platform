@@ -17,11 +17,25 @@ interface DateTimePickerBase {
   className?: string;
 }
 
-// A picker tied to a visible label needs the label's id too, so its name is the label followed by the date it shows.
+// A picker's name is its label followed by the date it shows: a visible label (its id with the picker's), or an
+// aria-label where there is no visible one.
 type DateTimePickerProps = DateTimePickerBase &
-  ({ id?: undefined; labelId?: undefined } | { id: string; labelId: string });
+  (
+    | { id?: undefined; labelId?: undefined; 'aria-label'?: undefined }
+    | { id: string; labelId: string; 'aria-label'?: undefined }
+    | { id?: undefined; labelId?: undefined; 'aria-label': string }
+  );
 
-export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time', dateOnly, id, labelId, className }: DateTimePickerProps) {
+export function DateTimePicker({
+  value,
+  onChange,
+  placeholder = 'Pick date & time',
+  dateOnly,
+  id,
+  labelId,
+  'aria-label': ariaLabel,
+  className,
+}: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   const handleDateSelect = (day: Date | undefined) => {
@@ -48,12 +62,15 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
     ? `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
     : '';
 
+  const shown = value ? (dateOnly ? formatDate(value) : formatDateTime(value)) : placeholder;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
           id={id}
           aria-labelledby={id && labelId ? `${labelId} ${id}` : undefined}
+          aria-label={ariaLabel ? `${ariaLabel} ${shown}` : undefined}
           type="button"
           variant="outline"
           className={cn(
@@ -63,7 +80,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? (dateOnly ? formatDate(value) : formatDateTime(value)) : placeholder}
+          {shown}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">

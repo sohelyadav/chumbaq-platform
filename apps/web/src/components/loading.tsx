@@ -8,7 +8,7 @@ export function Spinner({ className }: { className?: string }) {
 
 export function StatLoading({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" aria-busy="true">
+    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-busy="true">
       {Array.from({ length: count }, (_, i) => (
         <Skeleton key={i} className="h-24 rounded-xl" />
       ))}

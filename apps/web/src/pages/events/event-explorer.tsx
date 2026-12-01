@@ -20,6 +20,7 @@ import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatDateTime, formatDay, formatNumber } from '@/lib/format';
+import { chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const PAGE_SIZE = 30;
 
@@ -28,13 +29,6 @@ const ranges = [
   { label: '30d', days: 30, granularity: 'day' as const },
   { label: '90d', days: 90, granularity: 'week' as const },
 ];
-
-const tooltipStyle = {
-  backgroundColor: 'var(--card)',
-  border: '1px solid var(--border)',
-  borderRadius: '0.5rem',
-  fontSize: '0.75rem',
-};
 
 export default function EventExplorerPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -101,7 +95,7 @@ export default function EventExplorerPage() {
         <div className="h-[240px]">
           {volumeLoading ? (
             <Skeleton className="h-full" />
-          ) : volumeError ? (
+          ) : volumeError && !volume ? (
             <QueryError error={volumeError} onRetry={() => refetchVolume()} what="event volume" />
           ) : chartData.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">No events in this period</div>
@@ -111,7 +105,7 @@ export default function EventExplorerPage() {
                 <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                 <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} />
                 <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} />
-                <Tooltip contentStyle={tooltipStyle} />
+                <Tooltip contentStyle={chartTooltipStyle} />
                 <Area type="monotone" dataKey="count" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.1} strokeWidth={2} />
               </AreaChart>
             </ResponsiveContainer>
@@ -126,13 +120,13 @@ export default function EventExplorerPage() {
             <CardTitle>Top events</CardTitle>
           </CardHeader>
           <CardContent>
-            {breakdownError ? (
+            {breakdownError && !breakdown ? (
               <QueryError error={breakdownError} onRetry={() => refetchBreakdown()} what="top events" />
             ) : breakdownData.length === 0 ? (
               <p className="py-4 text-center text-sm text-muted-foreground">No data</p>
             ) : (
               <div className="space-y-2">
-                {breakdownData.map((item, i) => {
+                {breakdownData.map((item) => {
                   const max = breakdownData[0]?.count || 1;
                   return (
                     <div key={item.eventName}>
@@ -156,7 +150,7 @@ export default function EventExplorerPage() {
         <TableCard title="Event log" description="Raw events with properties">
             {eventsLoading ? (
               <TableLoading columns={5} />
-            ) : eventsError ? (
+            ) : eventsError && !eventsResponse ? (
               <div className="p-6">
                 <QueryError error={eventsError} onRetry={() => refetchEvents()} what="events" />
               </div>

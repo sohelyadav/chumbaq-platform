@@ -77,7 +77,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
       >
         {isLoading ? (
           <TableLoading columns={6} />
-        ) : error ? (
+        ) : error && !data ? (
           <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
           </div>
@@ -199,16 +199,12 @@ function SuppressionList({ projectId }: { projectId: string }) {
       </Card>
 
       <TableCard
-        footer={
-          total > SUPPRESSIONS_PAGE_SIZE ? (
-            <Pagination page={page} pageSize={SUPPRESSIONS_PAGE_SIZE} total={total} onPageChange={setPage} />
-          ) : undefined
-        }
+        footer={<Pagination page={page} pageSize={SUPPRESSIONS_PAGE_SIZE} total={total} onPageChange={setPage} />}
       >
         {isLoading ? (
           <TableLoading columns={4} rows={3} />
-        ) : error ? (
-          <div className="p-4">
+        ) : error && !data ? (
+          <div className="p-6">
             <QueryError error={error} onRetry={() => refetch()} what="suppressions" />
           </div>
         ) : rows.length === 0 ? (

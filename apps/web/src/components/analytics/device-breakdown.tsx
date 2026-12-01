@@ -8,6 +8,7 @@ import { formatNumber, formatPercent } from '@/lib/format';
 import { humanise } from '@/lib/labels';
 import { cn } from '@/lib/utils';
 import type { DeviceBreakdown as DeviceData } from '@/hooks/use-analytics';
+import { chartTooltipStyle } from './chart-style';
 
 interface DeviceBreakdownProps {
   linkId: string;
@@ -89,12 +90,7 @@ export function DeviceBreakdownView({ data, className }: { data: DeviceData; cla
               ))}
             </Pie>
             <Tooltip
-              contentStyle={{
-                backgroundColor: 'var(--card)',
-                border: '1px solid var(--border)',
-                borderRadius: '0.5rem',
-                fontSize: '0.75rem',
-              }}
+              contentStyle={chartTooltipStyle}
             />
             <Legend
               iconSize={8}
@@ -120,7 +116,7 @@ export function DeviceBreakdown({ linkId }: DeviceBreakdownProps) {
     return <Skeleton className="h-64 rounded-lg" />;
   }
 
-  if (error) {
+  if (error && !data) {
     return <QueryError error={error} onRetry={() => refetch()} what="device data" />;
   }
 
