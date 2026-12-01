@@ -304,7 +304,7 @@ export async function tokenExchangesFor(clientEmail: string) {
 /** Opens the push page on a tab. */
 export async function openPush(page: Page, projectId: string, tab: 'Campaigns' | 'Templates' | 'Settings' = 'Campaigns'): Promise<void> {
   await page.goto(`/projects/${projectId}/push-notifications`);
-  await page.getByRole('heading', { name: 'Push Notifications', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Push notifications', exact: true }).waitFor();
   if (tab !== 'Campaigns') {
     const trigger = page.getByRole('tab', { name: tab, exact: true });
     await trigger.click();

@@ -71,11 +71,11 @@ async function oneOfEach(p: InAppProject): Promise<Record<string, string>> {
 
 async function openNewEditor(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New campaign', exact: true })).toBeVisible();
 }
 
 async function saveCampaign(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).first().click();
 }
 
 /** Saves and answers the id the editor navigated to. */
@@ -89,7 +89,7 @@ async function saveAndGetId(page: Page, projectId: string): Promise<string> {
 }
 
 async function nameAndTitle(page: Page, name: string, title: string): Promise<void> {
-  await editorField(page, 'Campaign Name').fill(name);
+  await editorField(page, 'Campaign name').fill(name);
   await editorField(page, 'Title *').fill(title);
 }
 
@@ -99,13 +99,13 @@ test('INAPP-001 open In-App Messages from the sidebar', async ({ page }) => {
   const p = await inAppProject('inapp-001');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await sidebarLink(page, 'In-App Messages').click();
+  await sidebarLink(page, 'In-app messages').click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'In-App Messages', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'In-app messages', exact: true })).toBeVisible();
   await expect(page.getByText('Create and manage in-app messaging campaigns', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Campaign', exact: true })).toBeVisible();
-  for (const label of ['Total Campaigns', 'Active', 'Total Impressions', 'Total Clicks']) {
+  await expect(page.getByRole('button', { name: 'New campaign', exact: true })).toBeVisible();
+  for (const label of ['Total campaigns', 'Active', 'Total impressions', 'Total clicks']) {
     await expect(statValue(page, label), label).toHaveText('0');
   }
 });
@@ -120,7 +120,7 @@ test('INAPP-002 empty list shows the empty state and its button', async ({ page 
   await page.getByRole('link', { name: 'Create your first campaign' }).click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/new$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New campaign', exact: true })).toBeVisible();
 });
 
 test('INAPP-004 rows show name, title, type, trigger, status, counters and CTR', async ({ page }) => {
@@ -143,7 +143,7 @@ test('INAPP-004 rows show name, title, type, trigger, status, counters and CTR',
   await expect(cells.nth(0).getByText('Welcome modal', { exact: true })).toBeVisible();
   await expect(cells.nth(0).getByText('Welcome', { exact: true })).toBeVisible();
   await expect(cells.nth(1)).toHaveText('Modal');
-  await expect(cells.nth(2)).toHaveText('App Open');
+  await expect(cells.nth(2)).toHaveText('App open');
   await expect(cells.nth(3)).toHaveText('Active');
   await expect(cells.nth(4)).toHaveText('4');
   await expect(cells.nth(5)).toHaveText('1');
@@ -167,10 +167,10 @@ test('INAPP-008 stat cards sum the loaded rows', async ({ page }) => {
   await openInAppList(page, p.project.id);
   await expect(campaignRow(page, 'Stats C')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'All', exact: true })).toHaveAttribute('data-state', 'active');
-  await expect(statValue(page, 'Total Campaigns')).toHaveText('3');
+  await expect(statValue(page, 'Total campaigns')).toHaveText('3');
   await expect(statValue(page, 'Active')).toHaveText('2');
-  await expect(statValue(page, 'Total Impressions')).toHaveText('15');
-  await expect(statValue(page, 'Total Clicks')).toHaveText('3');
+  await expect(statValue(page, 'Total impressions')).toHaveText('15');
+  await expect(statValue(page, 'Total clicks')).toHaveText('3');
 });
 
 test('INAPP-009 status filter buttons query the API', async ({ page }) => {
@@ -214,7 +214,7 @@ test('INAPP-011 search filters by name, case-insensitively, in the browser', asy
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
   await expect(page.locator('tbody tr')).toHaveCount(3);
-  await expect(statValue(page, 'Total Campaigns')).toHaveText('3');
+  await expect(statValue(page, 'Total campaigns')).toHaveText('3');
 
   const requests = recordRequests(page, 'GET', MESSAGES(p.project.id));
   await page.getByPlaceholder('Search campaigns...').fill('WELCOME');
@@ -223,7 +223,7 @@ test('INAPP-011 search filters by name, case-insensitively, in the browser', asy
   await expect(campaignRow(page, 'Welcome modal')).toBeVisible();
   await expect(campaignRow(page, 'welcome back')).toBeVisible();
   await expect(campaignRow(page, 'Spring Sale')).toHaveCount(0);
-  await expect(statValue(page, 'Total Campaigns')).toHaveText('3');
+  await expect(statValue(page, 'Total campaigns')).toHaveText('3');
   expect(requests).toEqual([]);
 
   // Positive control: a filter click is a list request the same recorder sees.
@@ -396,23 +396,23 @@ test('INAPP-030 new campaign editor opens with defaults', async ({ page }) => {
   const p = await inAppProject('inapp-030');
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
-  await page.getByRole('button', { name: 'New Campaign', exact: true }).click();
+  await page.getByRole('button', { name: 'New campaign', exact: true }).click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/new$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New campaign', exact: true })).toBeVisible();
   await expect(editorTypeBadge(page)).toHaveText('Modal');
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save Campaign', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Create campaign', exact: true })).toHaveCount(1);
 
-  const pills = [stepPill(page, 1, 'Content & Design'), stepPill(page, 2, 'Trigger'), stepPill(page, 3, 'Users'), stepPill(page, 4, 'Schedule & Limits')];
+  const pills = [stepPill(page, 1, 'Content & Design'), stepPill(page, 2, 'Trigger'), stepPill(page, 3, 'Audience'), stepPill(page, 4, 'Schedule & Limits')];
   for (const pill of pills) await expect(pill).toBeVisible();
   await expect(pills[0]).toHaveClass(FILLED);
   for (const pill of pills.slice(1)) await expect(pill).not.toHaveClass(FILLED);
 
   await expect(page.getByRole('button', { name: '← Previous', exact: true })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Next →', exact: true })).toBeEnabled();
-  await expect(page.getByText('Live Preview', { exact: true })).toBeVisible();
-  await expect(page.getByText('Message Title', { exact: true })).toBeVisible();
+  await expect(page.getByText('Live preview', { exact: true })).toBeVisible();
+  await expect(page.getByText('Message title', { exact: true })).toBeVisible();
   // The modal preview draws a close mark.
   await expect(page.getByRole('button', { name: 'Close', exact: true })).toBeVisible();
   await expect(page.getByText('Start from a template', { exact: true })).toBeVisible();
@@ -430,19 +430,19 @@ test('INAPP-031 Next and Previous walk the four steps', async ({ page }) => {
   await expect(page.getByText('When to show', { exact: true })).toBeVisible();
   await expect(stepPill(page, 2, 'Trigger')).toHaveClass(FILLED);
   await next.click();
-  await expect(page.getByText('Target Users', { exact: true })).toBeVisible();
+  await expect(page.locator('#target-users-label')).toBeVisible();
   await next.click();
-  await expect(page.getByText('Schedule Window', { exact: true })).toBeVisible();
+  await expect(page.getByText('Schedule window', { exact: true })).toBeVisible();
   await expect(next).toHaveCount(0);
   // Saving is the action bar's alone: the last step adds no second Save.
-  await expect(page.getByRole('button', { name: 'Save Campaign', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Create campaign', exact: true })).toHaveCount(1);
 
   await previous.click();
-  await expect(page.getByText('Target Users', { exact: true })).toBeVisible();
+  await expect(page.locator('#target-users-label')).toBeVisible();
   await previous.click();
   await expect(page.getByText('When to show', { exact: true })).toBeVisible();
   await previous.click();
-  await expect(editorField(page, 'Campaign Name')).toBeVisible();
+  await expect(editorField(page, 'Campaign name')).toBeVisible();
   await expect(previous).toBeDisabled();
   await expect(next).toBeVisible();
 });
@@ -454,18 +454,18 @@ test('INAPP-033 form state survives switching steps', async ({ page }) => {
   await nameAndTitle(page, 'Kept name', 'Kept title');
 
   await stepPill(page, 2, 'Trigger').click();
-  const onEvent = page.getByRole('button', { name: /^On Event/ });
+  const onEvent = page.getByRole('button', { name: /^On event/ });
   await onEvent.click();
-  await editorField(page, 'Event Name').fill('purchase_completed');
+  await editorField(page, 'Event name').fill('purchase_completed');
 
   await page.getByRole('button', { name: '← Previous', exact: true }).click();
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Kept name');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Kept name');
   await expect(editorField(page, 'Title *')).toHaveValue('Kept title');
 
   await page.getByRole('button', { name: 'Next →', exact: true }).click();
   await expect(onEvent).toHaveClass(/border-primary/);
-  await expect(page.getByRole('button', { name: /^App Open/ })).not.toHaveClass(/border-primary/);
-  await expect(editorField(page, 'Event Name')).toHaveValue('purchase_completed');
+  await expect(page.getByRole('button', { name: /^App open/ })).not.toHaveClass(/border-primary/);
+  await expect(editorField(page, 'Event name')).toHaveValue('purchase_completed');
 });
 
 test('INAPP-034 Cancel and back arrow leave without saving', async ({ page }) => {
@@ -475,14 +475,14 @@ test('INAPP-034 Cancel and back arrow leave without saving', async ({ page }) =>
   const posts = recordRequests(page, 'POST', MESSAGES(p.project.id));
 
   await openInAppList(page, p.project.id);
-  await page.getByRole('button', { name: 'New Campaign', exact: true }).click();
-  await editorField(page, 'Campaign Name').fill('Never saved');
+  await page.getByRole('button', { name: 'New campaign', exact: true }).click();
+  await editorField(page, 'Campaign name').fill('Never saved');
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages$`));
   await expect(page.getByText('No campaigns yet', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'New Campaign', exact: true }).click();
-  await editorField(page, 'Campaign Name').fill('Never saved either');
+  await page.getByRole('button', { name: 'New campaign', exact: true }).click();
+  await editorField(page, 'Campaign name').fill('Never saved either');
   await editorBackArrow(page).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages$`));
   await expect(page.getByText('No campaigns yet', { exact: true })).toBeVisible();
@@ -521,10 +521,10 @@ test('INAPP-036 applying a preset to a blank form fills the content', async ({ p
   const p = await inAppProject('inapp-036');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
-  await editorField(page, 'Campaign Name').fill('Onboarding');
+  await editorField(page, 'Campaign name').fill('Onboarding');
   // A preset that changes the type shows it changing: start from another type.
-  await page.getByRole('button', { name: /Full Screen/ }).click();
-  await expect(editorTypeBadge(page)).toHaveText('Full Screen');
+  await page.getByRole('button', { name: /Full screen/ }).click();
+  await expect(editorTypeBadge(page)).toHaveText('Full screen');
 
   await presetCard(page, 'Welcome').click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -536,11 +536,11 @@ test('INAPP-036 applying a preset to a blank form fills the content', async ({ p
   const rows = ctaRows(page);
   await expect(rows).toHaveCount(1);
   await expect(rows.first().getByPlaceholder('Label')).toHaveValue('Get started');
-  await expect(rows.first().getByRole('combobox')).toHaveText(['Deep Link', 'Primary']);
+  await expect(rows.first().getByRole('combobox')).toHaveText(['Deep link', 'Primary']);
   await expect(presetCard(page, 'Welcome')).toHaveAttribute('aria-pressed', 'true');
   await expect(presetCard(page, 'Welcome').locator('span.absolute svg')).toHaveCount(1);
   await expect(blankToggle(page)).toHaveText('Start blank instead');
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Onboarding');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Onboarding');
 });
 
 test('INAPP-038 preset over existing content asks first; Keep what I have', async ({ page }) => {
@@ -572,7 +572,7 @@ test('INAPP-039 preset over existing content; Replace content', async ({ page })
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await editorField(page, 'Body').fill('Something I wrote');
-  await page.getByRole('button', { name: 'Add Button' }).click();
+  await page.getByRole('button', { name: 'Add button' }).click();
   await expect(ctaRows(page)).toHaveCount(1);
 
   await presetCard(page, 'Survey invite').click();
@@ -581,7 +581,7 @@ test('INAPP-039 preset over existing content; Replace content', async ({ page })
   await dialog.getByRole('button', { name: 'Replace content', exact: true }).click();
 
   await expect(dialog).toHaveCount(0);
-  await expect(editorTypeBadge(page)).toHaveText('Bottom Sheet');
+  await expect(editorTypeBadge(page)).toHaveText('Bottom sheet');
   await expect(editorField(page, 'Title *')).toHaveValue('Got a minute?');
   await expect(editorField(page, 'Body')).toHaveValue('Tell us what would make this better.');
   const rows = ctaRows(page);
@@ -598,13 +598,13 @@ test('INAPP-042 Start blank instead resets the content', async ({ page }) => {
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await presetCard(page, 'Announcement bar').click();
-  await editorField(page, 'Campaign Name').fill('Bar');
-  await expect(editorTypeBadge(page)).toHaveText('Bottom Banner');
+  await editorField(page, 'Campaign name').fill('Bar');
+  await expect(editorTypeBadge(page)).toHaveText('Bottom banner');
   await expect(editorNumber(page, 'Auto-dismiss (seconds)')).toHaveValue('6');
   // Change some appearance too, so the reset of the colours is visible.
   await editorField(page, 'Background').fill('#123456');
-  await page.getByText('Dismiss on Tap Outside', { exact: true }).locator('../..').getByRole('switch').click();
-  await expect(page.getByText('Dismiss on Tap Outside', { exact: true }).locator('../..').getByRole('switch')).not.toBeChecked();
+  await page.getByText('Dismiss on tap outside', { exact: true }).locator('../..').getByRole('switch').click();
+  await expect(page.getByText('Dismiss on tap outside', { exact: true }).locator('../..').getByRole('switch')).not.toBeChecked();
 
   await blankToggle(page).click();
 
@@ -617,14 +617,14 @@ test('INAPP-042 Start blank instead resets the content', async ({ page }) => {
   await expect(page.getByText('No buttons — message will have a close/dismiss button only', { exact: true })).toBeVisible();
   await expect(editorField(page, 'Background')).toHaveValue('#ffffff');
   await expect(editorField(page, 'Title')).toHaveValue('#111827');
-  await expect(editorField(page, 'Body Text')).toHaveValue('#374151');
-  await expect(editorField(page, 'Button Color')).toHaveValue('#6366f1');
-  await expect(editorNumber(page, 'Corner Radius')).toHaveValue('16');
-  await expect(page.getByText('Dismiss on Tap Outside', { exact: true }).locator('../..').getByRole('switch')).toBeChecked();
+  await expect(editorField(page, 'Body text')).toHaveValue('#374151');
+  await expect(editorField(page, 'Button color')).toHaveValue('#6366f1');
+  await expect(editorNumber(page, 'Corner radius')).toHaveValue('16');
+  await expect(page.getByText('Dismiss on tap outside', { exact: true }).locator('../..').getByRole('switch')).toBeChecked();
   await expect(editorNumber(page, 'Auto-dismiss (seconds)')).toHaveValue('');
   await expect(blankToggle(page)).toHaveText('Starting blank');
   await expect(page.locator('button[aria-pressed="true"]')).toHaveCount(0);
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Bar');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Bar');
 });
 
 // ------------------------------------------------------------ C. Editor step 1 ---
@@ -641,9 +641,9 @@ test('INAPP-048 required name and title on save', async ({ page }) => {
     await dismissToasts(page);
   };
   await expectRefused('both empty');
-  await editorField(page, 'Campaign Name').fill('Only a name');
+  await editorField(page, 'Campaign name').fill('Only a name');
   await expectRefused('name only');
-  await editorField(page, 'Campaign Name').fill('');
+  await editorField(page, 'Campaign name').fill('');
   await editorField(page, 'Title *').fill('Only a title');
   await expectRefused('title only');
 
@@ -652,13 +652,13 @@ test('INAPP-048 required name and title on save', async ({ page }) => {
   expect(await messageRows(p.project.id)).toEqual([]);
 
   // Positive control: with both filled, the same button sends the POST the recorder sees.
-  await editorField(page, 'Campaign Name').fill('Both now');
+  await editorField(page, 'Campaign name').fill('Both now');
   const id = await saveAndGetId(page, p.project.id);
   expect(posts).toHaveLength(1);
   expect((await messageRows(p.project.id)).map((row) => row.id)).toEqual([id]);
 });
 
-test('INAPP-051 server refusal shows Failed to save', async ({ page }) => {
+test('INAPP-051 server refusal shows Could not save', async ({ page }) => {
   const p = await inAppProject('inapp-051');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
@@ -670,11 +670,11 @@ test('INAPP-051 server refusal shows Failed to save', async ({ page }) => {
   );
   await saveCampaign(page);
 
-  await expect(toastTitled(page, 'Failed to save')).toBeVisible();
+  await expect(toastTitled(page, 'Could not save')).toBeVisible();
   // The server's message is not shown.
   await expect(page.getByText('x', { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/new$`));
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Refused one');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Refused one');
   await expect(editorField(page, 'Title *')).toHaveValue('Refused title');
   await expect(editorField(page, 'Body')).toHaveValue('Kept body');
   expect(await messageRows(p.project.id)).toEqual([]);
@@ -698,7 +698,7 @@ test('INAPP-056 add up to three buttons', async ({ page }) => {
   const p = await inAppProject('inapp-056');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
-  const add = page.getByRole('button', { name: 'Add Button' });
+  const add = page.getByRole('button', { name: 'Add button' });
   const emptyNote = page.getByText('No buttons — message will have a close/dismiss button only', { exact: true });
   await expect(emptyNote).toBeVisible();
 
@@ -724,7 +724,7 @@ test('INAPP-057 edit and remove buttons', async ({ page }) => {
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Buttons edited', 'Pick one');
-  const add = page.getByRole('button', { name: 'Add Button' });
+  const add = page.getByRole('button', { name: 'Add button' });
   await add.click();
   await expect(ctaRows(page)).toHaveCount(1);
   await add.click();
@@ -746,14 +746,14 @@ test('INAPP-057 edit and remove buttons', async ({ page }) => {
   expect(stored.buttons[0]).toEqual({ id: expect.stringMatching(/^btn_\d+$/), text: 'Buy', action: 'custom_event', style: 'text' });
 });
 
-test('INAPP-058 buttons with Open URL, Deep Link and Event have no target field', async ({ page }) => {
+test('INAPP-058 buttons with Open URL, Deep link and Event have no target field', async ({ page }) => {
   const p = await inAppProject('inapp-058');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Open a page', 'Go somewhere');
-  await page.getByRole('button', { name: 'Add Button' }).click();
+  await page.getByRole('button', { name: 'Add button' }).click();
   const row = ctaRows(page).first();
-  for (const action of ['Deep Link', 'Event', 'Open URL']) {
+  for (const action of ['Deep link', 'Event', 'Open URL']) {
     await chooseOption(row.getByRole('combobox').nth(0), action);
     await expect(row.getByRole('combobox').nth(0)).toHaveText(action);
     // Expected (current code): the row keeps only its label field; nothing asks for a target.
@@ -771,7 +771,7 @@ test('INAPP-058 buttons with Open URL, Deep Link and Event have no target field'
   // Only a preset carries a target.
   await openNewEditor(page, p.project.id);
   await presetCard(page, 'Rating prompt').click();
-  await editorField(page, 'Campaign Name').fill('From the preset');
+  await editorField(page, 'Campaign name').fill('From the preset');
   const presetId = await saveAndGetId(page, p.project.id);
   const fromPreset = dataOf(await call('GET', `${MESSAGES(p.project.id)}/${presetId}`, p.owner));
   expect(fromPreset.buttons[0]).toMatchObject({ action: 'url', actionUrl: 'https://example.com/review' });
@@ -813,8 +813,8 @@ test('INAPP-061 theme colours accept hex, rgb and rgba', async ({ page }) => {
   await nameAndTitle(page, 'Colours', 'Colourful');
   await editorField(page, 'Background').fill('#ECFDF5');
   await editorField(page, 'Title').fill('#fff');
-  await editorField(page, 'Body Text').fill('rgb(10, 20, 30)');
-  await editorField(page, 'Button Color').fill('#6366f1ff');
+  await editorField(page, 'Body text').fill('rgb(10, 20, 30)');
+  await editorField(page, 'Button color').fill('#6366f1ff');
 
   const id = await saveAndGetId(page, p.project.id);
   await expect(toastTitled(page, 'Campaign created')).toBeVisible();
@@ -839,23 +839,23 @@ test('INAPP-064 corner radius bounds', async ({ page }) => {
     ['-1', 'theme.borderRadius must not be less than 0'],
   ]) {
     await dismissToasts(page);
-    await editorNumber(page, 'Corner Radius').fill(value);
+    await editorNumber(page, 'Corner radius').fill(value);
     const posted = createPosted(page, p.project.id);
     await saveCampaign(page);
     const response = await posted;
     expect(response.status(), value).toBe(400);
     expect((await response.json()).message, value).toContain(message);
-    await expect(toastTitled(page, 'Failed to save'), value).toHaveCount(1);
+    await expect(toastTitled(page, 'Could not save'), value).toHaveCount(1);
   }
   expect(await messageRows(p.project.id)).toEqual([]);
 
-  await editorNumber(page, 'Corner Radius').fill('0');
+  await editorNumber(page, 'Corner radius').fill('0');
   const zeroId = await saveAndGetId(page, p.project.id);
   expect(dataOf(await call('GET', `${MESSAGES(p.project.id)}/${zeroId}`, p.owner)).theme.borderRadius).toBe(0);
 
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Radius empty', 'Square');
-  await editorNumber(page, 'Corner Radius').fill('');
+  await editorNumber(page, 'Corner radius').fill('');
   const posted = createPosted(page, p.project.id);
   await saveCampaign(page);
   const response = await posted;
@@ -893,7 +893,7 @@ test('INAPP-067 dismiss on tap outside and auto-dismiss', async ({ page }) => {
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Self closing', 'Goes away');
-  const dismissSwitch = page.getByText('Dismiss on Tap Outside', { exact: true }).locator('../..').getByRole('switch');
+  const dismissSwitch = page.getByText('Dismiss on tap outside', { exact: true }).locator('../..').getByRole('switch');
   await expect(dismissSwitch).toBeChecked();
   await dismissSwitch.click();
   await expect(dismissSwitch).not.toBeChecked();
@@ -911,7 +911,7 @@ test('INAPP-067 dismiss on tap outside and auto-dismiss', async ({ page }) => {
   const refused = await posted;
   expect(refused.status()).toBe(400);
   expect((await refused.json()).message).toContain('autoDismissSeconds must not be less than 0');
-  await expect(toastTitled(page, 'Failed to save')).toBeVisible();
+  await expect(toastTitled(page, 'Could not save')).toBeVisible();
 
   await editorNumber(page, 'Auto-dismiss (seconds)').fill('');
   const emptyId = await saveAndGetId(page, p.project.id);

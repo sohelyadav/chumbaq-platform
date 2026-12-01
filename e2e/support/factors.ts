@@ -236,7 +236,7 @@ export async function signInWithPasskeyAutofill(page: Page): Promise<void> {
     page.goto('/login'),
   ]);
   if (!verified.ok()) throw new Error(`Passkey autofill sign-in answered ${verified.status()}`);
-  await page.getByRole('heading', { name: 'Your Projects' }).waitFor();
+  await page.getByRole('heading', { name: 'Your projects' }).waitFor();
 }
 
 /**
@@ -247,7 +247,7 @@ export async function signInWithPasskeyAutofill(page: Page): Promise<void> {
 export async function signInWithTenantPasskey(page: Page): Promise<void> {
   await page.goto('/login');
   await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
-  await page.getByRole('heading', { name: 'Your Projects' }).waitFor();
+  await page.getByRole('heading', { name: 'Your projects' }).waitFor();
 }
 
 // ---- Authenticator apps (TOTP)
@@ -363,8 +363,8 @@ export async function signInWithTotp(
   await page.goto('/login');
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Code from your authenticator app').fill(nextTotpCode(enrolment));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await page.getByRole('heading', { name: 'Your Projects' }).waitFor();
+  await page.getByRole('heading', { name: 'Your projects' }).waitFor();
 }

@@ -476,19 +476,19 @@ export function waitForList(page: Page, projectId: string, params: Record<string
 
 // ---- Person profile (P1)
 
-/** The title of one of the profile page's cards ("User Profile", "Events", ...). */
+/** The title of one of the profile page's cards ("Profile", "Events", ...). */
 export function cardTitle(scope: Page, title: string): Locator {
   return scope.locator('[data-slot="card-title"]').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
 }
 
-/** A card of the profile page ("Events", "Push Notifications", "Profile Properties"), by its title. */
+/** A card of the profile page ("Events", "Push notifications", "Profile properties"), by its title. */
 export function profileSection(page: Page, title: string): Locator {
   return page.locator('[data-slot="card"]').filter({ has: cardTitle(page, title) });
 }
 
-/** The "Profile Properties" cards in page order, as [label, value] pairs. */
+/** The "Profile properties" cards in page order, as [label, value] pairs. */
 export async function profileProperties(page: Page): Promise<Array<[string, string]>> {
-  const cards = profileSection(page, 'Profile Properties').locator('.overflow-y-auto > div');
+  const cards = profileSection(page, 'Profile properties').locator('.overflow-y-auto > div');
   const out: Array<[string, string]> = [];
   for (const card of await cards.all()) {
     const parts = await card.locator('p').allTextContents();

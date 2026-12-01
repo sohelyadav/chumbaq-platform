@@ -125,7 +125,7 @@ function expandedPart(page: Page, widgetId: string) {
 
 async function openEditEditor(page: Page, projectId: string, id: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages/${id}/edit`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit campaign', exact: true })).toBeVisible();
 }
 
 /** The ids a check delivers, repeats kept. */
@@ -184,7 +184,7 @@ test('INAPP-296 widget list totals are multiplied by the number of items', async
   await expect(widgetRowStat(expanded, 'Clicks')).toHaveText('6');
   // The CTR comes from the summary (2 of 6), so it does not match the cards beside it.
   await expect(widgetRowStat(expanded, 'CTR')).toHaveText('33.3%');
-  await expect(widgetRowStat(expanded, 'Unique Visitors')).toHaveText('1');
+  await expect(widgetRowStat(expanded, 'Unique visitors')).toHaveText('1');
 
   const partlyRow = widgetListRow(page, 'Hero partly off');
   await expect(partlyRow.getByRole('cell').nth(4)).toHaveText('12');
@@ -195,11 +195,11 @@ test('INAPP-297 image story saves a CTA with no click URL', async ({ page }) => 
   const p = await inAppProject('inapp-297');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New Story', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New story', exact: true })).toBeVisible();
   const create = page.getByRole('button', { name: 'Create', exact: true });
   await page.getByLabel('Name').fill('CTA only');
   await page.getByLabel('Image URL').fill('https://example.com/s.png');
-  await page.getByLabel('CTA Text').fill('Shop Now');
+  await page.getByLabel('CTA text').fill('Shop Now');
   await expect(page.locator('label[for="click-url"]')).toHaveText('Click URL');
   await expect(page.getByLabel('Click URL')).toHaveValue('');
 
@@ -279,18 +279,18 @@ test('INAPP-300 clearing body, image, event, cohort and tags on edit does not cl
   await editorField(page, 'Body').fill('');
   await editorField(page, 'Image URL').fill('');
   await stepPill(page, 2, 'Trigger').click();
-  await expect(editorField(page, 'Event Name')).toHaveValue('checkout');
-  await editorField(page, 'Event Name').fill('');
-  await stepPill(page, 3, 'Users').click();
-  await expect(editorField(page, 'Mixpanel Cohort ID')).toHaveValue(cohortId);
-  await editorField(page, 'Mixpanel Cohort ID').fill('');
+  await expect(editorField(page, 'Event name')).toHaveValue('checkout');
+  await editorField(page, 'Event name').fill('');
+  await stepPill(page, 3, 'Audience').click();
+  await expect(editorField(page, 'Mixpanel cohort ID')).toHaveValue(cohortId);
+  await editorField(page, 'Mixpanel cohort ID').fill('');
   await stepPill(page, 4, 'Schedule & Limits').click();
   const tags = page.getByPlaceholder('onboarding, promo, seasonal');
   await expect(tags).toHaveValue('promo');
   await tags.fill('');
 
   const patched = updatePatched(page, p.project.id, message.id);
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   const response = await patched;
   expect(response.status()).toBe(200);
   const sent = response.request().postDataJSON();
@@ -301,20 +301,20 @@ test('INAPP-300 clearing body, image, event, cohort and tags on edit does not cl
   expect(await getMessage(p, message.id)).toMatchObject(kept);
 
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit campaign', exact: true })).toBeVisible();
   await expect(editorField(page, 'Body')).toHaveValue('Save 20%');
   await expect(editorField(page, 'Image URL')).toHaveValue(image);
   // The live preview still holds the image.
   await expect(page.locator(`img[src="${image}"]`).first()).toBeAttached();
   await stepPill(page, 2, 'Trigger').click();
-  await expect(editorField(page, 'Event Name')).toHaveValue('checkout');
-  await stepPill(page, 3, 'Users').click();
-  await expect(editorField(page, 'Mixpanel Cohort ID')).toHaveValue(cohortId);
+  await expect(editorField(page, 'Event name')).toHaveValue('checkout');
+  await stepPill(page, 3, 'Audience').click();
+  await expect(editorField(page, 'Mixpanel cohort ID')).toHaveValue(cohortId);
   await stepPill(page, 4, 'Schedule & Limits').click();
   await expect(tags).toHaveValue('promo');
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  const preview = cardTitled(page, 'Message Preview');
+  const preview = cardTitled(page, 'Message preview');
   await expect(preview.locator(`img[src="${image}"]`)).toHaveCount(1);
   await expect(preview.getByText('Save 20%', { exact: true })).toBeVisible();
 });
@@ -327,14 +327,14 @@ test('INAPP-302 cohort audience with no cohort ID reaches nobody', async ({ page
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
-  await editorField(page, 'Campaign Name').fill('Empty cohort');
+  await expect(page.getByRole('heading', { level: 1, name: 'New campaign', exact: true })).toBeVisible();
+  await editorField(page, 'Campaign name').fill('Empty cohort');
   await editorField(page, 'Title *').fill('For a cohort');
-  await stepPill(page, 3, 'Users').click();
-  await editorChoice(page, 'Mixpanel Cohort').click();
-  await expect(editorField(page, 'Mixpanel Cohort ID')).toHaveValue('');
+  await stepPill(page, 3, 'Audience').click();
+  await editorChoice(page, 'Mixpanel cohort').click();
+  await expect(editorField(page, 'Mixpanel cohort ID')).toHaveValue('');
   const posted = createPosted(page, p.project.id);
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).first().click();
   const created = await posted;
   expect(created.status()).toBe(201);
   const id = (await created.json()).data.id as string;
@@ -493,9 +493,9 @@ test('INAPP-311 trigger to more than 500 devices', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  await pickHeaderAction(page, 'Trigger Now');
-  const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
-  await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger now');
+  const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
+  await dialog.getByRole('button', { name: 'Everyone', exact: true }).click();
   await expect(toastWithTitle(page, 'Queued for 1201 devices')).toBeVisible({ timeout: 20_000 });
   await expect(dialog).toHaveCount(0);
 
@@ -507,7 +507,7 @@ test('INAPP-311 trigger to more than 500 devices', async ({ page }) => {
   expect(entries[0]).toMatchObject({ target_id: message.id });
 });
 
-test('INAPP-313 double click on All Users triggers twice', async ({ page }) => {
+test('INAPP-313 double click on Everyone triggers twice', async ({ page }) => {
   const p = await inAppProject('inapp-313');
   for (const label of ['fp-d1', 'fp-d2', 'fp-d3']) await identifyDevice(p, {}, label);
   const message = await createInAppMessage(p.owner, p.project.id, { name: 'Double trigger', triggerType: 'immediate' });
@@ -520,9 +520,9 @@ test('INAPP-313 double click on All Users triggers twice', async ({ page }) => {
     await new Promise((resolve) => setTimeout(resolve, 2000));
     await route.continue();
   });
-  await pickHeaderAction(page, 'Trigger Now');
-  const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
-  await dialog.getByRole('button', { name: 'All Users', exact: true }).dblclick();
+  await pickHeaderAction(page, 'Trigger now');
+  const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
+  await dialog.getByRole('button', { name: 'Everyone', exact: true }).dblclick();
 
   // Expected (current code): two requests, two toasts, six queued rows, two entries.
   await expect(toastWithTitle(page, 'Queued for 3 devices')).toHaveCount(2, { timeout: 10_000 });
@@ -545,11 +545,11 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   // after the failure under test, is then the only one on screen.
   const failTrigger = async () => {
     const before = triggerFailed.length;
-    await pickHeaderAction(page, 'Trigger Now');
-    const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
-    await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
+    await pickHeaderAction(page, 'Trigger now');
+    const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
+    await dialog.getByRole('button', { name: 'Everyone', exact: true }).click();
     await expect.poll(() => triggerFailed.length).toBe(before + 1);
-    await expect(toastWithTitle(page, 'Failed to trigger')).toBeVisible();
+    await expect(toastWithTitle(page, 'Could not trigger')).toBeVisible();
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
     await expect(dialog).toHaveCount(0);
   };
@@ -565,7 +565,7 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   await expect.poll(() => errors.length).toBeGreaterThan(0);
   expect(errors.join('\n')).toContain('status code 400');
   await failTrigger();
-  await expect(toastTitles(page)).resolves.toEqual(['Failed to trigger']);
+  await expect(toastTitles(page)).resolves.toEqual(['Could not trigger']);
   await expect(detailBadge(page, 'Untitled draft').getByText('Draft', { exact: true })).toBeVisible();
   expect(await headerMenuNames(page)).toContain('Activate');
   expect((await messageRow(draft.id))?.status).toBe('draft');
@@ -580,7 +580,7 @@ test('INAPP-314 activate failure on the detail page is silent', async ({ page })
   await expect.poll(() => errors.length).toBeGreaterThan(0);
   expect(errors.join('\n')).toContain('status code 500');
   await failTrigger();
-  await expect(toastTitles(page)).resolves.toEqual(['Failed to trigger']);
+  await expect(toastTitles(page)).resolves.toEqual(['Could not trigger']);
   await expect(detailBadge(page, 'Live campaign').getByText('Active', { exact: true })).toBeVisible();
   expect(await headerMenuNames(page)).toContain('Pause');
   expect((await messageRow(live.id))?.status).toBe('active');
@@ -602,13 +602,13 @@ test('INAPP-317 list row menu Edit opens the editor', async ({ page }) => {
   await campaignRow(page, 'Spring sale').getByRole('button').click();
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/${message.id}/edit$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Campaign', exact: true })).toBeVisible();
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Spring sale');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit campaign', exact: true })).toBeVisible();
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Spring sale');
   expect(visits).not.toContain(`/projects/${p.project.id}/in-app-messages/${message.id}`);
 
   await page.goBack();
   await expect(page).toHaveURL(listUrl);
-  await expect(page.getByRole('heading', { name: 'In-App Messages', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'In-app messages', exact: true })).toBeVisible();
 });
 
 // ------------------------------------------------------------ Widget items ---
@@ -627,8 +627,8 @@ test('INAPP-322 a new item collides on sort order after a delete', async ({ page
   expect((await deleted).status()).toBe(200);
   await expect(page.getByRole('tab', { name: 'Items (2)' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add Item' });
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add item' });
   await dialogField(dialog, 'Title *').fill('Item D');
   await dialogField(dialog, 'Image URL *').fill('https://example.com/d.png');
   await dialogField(dialog, 'Click URL *').fill('https://example.com/d');
@@ -677,13 +677,13 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
   const card = widgetItemCard(page, 'Dated slide');
   await expect(card.getByText(/^From: .* · Until: .*$/)).toBeVisible();
   await pickRowAction(card, 'Edit');
-  const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
-  await expect(dialogField(dialog, 'CTA Text')).toHaveValue('Buy');
-  await dialogField(dialog, 'CTA Text').fill('');
-  await clearPickedDate(page, picker(dialog, 'Start Date'));
-  await clearPickedDate(page, picker(dialog, 'End Date'));
-  await expect(picker(dialog, 'Start Date')).toHaveText('Select start');
-  await expect(picker(dialog, 'End Date')).toHaveText('Select end');
+  const dialog = page.getByRole('dialog', { name: 'Edit banner' });
+  await expect(dialogField(dialog, 'CTA text')).toHaveValue('Buy');
+  await dialogField(dialog, 'CTA text').fill('');
+  await clearPickedDate(page, picker(dialog, 'Start date'));
+  await clearPickedDate(page, picker(dialog, 'End date'));
+  await expect(picker(dialog, 'Start date')).toHaveText('Select start');
+  await expect(picker(dialog, 'End date')).toHaveText('Select end');
 
   const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${items[0].id}`);
   await dialog.getByRole('button', { name: 'Save', exact: true }).click();
@@ -703,10 +703,10 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
   // A story's Click URL: cleared (then its CTA, which the Click URL needs), still kept.
   await page.goto(`/projects/${p.project.id}/widgets/stories/${stories.widget.id}`);
   await pickRowAction(widgetItemCard(page, 'Linked story'), 'Edit');
-  const storyDialog = page.getByRole('dialog', { name: 'Image Story' });
+  const storyDialog = page.getByRole('dialog', { name: 'Image story' });
   await expect(dialogField(storyDialog, 'Click URL *')).toHaveValue('https://example.com/story-offer');
   await dialogField(storyDialog, 'Click URL *').fill('');
-  await dialogField(storyDialog, 'CTA Text (optional)').fill('');
+  await dialogField(storyDialog, 'CTA text (optional)').fill('');
   const storyPatched = apiResponse(page, 'PATCH', `/api/in-app-banners/${stories.items[0].id}`);
   await storyDialog.getByRole('button', { name: 'Save', exact: true }).click();
   const storyResponse = await storyPatched;
@@ -725,7 +725,7 @@ test('INAPP-324 item edit: clearing one UTM value removes it, clearing all keeps
   ]);
   await signIn(page, p.owner);
   // A story's edit dialog is titled by its story type.
-  const editAndSave = async (title: string, id: string, clear: string[], dialogTitle = 'Edit Banner') => {
+  const editAndSave = async (title: string, id: string, clear: string[], dialogTitle = 'Edit banner') => {
     await pickRowAction(widgetItemCard(page, title), 'Edit');
     const dialog = page.getByRole('dialog', { name: dialogTitle });
     await expect(dialogField(dialog, 'Source')).toHaveValue('app');
@@ -752,7 +752,7 @@ test('INAPP-324 item edit: clearing one UTM value removes it, clearing all keeps
 
   // A story always sends its metadata, so clearing every UTM value removes them.
   await page.goto(`/projects/${p.project.id}/widgets/stories/${stories.widget.id}`);
-  const story = await editAndSave('Tagged story', stories.items[0].id, ['Source', 'Medium'], 'Image Story');
+  const story = await editAndSave('Tagged story', stories.items[0].id, ['Source', 'Medium'], 'Image story');
   expect(story.metadata).toEqual({ storyType: 'image' });
   expect((await getItem(p, stories.items[0].id)).metadata).toEqual({ storyType: 'image' });
 });
@@ -778,7 +778,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
     await page.getByRole('option', { name: 'Active', exact: true }).click();
     await expect.poll(() => statusFailed.length).toBe(before + 1);
     expect(statusFailed.at(-1)).toBe(`PATCH /api/banner-categories/${widgetId}/status`);
-    await expect(toastWithTitle(page, 'Failed to update status')).toBeVisible();
+    await expect(toastWithTitle(page, 'Could not update status')).toBeVisible();
   };
 
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
@@ -795,7 +795,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   // Expected (current code): nothing says any of them failed. Only the status select
   // reports its failure, so its toast, shown after the three, is the only one on screen.
   await failStatusChange(widget.id);
-  await expect(toastTitles(page)).resolves.toEqual(['Failed to update status']);
+  await expect(toastTitles(page)).resolves.toEqual(['Could not update status']);
   await expect(switchA).toBeChecked();
   await expect(itemTitlesShown(page)).toHaveText(['Item A', 'Item B']);
 
@@ -809,7 +809,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   await expect.poll(() => failed.length).toBe(5);
   await failStatusChange(single.widget.id);
-  await expect(toastTitles(page)).resolves.toEqual(['Failed to update status']);
+  await expect(toastTitles(page)).resolves.toEqual(['Could not update status']);
   await expect(toggle).toBeChecked();
   await expect(page.getByRole('heading', { level: 3, name: 'Only banner', exact: true })).toBeVisible();
 
@@ -840,7 +840,7 @@ test('INAPP-329 a single-layout widget with more than one banner', async ({ page
   await expect(page.getByLabel('Image URL')).toHaveValue('https://example.com/b1.png');
   await page.getByLabel('Image URL').fill('https://example.com/b1-new.png');
   const patched = apiResponse(page, 'PATCH', /^\/api\/in-app-banners\/[0-9a-f-]{36}$/);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   const response = await patched;
   expect(new URL(response.url()).pathname).toBe(`/api/in-app-banners/${items[0].id}`);
   await expect(toastWithTitle(page, 'Banner updated')).toBeVisible();
@@ -875,12 +875,12 @@ test('INAPP-330 editing a stories widget that holds several stories', async ({ p
   await openWidgets(page, p.project.id, 'stories', 'Stories');
   await toggleWidgetRow(widgetListRow(page, 'Week stories'));
   await expandedPart(page, week.widget.id).getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Story', exact: true })).toBeVisible();
-  await expect(page.getByLabel('Story Text')).toHaveValue('Big news today');
-  await page.getByLabel('Story Text').fill('Bigger news');
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit story', exact: true })).toBeVisible();
+  await expect(page.getByLabel('Story text')).toHaveValue('Big news today');
+  await page.getByLabel('Story text').fill('Bigger news');
   const categoryPatched = apiResponse(page, 'PATCH', `/api/banner-categories/${week.widget.id}`);
   const itemPatched = apiResponse(page, 'PATCH', /^\/api\/in-app-banners\/[0-9a-f-]{36}$/);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await categoryPatched).request().postDataJSON()).toMatchObject({ name: 'Bigger news', aspectRatio: '9:16' });
   expect(new URL((await itemPatched).url()).pathname).toBe(`/api/in-app-banners/${week.items[0].id}`);
   await expect(toastWithTitle(page, 'Story updated')).toBeVisible();
@@ -904,7 +904,7 @@ test('INAPP-330 editing a stories widget that holds several stories', async ({ p
   await expect(page.getByLabel('Image URL')).toHaveValue('https://example.com/cover.png');
   await page.getByLabel('Image URL').fill('https://example.com/cover-new.png');
   const coverPatched = apiResponse(page, 'PATCH', `/api/in-app-banners/${cover.items[0].id}`);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await coverPatched).status()).toBe(200);
   await expect(page).toHaveURL(new RegExp(`/widgets/stories$`));
   expect((await widgetRow(cover.widget.id))?.name).toBe('Image week');
@@ -933,12 +933,12 @@ test('INAPP-331 stories cannot be activated from any page the list links to', as
   await expect(page.getByRole('combobox')).toHaveCount(0);
 
   await expanded.getByRole('button', { name: 'Edit', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Story', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit story', exact: true })).toBeVisible();
   await expect(page.getByLabel('Name')).toHaveValue('Draft stories');
   // The editor's only select is the aspect ratio.
   await expect(page.getByRole('combobox')).toHaveCount(1);
   await expect(page.getByText('Status', { exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/widgets/stories$`));
   expect((await widgetRow(widget.id))?.status).toBe('draft');
 

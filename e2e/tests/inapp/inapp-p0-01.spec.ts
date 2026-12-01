@@ -51,7 +51,7 @@ import {
 
 /**
  * In-app messages: the campaign list's row actions, the editor's create and its
- * validation, the detail page's activate, pause and Trigger Now, the lifecycle routes
+ * validation, the detail page's activate, pause and Trigger now, the lifecycle routes
  * and their activity entries, and the SDK's check and event routes (keys, project
  * scope, targeting, the trigger queue, suspension and do-not-track).
  */
@@ -176,7 +176,7 @@ test('INAPP-029 names and titles with markup show as text', async ({ page }) => 
   await noMarkup();
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}/edit`);
-  await expect(editorField(page, 'Campaign Name')).toHaveValue(name);
+  await expect(editorField(page, 'Campaign name')).toHaveValue(name);
   await expect(editorField(page, 'Title *')).toHaveValue(title);
   // The editor's header repeats the name, and the live preview the title, as text.
   await expect(page.getByText(name, { exact: true })).toBeVisible();
@@ -192,13 +192,13 @@ test('INAPP-049 create a minimal campaign', async ({ page }) => {
   const p = await inAppProject('inapp-049');
   await signIn(page, p.owner);
   await openInAppList(page, p.project.id);
-  await page.getByRole('button', { name: 'New Campaign', exact: true }).click();
+  await page.getByRole('button', { name: 'New campaign', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/in-app-messages/new$`));
 
-  await editorField(page, 'Campaign Name').fill('Welcome modal');
+  await editorField(page, 'Campaign name').fill('Welcome modal');
   await editorField(page, 'Title *').fill('Welcome');
   const activityBefore = (await activityRows(p.project.id)).length;
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).click();
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).click();
 
   await expect(toastTitled(page, 'Campaign created')).toBeVisible();
   await page.waitForURL(new RegExp(`/projects/${p.project.id}/in-app-messages/[0-9a-f-]{36}$`));
@@ -234,14 +234,14 @@ test('INAPP-053 image URL must be an http(s) URL', async ({ page }) => {
   const p = await inAppProject('inapp-053');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/new`);
-  await editorField(page, 'Campaign Name').fill('Image check');
+  await editorField(page, 'Campaign name').fill('Image check');
   await editorField(page, 'Title *').fill('Has a picture');
 
   const save = async (imageUrl: string) => {
     await dismissToasts(page);
     await editorField(page, 'Image URL').fill(imageUrl);
     const answered = page.waitForResponse((r) => r.url().endsWith(MESSAGES(p.project.id)) && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Save Campaign', exact: true }).click();
+    await page.getByRole('button', { name: 'Create campaign', exact: true }).click();
     return answered;
   };
 
@@ -255,7 +255,7 @@ test('INAPP-053 image URL must be an http(s) URL', async ({ page }) => {
     const response = await save(bad);
     expect(response.status(), bad).toBe(400);
     expect((await response.json()).message, bad).toContain(IMAGE_URL_REFUSED);
-    await expect(toastTitled(page, 'Failed to save'), bad).toHaveCount(1);
+    await expect(toastTitled(page, 'Could not save'), bad).toHaveCount(1);
   }
   expect(await messageRows(p.project.id)).toEqual([]);
 
@@ -271,18 +271,18 @@ test('INAPP-062 theme colour validation refuses anything else', async ({ page })
   const p = await inAppProject('inapp-062');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/new`);
-  await editorField(page, 'Campaign Name').fill('Colour check');
+  await editorField(page, 'Campaign name').fill('Colour check');
   await editorField(page, 'Title *').fill('Colourful');
 
   for (const bad of ['red', '#fff" onmouseover="alert(1)', 'red; background-image: url(//evil/pixel)', 'url(//evil/pixel)', 'hsl(0,0%,0%)']) {
     await dismissToasts(page);
     await editorField(page, 'Background').fill(bad);
     const answered = page.waitForResponse((r) => r.url().endsWith(MESSAGES(p.project.id)) && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Save Campaign', exact: true }).click();
+    await page.getByRole('button', { name: 'Create campaign', exact: true }).click();
     const response = await answered;
     expect(response.status(), bad).toBe(400);
     expect((await response.json()).message, bad).toContain(BACKGROUND_REFUSED);
-    await expect(toastTitled(page, 'Failed to save'), bad).toHaveCount(1);
+    await expect(toastTitled(page, 'Could not save'), bad).toHaveCount(1);
   }
   expect(await messageRows(p.project.id)).toEqual([]);
 });
@@ -364,7 +364,7 @@ test('INAPP-109 message from another project', async ({ page }) => {
   await expect(page.getByText('Other project message')).toHaveCount(0);
 });
 
-// ------------------------------------------------------------ G. Trigger Now ---
+// ------------------------------------------------------------ G. Trigger now ---
 
 test('INAPP-111 trigger to all users', async ({ page }) => {
   const p = await inAppProject('inapp-111');
@@ -374,10 +374,10 @@ test('INAPP-111 trigger to all users', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  await pickHeaderAction(page, 'Trigger Now');
-  const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
-  await expect(dialog.getByText('Push "Flash sale" to users immediately. Select target:')).toBeVisible();
-  await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger now');
+  const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
+  await expect(dialog.getByText('Push "Flash sale" to people immediately. Select audience:')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Everyone', exact: true }).click();
 
   await expect(toastTitled(page, 'Queued for 5 devices')).toBeVisible();
   await expect(dialog).toHaveCount(0);

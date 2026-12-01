@@ -230,7 +230,7 @@ export function linkActionsButton(page: Page) {
   return page.getByRole('button', { name: /^Actions for / });
 }
 
-/** The value next to a label on the link detail page ("Total Clicks", "Platforms", ...). */
+/** The value next to a label on the link detail page ("Total clicks", "Platforms", ...). */
 export function labelledBlock(page: Page, label: string) {
   // Scoped to the page content: "Project" and "Links" are also sidebar group labels.
   return page.locator('main').getByText(label, { exact: true }).locator('xpath=..');
@@ -650,12 +650,12 @@ export function headerBadge(page: Page) {
   return page.getByRole('heading', { level: 1 }).locator('xpath=..').locator('[data-slot="badge"]');
 }
 
-/** One stat tile of the link detail page ("Total Clicks", "Installs", ...): the card around label and value. */
+/** One stat tile of the link detail page ("Total clicks", "Installs", ...): the card around label and value. */
 export function statTile(page: Page, label: string) {
   return page.locator('main [data-slot="card"]').filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) });
 }
 
-/** The rows of one bar list of the Devices & Browsers card ("Operating System", "Browser"). */
+/** The rows of one bar list of the Devices & Browsers card ("Operating system", "Browser"). */
 export function barListRows(page: Page, heading: string) {
   return page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('div.space-y-3 > div');
 }
@@ -678,7 +678,7 @@ export async function stubMapTiles(target: Page | BrowserContext): Promise<void>
   await target.route('https://tiles.stadiamaps.com/**', (route) => route.fulfill({ status: 204 }));
 }
 
-/** The variant rows of the A/B Testing tab, each named by its variant's name. */
+/** The variant rows of the A/B testing tab, each named by its variant's name. */
 export function variantRow(page: Page, name: string) {
   return page.locator('div.rounded-lg.border').filter({ has: page.locator('p.font-medium', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) });
 }

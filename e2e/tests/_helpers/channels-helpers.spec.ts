@@ -104,7 +104,7 @@ test('seeded FCM reads back as configured, and unreadable or deleted credentials
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/push-notifications`);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await expect(page.getByText('FCM is configured and active')).toBeVisible();
+  await expect(page.getByText('Push is set up and active')).toBeVisible();
   await expect(page.getByText(account.project_id, { exact: true })).toBeVisible();
 
   for (const kind of ['bad-ciphertext', 'not-json'] as const) {

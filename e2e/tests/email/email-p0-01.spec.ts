@@ -386,7 +386,7 @@ test('EMAIL-088 script in the HTML does not run in the dashboard', async ({ page
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign' })).toBeVisible();
   const title = await page.title();
   await page.getByLabel('HTML', { exact: true }).fill(
     `<script>parent.document.title='pwned';alert(1)</script><img src=x onerror="alert(2)"><p>ok</p>`,

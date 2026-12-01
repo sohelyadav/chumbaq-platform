@@ -178,8 +178,8 @@ test('SEG-132 a branch step sends each path to the step chosen', async ({ page, 
 
   const branch = stepCard(page, 2);
   const selects = branchSelects(branch);
-  await expect(branch).toContainText('Branch on a segment');
-  await expect(journeyActionBar(page)).toHaveText('Step 2: a branch needs a segment.');
+  await expect(branch).toContainText('Branch on an audience');
+  await expect(journeyActionBar(page)).toHaveText('Step 2: a branch needs an audience.');
   await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
   await choose(selects.segment, 'VIP');
   await expect(branch).toContainText('If in "VIP"');
@@ -291,11 +291,11 @@ test('SEG-135 loops without a wait are refused', async ({ page, clientIp }) => {
   await stepButtons(stepCard(page, 4)).up.click();
   await stepButtons(stepCard(page, 3)).up.click();
   await stepButtons(stepCard(page, 2)).up.click();
-  await expect(stepCard(page, 1)).toContainText('Wait 1 days');
+  await expect(stepCard(page, 1)).toContainText('Wait 1 day');
   selects = branchSelects(stepCard(page, 3));
   await expect(selects.member).toHaveText('2. Send push "Come back"');
   await expect(journeyActionBar(page)).toHaveText(LOOP);
-  await choose(selects.member, '1. Wait 1 days');
+  await choose(selects.member, '1. Wait 1 day');
   await expect(journeyActionBar(page)).toHaveText(SAVES_AS_DRAFT);
   await expect(save).toBeEnabled();
 
@@ -678,7 +678,7 @@ test('SEG-164 view-as can read journeys', async ({ page, browser, baseURL, clien
 
   await openJourney(page, pid, active.id, 'SEG-164 active');
   await expect(page.getByText('This journey is active', { exact: true })).toBeVisible();
-  await expect(stepCard(page, 1)).toContainText('Wait 1 days');
+  await expect(stepCard(page, 1)).toContainText('Wait 1 day');
   expect(refused).toEqual([]);
 });
 

@@ -63,7 +63,7 @@ function breadcrumb(page: Page) {
 
 async function openApiKeys(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/api-keys`);
-  await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'API keys' })).toBeVisible();
 }
 
 async function openWebhooks(page: Page, projectId: string): Promise<void> {
@@ -73,17 +73,17 @@ async function openWebhooks(page: Page, projectId: string): Promise<void> {
 
 async function openMixpanel(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/mixpanel`);
-  await expect(page.getByRole('heading', { name: 'Mixpanel Integration' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mixpanel integration' })).toBeVisible();
 }
 
 /** Adds a webhook through the dialog and answers the secret the "Webhook created" dialog shows. */
 async function addWebhookInPage(page: Page, url: string, events: string[] = ['click']): Promise<{ id: string; secret: string }> {
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   await add.getByPlaceholder(HOOK_FIELD).fill(url);
   for (const event of events) await add.getByText(event, { exact: true }).click();
   const created = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/webhooks') && r.request().method() === 'POST');
-  await add.getByRole('button', { name: 'Create', exact: true }).click();
+  await add.getByRole('button', { name: 'Create webhook', exact: true }).click();
   const response = await created;
   expect(response.status()).toBe(201);
   const { data } = (await response.json()) as { data: { id: string; secret: string } };
@@ -103,7 +103,7 @@ test('INTEG-001 API keys page for an owner with no keys', async ({ page }) => {
   });
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await expect(page.getByRole('button', { name: 'Create Key' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New key' })).toBeVisible();
   await expect(page.getByText('No API keys yet.', { exact: true })).toBeVisible();
   const identity = identityCard(page);
   await expect(identity).toBeVisible();
@@ -123,9 +123,9 @@ test('INTEG-007 create needs a name; Cancel sends nothing', async ({ page }) => 
   await openApiKeys(page, p.project.id);
   const posts = recordApiRequests(page, `/projects/${p.project.id}/api-keys`);
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
-  const create = dialog.getByRole('button', { name: 'Create', exact: true });
+  const create = dialog.getByRole('button', { name: 'Create key', exact: true });
   await expect(dialog.getByPlaceholder(NAME_FIELD)).toHaveValue('');
   await expect(create).toBeDisabled();
   await dialog.getByPlaceholder(NAME_FIELD).fill('   ');
@@ -133,7 +133,7 @@ test('INTEG-007 create needs a name; Cancel sends nothing', async ({ page }) => 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   await dialog.getByPlaceholder(NAME_FIELD).fill('x');
   await expect(create).toBeEnabled();
   await page.keyboard.press('Escape');
@@ -144,7 +144,7 @@ test('INTEG-007 create needs a name; Cancel sends nothing', async ({ page }) => 
 
   // Positive control: a real create is seen by the same recorder, and is the only POST it saw,
   // so nothing was sent by the Cancel or Escape above.
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   await dialog.getByPlaceholder(NAME_FIELD).fill('Control key');
   const created = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/api-keys') && r.request().method() === 'POST');
   await create.click();
@@ -163,11 +163,11 @@ test('INTEG-008 a key name with markup is shown as text', async ({ page }) => {
   });
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder(NAME_FIELD).fill(name);
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   await expect(keyCard(page, name)).toBeVisible();
@@ -186,14 +186,14 @@ test('INTEG-018 an admin manages ordinary keys but sees no privacy option', asyn
   await openApiKeys(page, p.project.id);
   await expect(page.getByText('No API keys yet.', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Create API Key' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'New API key' })).toBeVisible();
   await expect(dialog.getByText('Server-only privacy key')).toHaveCount(0);
   await expect(dialog.getByRole('checkbox')).toHaveCount(0);
   await dialog.getByPlaceholder(NAME_FIELD).fill('Admin key');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   const card = keyCard(page, 'Admin key');
@@ -224,10 +224,10 @@ test('INTEG-020 a member sees no keys', async ({ page }) => {
   await expect(
     page.getByText('Only owners and admins can see and manage API keys. Ask one of them for the key your app needs.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create Key' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New key' })).toHaveCount(0);
   await expect(page.getByText('Identity verification')).toHaveCount(0);
   await expect(page.getByText('E2E SDK key')).toHaveCount(0);
-  await expect(sidebarLink(page, 'API Keys')).toBeVisible();
+  await expect(sidebarLink(page, 'API keys')).toBeVisible();
 
   await page.waitForTimeout(500);
   // The dashboard did call the API (a positive control), but never about keys.
@@ -426,7 +426,7 @@ test('INTEG-041 Webhooks page for an owner with none', async ({ page }) => {
   await sidebarLink(page, 'Webhooks').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/webhooks$`));
   await expect(page.getByRole('heading', { name: 'Webhooks', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add Webhook' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New webhook' })).toBeVisible();
   await expect(page.getByText('No webhooks configured.', { exact: true })).toBeVisible();
   await expect(breadcrumb(page).getByText('Webhooks', { exact: true })).toBeVisible();
 
@@ -716,19 +716,19 @@ test('INTEG-082 the configure page before Mixpanel is connected', async ({ page 
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openMixpanel(page, p.project.id);
-  await expect(page.getByRole('link', { name: 'Mixpanel Cohorts', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toHaveAttribute('href', `/projects/${p.project.id}/mixpanel/cohorts`);
-  await expect(breadcrumb(page).getByText('Mixpanel Cohorts', { exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mixpanel cohorts', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toHaveAttribute('href', `/projects/${p.project.id}/mixpanel/cohorts`);
+  await expect(breadcrumb(page).getByText('Mixpanel cohorts', { exact: true })).toBeVisible();
 
-  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
+  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current status' });
   await expect(status.getByText('Status:', { exact: true })).toBeVisible();
-  await expect(status.getByText('Not Configured', { exact: true })).toBeVisible();
+  await expect(status.getByText('Not configured', { exact: true })).toBeVisible();
   await expect(status.getByText('Active', { exact: true })).toHaveCount(0);
   await expect(status.getByText('Project ID:')).toHaveCount(0);
-  await expect(status.getByText('Service Account:')).toHaveCount(0);
+  await expect(status.getByText('Service account:')).toHaveCount(0);
 
-  const form = page.locator('[data-slot="card"]').filter({ hasText: 'Service Account Credentials' });
+  const form = page.locator('[data-slot="card"]').filter({ hasText: 'Service account credentials' });
   await expect(form.getByText('Enter your Mixpanel service account credentials to enable cohort syncing.', { exact: true })).toBeVisible();
-  for (const label of ['Service Account Username', 'Service Account Password', 'Mixpanel Project ID']) {
+  for (const label of ['Service account username', 'Service account password', 'Mixpanel project ID']) {
     await expect(form.getByText(label, { exact: true })).toBeVisible();
   }
   await expect(page.getByPlaceholder('service-account@mixpanel.com')).toBeVisible();
@@ -736,8 +736,8 @@ test('INTEG-082 the configure page before Mixpanel is connected', async ({ page 
   await expect(password).toHaveAttribute('type', 'password');
   await expect(page.getByPlaceholder('123456')).toBeVisible();
   await expect(form.getByRole('button', { name: 'Show' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save Configuration' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'View Cohorts' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View cohorts' })).toBeVisible();
 });
 
 test('INTEG-083 the configure form requires every field', async ({ page }) => {
@@ -747,11 +747,11 @@ test('INTEG-083 the configure form requires every field', async ({ page }) => {
   const requests = recordApiRequests(page, '/mixpanel/configure');
   const messages = ['Username is required', 'Password is required', 'Project ID is required'];
 
-  await page.getByRole('button', { name: 'Save Configuration' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   for (const message of messages) await expect(page.getByText(message, { exact: true })).toBeVisible();
 
   await page.getByPlaceholder('service-account@mixpanel.com').fill(MIXPANEL_ACCOUNT.username);
-  await page.getByRole('button', { name: 'Save Configuration' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Username is required', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Password is required', { exact: true })).toBeVisible();
   await expect(page.getByText('Project ID is required', { exact: true })).toBeVisible();
@@ -762,7 +762,7 @@ test('INTEG-083 the configure form requires every field', async ({ page }) => {
   await page.getByPlaceholder('Service account secret').fill(MIXPANEL_ACCOUNT.password);
   await page.getByPlaceholder('123456').fill(MIXPANEL_ACCOUNT.projectId);
   const saved = page.waitForResponse((r) => r.url().endsWith('/mixpanel/configure'));
-  await page.getByRole('button', { name: 'Save Configuration' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   expect((await saved).status()).toBe(201);
   expect(requests).toEqual([{ method: 'POST', path: `/api/projects/${p.project.id}/mixpanel/configure` }]);
   expect(await mixpanelConfigRows(p.project.id)).toHaveLength(1);
@@ -835,18 +835,18 @@ test('INTEG-090 an admin can connect Mixpanel', async ({ page }) => {
   await page.getByPlaceholder('Service account secret').fill(MIXPANEL_ACCOUNT.password);
   await page.getByPlaceholder('123456').fill(MIXPANEL_ACCOUNT.projectId);
   const saved = page.waitForResponse((r) => r.url().endsWith('/mixpanel/configure'));
-  await page.getByRole('button', { name: 'Save Configuration' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const response = await saved;
   expect(response.status()).toBe(201);
   const { data } = (await response.json()) as { data: Record<string, unknown> };
   expect(Object.keys(data).sort()).toEqual(['id', 'isActive', 'projectId']);
   expect(data).toMatchObject({ projectId: p.project.id, isActive: true });
   await expect(toast(page, 'Mixpanel configured successfully')).toBeVisible();
-  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
+  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current status' });
   await expect(status.getByText('Configured', { exact: true })).toBeVisible();
   await expect(status.getByText('Active', { exact: true })).toBeVisible();
   await expect(status.getByText('Project ID:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(MIXPANEL_ACCOUNT.projectId);
-  await expect(status.getByText('Service Account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(MIXPANEL_ACCOUNT.username);
+  await expect(status.getByText('Service account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(MIXPANEL_ACCOUNT.username);
 
   const [config] = await mixpanelConfigRows(p.project.id);
   expect(config).toMatchObject({ serviceAccountUsername: MIXPANEL_ACCOUNT.username, mixpanelProjectId: MIXPANEL_ACCOUNT.projectId, isActive: true });

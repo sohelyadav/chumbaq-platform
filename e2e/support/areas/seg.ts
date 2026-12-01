@@ -399,11 +399,11 @@ export async function choose(trigger: Locator, option: string): Promise<void> {
 
 /** The live count in the editor's action bar: the number, and the words beside it. */
 export function countFigure(page: Page): Locator {
-  return page.getByRole('group', { name: 'Matching people' }).locator('span').first();
+  return page.getByRole('group', { name: 'Matching people' }).locator('span.font-semibold');
 }
 
 export function countCaption(page: Page): Locator {
-  return page.getByRole('group', { name: 'Matching people' }).locator('span').nth(1);
+  return page.getByRole('group', { name: 'Matching people' }).locator('span.text-muted-foreground');
 }
 
 /** A table row of a list page, by the name link it holds. */

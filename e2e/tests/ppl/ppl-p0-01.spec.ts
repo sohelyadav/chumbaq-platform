@@ -101,7 +101,7 @@ test('PPL-023 SDK-set avatar URL is never loaded', async ({ page, clientIp }) =>
 
   await row.getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${person.id}$`));
-  await expect(cardTitle(page, 'User Profile')).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toBeVisible();
   // The profile page shows no avatar at all, only the name in its title.
   await expect(page.locator('aside img')).toHaveCount(0);
   await expect(page.locator('img[src*="attacker.example"]')).toHaveCount(0);
@@ -174,18 +174,18 @@ test('PPL-032 Profile loads from the list', async ({ page, clientIp }) => {
   expect(history.status()).toBe(200);
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${asha.ios.id}$`));
-  await expect(page.getByRole('link', { name: 'Users', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'People', exact: true }).first()).toBeVisible();
   // The email trait wins over the name.
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
-  await expect(page.getByText('User profile and event timeline')).toBeVisible();
+  await expect(page.getByText('Profile and event timeline')).toBeVisible();
   await expect(statValue(page, 'Sessions')).toHaveText('1');
   await expect(statValue(page, 'Events')).toBeVisible();
   await expect(statValue(page, 'Lifetime value')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Delete person' })).toBeVisible();
-  await expect(cardTitle(page, 'User Profile')).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toBeVisible();
   await expect(cardTitle(page, 'Events')).toBeVisible();
-  await expect(cardTitle(page, 'Push Notifications')).toBeVisible();
+  await expect(cardTitle(page, 'Push notifications')).toBeVisible();
 });
 
 test('PPL-038 Person of another project is not readable', async ({ page, clientIp }) => {
@@ -242,14 +242,14 @@ test('PPL-055 HTML in traits, event names and properties renders as text', async
 
   const eventButton = page.getByRole('button', { name: /<script>alert\(3\)<\/script>/ });
   await eventButton.click();
-  await expect(page.getByRole('tab', { name: /All Event Properties/ })).toBeVisible();
+  await expect(page.getByRole('tab', { name: /All event properties/ })).toBeVisible();
   await expect(page.getByText('<i>p</i>', { exact: true })).toBeVisible();
   await expect(page.getByText('<a href=javascript:alert(4)>x</a>', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: /^Event Properties/ }).click();
   await expect(page.getByText('<a href=javascript:alert(4)>x</a>', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: /System Properties/ }).click();
-  const system = page.getByRole('tabpanel', { name: /System Properties/ });
-  await expect(system).toContainText('Source Type');
+  await page.getByRole('tab', { name: /System properties/ }).click();
+  const system = page.getByRole('tabpanel', { name: /System properties/ });
+  await expect(system).toContainText('Source type');
   await expect(system).not.toContainText('<i>p</i>');
 
   await expect(page.locator('main img, aside img, main svg[onload], main b, main i, main script')).toHaveCount(0);
@@ -545,8 +545,8 @@ test('PPL-084 SDK do-not-track: nothing behavioural stored', async ({ page, clie
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
-  const card = page.getByText('Do Not Track', { exact: true }).locator('..');
-  await expect(card).toHaveText(/Do Not Track\s*true/);
+  const card = page.getByText('Do not track', { exact: true }).locator('..');
+  await expect(card).toHaveText(/Do not track\s*true/);
 });
 
 test('PPL-086 SDK cannot lift a do-not-track set from the dashboard', async ({ clientIp }) => {
@@ -659,7 +659,7 @@ test('PPL-099 Owner, admin and member can change consent', async ({ page, client
     if (actor === p.owner) {
       await signIn(page, p.owner);
       await page.goto(`/projects/${p.project.id}/users/${person.id}`);
-      await expect(page.getByText('Email Opt-in', { exact: true }).locator('..')).toHaveText(/Email Opt-in\s*true/);
+      await expect(page.getByText('Email opt-in', { exact: true }).locator('..')).toHaveText(/Email opt-in\s*true/);
     }
     const changedAfter = Date.now() - 60_000;
 
@@ -687,9 +687,9 @@ test('PPL-099 Owner, admin and member can change consent', async ({ page, client
 
     if (actor === p.owner) {
       await page.reload();
-      await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
+      await expect(cardTitle(page, 'Profile properties')).toBeVisible();
       await expect(page.getByText('Platform', { exact: true })).toBeVisible();
-      await expect(page.getByText('Email Opt-in', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('Email opt-in', { exact: true })).toHaveCount(0);
     }
   }
 });

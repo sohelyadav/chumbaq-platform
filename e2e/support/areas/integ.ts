@@ -655,7 +655,7 @@ export async function refusedAsReadOnly(page: Page, urlPart: string, method: str
   await expect(readOnly).toHaveCount(1);
 }
 
-/** A stat card's figure on the cohort page ("Mixpanel Count", "Resolved", ...). */
+/** A stat card's figure on the cohort page ("Mixpanel count", "Resolved", ...). */
 export function cohortStat(page: Page, label: string): Locator {
   return page
     .locator('[data-slot="card"]')

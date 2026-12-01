@@ -119,7 +119,7 @@ test('PUSH-030 service account email hidden from members', async ({ page }) => {
 
   await signIn(page, member);
   await openPush(page, p.project.id, 'Settings');
-  await expect(page.getByText('FCM is configured and active', { exact: true })).toBeVisible();
+  await expect(page.getByText('Push is set up and active', { exact: true })).toBeVisible();
   await expect(statusValue(page, 'Firebase project')).toHaveText(p.fcm!.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(HIDDEN_FROM_ROLE);
   await expect(page.getByText(p.fcm!.client_email)).toHaveCount(0);
@@ -658,7 +658,7 @@ test('PUSH-179 composer on another tenant’s project', async ({ page }) => {
   await signIn(page, outsider.owner);
   await page.goto(`/projects/${p.project.id}/push-notifications/new`);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'New push campaign' })).toHaveCount(0);
   expect(previews).toEqual([]);
 

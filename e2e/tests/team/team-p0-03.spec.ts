@@ -87,7 +87,7 @@ async function signInStale(page: Page, person: Person): Promise<void> {
   await signIn(page, person);
   await ageSignIn(person);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** Records the statuses of the requests matching `method` and a URL ending. */

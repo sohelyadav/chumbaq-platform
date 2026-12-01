@@ -118,13 +118,13 @@ function shortDate(date: Date): string {
 /** The detail page once its tiles are there. */
 async function openDetail(page: Page, projectId: string, linkId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/links/${linkId}`);
-  await expect(page.getByText('Total Clicks', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total clicks', { exact: true })).toBeVisible();
 }
 
 /** The edit page once its form holds the link's stored destination. */
 async function openEdit(page: Page, projectId: string, link: { id: string; longUrl: string }): Promise<void> {
   await page.goto(`/projects/${projectId}/links/${link.id}/edit`);
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
   await expect(page.getByPlaceholder('https://example.com/page')).toHaveValue(link.longUrl);
 }
 
@@ -133,24 +133,24 @@ function toasts(page: Page) {
   return page.getByRole('region', { name: /^Notifications/ }).getByRole('listitem');
 }
 
-/** Opens "Add A/B Test Variant" from the A/B Testing tab, by whichever button the tab offers. */
+/** Opens "Add A/B test variant" from the A/B testing tab, by whichever button the tab offers. */
 async function openVariantDialog(page: Page) {
-  const first = page.getByRole('button', { name: 'Add First Variant' });
+  const first = page.getByRole('button', { name: 'Add first variant' });
   if (await first.isVisible()) await first.click();
-  else await page.getByRole('button', { name: 'Add Variant', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add A/B Test Variant' });
+  else await page.getByRole('button', { name: 'Add variant', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add A/B test variant' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
 
 async function addVariantInPage(page: Page, linkId: string, fields: { name: string; url: string; weight: string }): Promise<number> {
   const dialog = await openVariantDialog(page);
-  await expect(dialog.getByText('Traffic Weight (%)', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Traffic weight (%)', { exact: true })).toBeVisible();
   await dialog.getByPlaceholder('e.g., Variant B').fill(fields.name);
   await dialog.getByPlaceholder('https://example.com/page-b').fill(fields.url);
   await dialog.locator('input[type=number]').fill(fields.weight);
   const answered = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/links/${linkId}/variants`);
-  await dialog.getByRole('button', { name: 'Add Variant' }).click();
+  await dialog.getByRole('button', { name: 'Add variant' }).click();
   const status = (await answered).status();
   if (status === 201) await expect(dialog).toBeHidden();
   return status;
@@ -718,7 +718,7 @@ test('LINK-214 upper-cased project id in a links URL', async ({ page, clientIp }
   });
   await page.goto(`/projects/${upper}/links`);
   await expect(page).toHaveURL(/\/projects$/, { timeout: 30_000 });
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText('Lower-case only')).toHaveCount(0);
   expect(asked.length).toBeGreaterThan(0);
   expect(asked.filter((p) => p.endsWith('/links'))).toEqual([]);
@@ -782,8 +782,8 @@ test('LINK-219 deleting or deactivating an email tracking link breaks the sent e
   await signIn(page, owner);
   await openDetail(page, project.id, e1.id);
   await linkActionsButton(page).click();
-  await page.getByRole('menuitem', { name: 'Delete Link' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Delete Link' });
+  await page.getByRole('menuitem', { name: 'Delete link' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete link' });
   await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(toast(page, 'Link deleted')).toBeVisible();
   const deleted = await openShortLink(codes[0], newClientIp());
@@ -794,7 +794,7 @@ test('LINK-219 deleting or deactivating an email tracking link breaks the sent e
   const active = page.getByRole('switch');
   await expect(active).toHaveAttribute('aria-checked', 'true');
   await active.click();
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   const off = await openShortLink(codes[1], newClientIp());
   expect([off.status, off.body.message]).toEqual([404, 'Link is no longer active']);
@@ -871,20 +871,20 @@ test('LINK-220 custom code billing is a reserved word', async ({ clientIp }) => 
   }
 });
 
-test('LINK-222 clicking "Import Links" twice imports the file twice', async ({ page, clientIp }) => {
+test('LINK-222 clicking "Import links" twice imports the file twice', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/bulk-import`);
   const csv = ['longUrl,title', 'https://example.com/r1,Row one', 'https://example.com/r2,Row two', 'https://example.com/r3,Row three'].join('\n');
   await page.locator('input[type=file]').setInputFiles({ name: 'links.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  const importButton = page.getByRole('button', { name: 'Import Links' });
+  const importButton = page.getByRole('button', { name: 'Import links' });
 
   for (let round = 1; round <= 2; round++) {
     const answered = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/projects/${project.id}/links/bulk`);
     await importButton.click();
     expect((await answered).status()).toBe(201);
     await expect(toast(page, 'Created 3 of 3 links')).toHaveCount(round);
-    await expect(page.locator('[data-slot="card"]', { hasText: 'Import Results' })).toContainText('3 created');
+    await expect(page.locator('[data-slot="card"]', { hasText: 'Import results' })).toContainText('3 created');
     await expect(importButton).toBeEnabled();
   }
 
@@ -1010,13 +1010,13 @@ test('LINK-231 variant weights are relative, not percentages', async ({ page, cl
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/orig', shortCode: uniqueCode('ab-rel') });
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
   expect(await addVariantInPage(page, link.id, { name: 'A', url: 'https://example.com/a', weight: '80' })).toBe(201);
   expect(await addVariantInPage(page, link.id, { name: 'B', url: 'https://example.com/b', weight: '80' })).toBe(201);
   await expect(variantRow(page, 'A')).toContainText('80% traffic');
   await expect(variantRow(page, 'B')).toContainText('80% traffic');
   // Nothing shows the 160 total or each variant's real share.
-  await expect(page.getByRole('tabpanel', { name: 'A/B Testing' })).not.toContainText(/\b160\b|\b50%/);
+  await expect(page.getByRole('tabpanel', { name: 'A/B testing' })).not.toContainText(/\b160\b|\b50%/);
 
   const counts: Record<string, number> = {};
   for (let batch = 0; batch < 10; batch++) {
@@ -1059,7 +1059,7 @@ test('LINK-232 variant name with HTML is shown as text', async ({ page, clientIp
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
   const url = 'https://example.com/%22%3E%3Cb%3Ex%3C/b%3E';
   expect(await addVariantInPage(page, link.id, { name, url, weight: '50' })).toBe(201);
   const row = variantRow(page, name);
@@ -1090,7 +1090,7 @@ test('LINK-234 deleting a variant that fails shows nothing', async ({ page, brow
     route.request().method() === 'DELETE' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"statusCode":500,"message":"Internal server error"}' }) : route.continue(),
   );
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
   const failed = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/variants/${variant.id}`));
   await (await trashOf(page, 'B')).click();
   expect((await failed).status()).toBe(500);
@@ -1101,7 +1101,7 @@ test('LINK-234 deleting a variant that fails shows nothing', async ({ page, brow
 
   const viewAs = await openViewAs(browser, baseURL, await startViewAs(browser, baseURL, owner));
   await openDetail(viewAs, project.id, link.id);
-  await viewAs.getByRole('tab', { name: 'A/B Testing' }).click();
+  await viewAs.getByRole('tab', { name: 'A/B testing' }).click();
   const refused = viewAs.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/variants/${variant.id}`));
   await (await trashOf(viewAs, 'B')).click();
   const answer = await refused;
@@ -1124,7 +1124,7 @@ test('LINK-234 a failed variant delete says so', async ({ page, clientIp }) => {
     route.request().method() === 'DELETE' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"statusCode":500,"message":"Internal server error"}' }) : route.continue(),
   );
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
   const failed = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/variants/${variant.id}`));
   await (await trashOf(page, 'B')).click();
   await failed;
@@ -1181,7 +1181,7 @@ test.describe('API on UTC', () => {
     await pickExpiry(page, value);
     const sent = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.method() === 'POST');
     const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Create Link' }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     expect(((await sent).postDataJSON() as { expiresAt: string }).expiresAt).toBe(value);
     const link = ((await (await created).json()) as { data: { id: string; shortCode: string } }).data;
 
@@ -1252,7 +1252,7 @@ test.describe('API on Indian time', () => {
     await signIn(page, owner);
     await openEdit(page, project.id, link);
     const saved = page.waitForResponse((r) => r.request().method() === 'PATCH' && new URL(r.url()).pathname === `/api/links/${link.id}`);
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     expect((await saved).status()).toBe(200);
     expect(await storedExpiry(link.id)).toBe(`${date} 10:00:00`);
     const fields = (await activityEntries(project.id, 'link.changed')).flatMap((entry) => (entry.details?.fields as string[] | undefined) ?? []);
@@ -1418,11 +1418,11 @@ test('LINK-257 members keep managing links while the billing owner is suspended'
     await page.getByLabel('Destination URL').fill('https://example.com/during');
     await page.getByLabel('Title').fill('During');
     await page.getByLabel('Custom short link').fill(duringCode);
-    await page.getByRole('button', { name: 'Create Link' }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     await expect(toast(page, 'Link created')).toBeVisible();
     await openEdit(page, project.id, l1);
     await page.getByPlaceholder('https://example.com/page').fill('https://example.com/l1-member');
-    await page.getByRole('button', { name: 'Save Changes' }).click();
+    await page.getByRole('button', { name: 'Save changes' }).click();
     await expect(toast(page, 'Link updated')).toBeVisible();
 
     // The rest as the member and as the admin, through the API.

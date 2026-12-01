@@ -56,7 +56,7 @@ import {
 } from '../../support/areas/anly';
 
 /**
- * The Touchpoints page (journey search and Channel Distribution), the event explorer
+ * The Touchpoints page (journey search and Channel distribution), the event explorer
  * (log, filter, ranges, list parameters), SDK event ingest (identity, validation,
  * suspension, keys), view-as across the four pages, and what erasure leaves on them.
  */
@@ -65,9 +65,9 @@ test.describe.configure({ mode: 'parallel' });
 
 const HOUR_MS = 60 * 60 * 1000;
 
-/** The Channel Distribution table's rows as [channel, count, share]. */
+/** The Channel distribution table's rows as [channel, count, share]. */
 async function distributionRows(page: import('@playwright/test').Page): Promise<string[][]> {
-  return bodyRows(cardTitled(page, 'Channel Distribution'));
+  return bodyRows(cardTitled(page, 'Channel distribution'));
 }
 
 async function openTouchpoints(page: import('@playwright/test').Page, p: SdkProject): Promise<void> {
@@ -99,7 +99,7 @@ test('ANLY-075 journey search by button and by Enter, trimmed', async ({ page })
   await expect(journeyEntries(page).first()).toContainText('Link click');
 
   await page.reload();
-  await expect(journeyCard(page).getByText('Enter a distinct ID to view the user journey')).toBeVisible();
+  await expect(journeyCard(page).getByText('Enter a distinct ID to view their journey')).toBeVisible();
   const byEnter = page.waitForRequest((request) => new URL(request.url()).pathname === journeyPath);
   await searchJourney(page, 'user-42', 'enter');
   expect(queryOf((await byEnter).url())).toEqual({ lookbackDays: '30' });
@@ -114,7 +114,7 @@ test('ANLY-076 an unknown distinct id has no journey', async ({ page }) => {
   const answered = responseFor(page, `/api/projects/${p.project.id}/touchpoints/journey/nobody-here`);
   await searchJourney(page, 'nobody-here');
   expect((await (await answered).json()).data).toEqual([]);
-  await expect(journeyCard(page).getByText('No touchpoints found for this user', { exact: true })).toBeVisible();
+  await expect(journeyCard(page).getByText('No touchpoints found for this person', { exact: true })).toBeVisible();
   await expect(journeyEntries(page)).toHaveCount(0);
 });
 
@@ -196,12 +196,12 @@ test('ANLY-079 a journey from real traffic is empty', async ({ page }) => {
     const answered = responseFor(page, `/api/projects/${p.project.id}/touchpoints/journey/${id}`);
     await searchJourney(page, id);
     expect((await (await answered).json()).data, id).toEqual([]);
-    await expect(journeyCard(page).getByText('No touchpoints found for this user', { exact: true }), id).toBeVisible();
+    await expect(journeyCard(page).getByText('No touchpoints found for this person', { exact: true }), id).toBeVisible();
   }
   expect(await distributionRows(page)).toEqual([['Realtraffic', '1', '100.0%']]);
 });
 
-test('ANLY-085 Channel Distribution from real clicks', async ({ page }) => {
+test('ANLY-085 Channel distribution from real clicks', async ({ page }) => {
   const p = await sdkProject('anly085');
   const link = await seedLink(p.owner, p.project.id, 'anly085');
   for (const extra of [
@@ -216,7 +216,7 @@ test('ANLY-085 Channel Distribution from real clicks', async ({ page }) => {
   await waitForTouchpoints(p.project.id, 5);
 
   await openTouchpoints(page, p);
-  const card = cardTitled(page, 'Channel Distribution');
+  const card = cardTitled(page, 'Channel distribution');
   await expect(card.getByText('Touchpoint volume by channel')).toBeVisible();
   await expect(card.locator('tbody tr')).toHaveCount(4);
   const [top, ...rest] = await distributionRows(page);
@@ -247,7 +247,7 @@ test('ANLY-091 a do-not-track device writes no touchpoint', async () => {
   expect(summary.body.data.totalClicks).toBe(2);
 });
 
-test('ANLY-092 Channel Distribution ranges', async ({ page }) => {
+test('ANLY-092 Channel distribution ranges', async ({ page }) => {
   const p = await sdkProject('anly092');
   await seedTouchpoints(p.project.id, [
     { distinctId: 'r-1', channel: 'google', touchedAt: daysAgo(3) },
@@ -257,7 +257,7 @@ test('ANLY-092 Channel Distribution ranges', async ({ page }) => {
   const channelsPath = `/api/projects/${p.project.id}/touchpoints/channels`;
   const requests = recordRequests(page, channelsPath);
   await openTouchpoints(page, p);
-  const card = cardTitled(page, 'Channel Distribution');
+  const card = cardTitled(page, 'Channel distribution');
   const span = (url: string) => {
     const { start, end } = queryOf(url);
     return Math.round((new Date(end).getTime() - new Date(start).getTime()) / (24 * HOUR_MS));
@@ -293,10 +293,10 @@ test('ANLY-092 Channel Distribution ranges', async ({ page }) => {
 test('ANLY-097 event explorer empty states', async ({ page }) => {
   const p = await sdkProject('anly097');
   await openEvents(page, p);
-  const volume = page.locator('[data-slot="card"]').filter({ hasText: 'Event Volume' });
+  const volume = page.locator('[data-slot="card"]').filter({ hasText: 'Event volume' });
   await expect(volume.getByText('No events in this period', { exact: true })).toBeVisible();
-  await expect(cardTitled(page, 'Top Events').getByText('No data', { exact: true })).toBeVisible();
-  const log = cardTitled(page, 'Event Log');
+  await expect(cardTitled(page, 'Top events').getByText('No data', { exact: true })).toBeVisible();
+  const log = cardTitled(page, 'Event log');
   await expect(log.getByText('No events found.', { exact: true })).toBeVisible();
   await expect(log.locator('svg.lucide-activity')).toHaveCount(1);
   await expect(log.locator('table')).toHaveCount(0);
@@ -310,7 +310,7 @@ test('ANLY-099 expand and collapse event properties', async ({ page }) => {
   expect((await trackEvent(p, { eventName: 'no_props', distinctId: 'u-b', timestamp: new Date(Date.now() - 60_000).toISOString() })).status).toBe(201);
   expect((await trackEvent(p, { eventName: 'second_open', distinctId: 'u-c', properties: { n: 1 }, timestamp: new Date(Date.now() - 30_000).toISOString() })).status).toBe(201);
   await openEvents(page, p);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   const rowA = log.locator('tbody tr').filter({ hasText: 'with_props' });
   const rowC = log.locator('tbody tr').filter({ hasText: 'second_open' });
   const rowB = log.locator('tbody tr').filter({ hasText: 'no_props' });
@@ -356,7 +356,7 @@ test('ANLY-102 events newest first, by their own timestamp', async ({ page }) =>
     expect(tracked.status).toBe(201);
   }
   await openEvents(page, p);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(3);
   expect(await logEventNames(page)).toEqual(['one_hour_ago', 'two_hours_ago', 'three_hours_ago']);
   const times = (await bodyRows(log)).map((row) => row[4]);
@@ -378,7 +378,7 @@ test('ANLY-103 only the first 30 events are reachable', async ({ page }) => {
   expect(queryOf(response.url())).toMatchObject({ limit: '30', offset: '0' });
   expect((await response.json()).data.total).toBe(45);
 
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(30);
   const names = await logEventNames(page);
   expect(names[0]).toBe('ev_01');
@@ -399,7 +399,7 @@ test('ANLY-104 filter by event name', async ({ page }) => {
     if (url.pathname.startsWith(`/api/projects/${p.project.id}/events`) && url.searchParams.has('eventName')) withName.push(request.url());
   });
   await openEvents(page, p);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(8);
   expect(await eventSelectOptions(page)).toEqual(['All events', 'purchase (5)', 'signup (3)']);
   expect(withName).toEqual([]);
@@ -412,7 +412,7 @@ test('ANLY-104 filter by event name', async ({ page }) => {
   await expect(page.getByRole('combobox')).toHaveText('purchase (5)');
   await expect(log.locator('tbody tr')).toHaveCount(5);
   expect(new Set(await logEventNames(page))).toEqual(new Set(['purchase']));
-  // Top Events ignores the filter.
+  // Top events ignores the filter.
   expect(await topEvents(page)).toEqual([
     ['purchase', '5'],
     ['signup', '3'],
@@ -436,7 +436,7 @@ test('ANLY-106 event explorer range buttons', async ({ page }) => {
   const volume = recordRequests(page, `${base}/volume`);
   const lists = recordRequests(page, base);
   await openEvents(page, p);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
 
   await expect(log.locator('tbody tr')).toHaveCount(2);
   expect(await logEventNames(page)).toEqual(['two_days', 'twenty_days']);
@@ -475,7 +475,7 @@ test('ANLY-112 an event named with an empty string', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/events`);
-  await expect(cardTitled(page, 'Event Log').locator('tbody tr')).toHaveCount(stored, { timeout: 5_000 });
+  await expect(cardTitled(page, 'Event log').locator('tbody tr')).toHaveCount(stored, { timeout: 5_000 });
   await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
   const options = await eventSelectOptions(page);
   expect(options).toContain('named (1)');
@@ -590,7 +590,7 @@ test('ANLY-125 ingest validation errors', async () => {
 test('ANLY-131 events keep flowing for a suspended account', async ({ page }) => {
   const p = await sdkProject('anly131');
   await openEvents(page, p);
-  await expect(cardTitled(page, 'Event Log').getByText('No events found.', { exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Event log').getByText('No events found.', { exact: true })).toBeVisible();
   const reactivate = await suspendAccount(p.owner.userId);
   try {
     const tracked = await trackEvent(p, { eventName: 'while_suspended', distinctId: 'u-131' });
@@ -660,10 +660,10 @@ test('ANLY-135 view-as reads all four pages', async ({ page, browser, baseURL })
 
   await page.goto(`/projects/${p.project.id}/analytics`);
   await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible();
-  await expect(statValue(page, 'Total Clicks')).toHaveText('1');
+  await expect(statValue(page, 'Total clicks')).toHaveText('1');
 
   await page.goto(`/projects/${p.project.id}/attribution`);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Channel Attribution'))).toEqual([['Google', '1.00', '1']]);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Channel attribution'))).toEqual([['Google', '1.00', '1']]);
 
   await page.goto(`/projects/${p.project.id}/touchpoints`);
   await expect.poll(() => distributionRows(page)).toEqual(expect.arrayContaining([['Google', '1', '50.0%']]));
@@ -672,7 +672,7 @@ test('ANLY-135 view-as reads all four pages', async ({ page, browser, baseURL })
   await expect(journeyEntries(page).getByText('Campaign: viewas', { exact: true })).toBeVisible();
 
   await page.goto(`/projects/${p.project.id}/events`);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await log.getByRole('button', { name: 'Show properties' }).click();
   await expect(log.locator('pre')).toHaveText(JSON.stringify(props, null, 2));
 
@@ -722,7 +722,7 @@ test('ANLY-142 a long Referer loses the click and the touchpoint', async () => {
   expect(await channelCounts(p.owner, p.project.id)).toEqual([['referral', 1]]);
 });
 
-test('ANLY-145 link titles are shown as text in Top Performing Links', async ({ page }) => {
+test('ANLY-145 link titles are shown as text in Top performing links', async ({ page }) => {
   const p = await sdkProject('anly145');
   const title = '<img src=x onerror=alert(5)>';
   const shortA = `anly145a-${randomBytes(3).toString('hex')}`;
@@ -739,7 +739,7 @@ test('ANLY-145 link titles are shown as text in Top Performing Links', async ({ 
   const dialogs = collectDialogs(page);
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/analytics`);
-  const card = cardTitled(page, 'Top Performing Links');
+  const card = cardTitled(page, 'Top performing links');
   await expect(card.locator('tbody tr')).toHaveCount(2);
   const linkA = card.getByRole('link', { name: title, exact: true });
   await expect(linkA).toHaveAttribute('href', `/projects/${p.project.id}/links/${a.id}`);
@@ -769,22 +769,22 @@ test('ANLY-146 one channel on several touchpoints of the same conversion', async
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
-  const channels = cardTitled(page, 'Channel Attribution');
-  const campaigns = cardTitled(page, 'Campaign Attribution');
-  // Last Touch is the default.
+  const channels = cardTitled(page, 'Channel attribution');
+  const campaigns = cardTitled(page, 'Campaign attribution');
+  // Last touch is the default.
   await expect.poll(() => bodyRows(channels)).toEqual([
     ['Google', '1.00', '1'],
     ['Email', '0.00', '1'],
   ]);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Model Comparison'))).toEqual([
+  await expect.poll(() => bodyRows(cardTitled(page, 'Model comparison'))).toEqual([
     ['Google', '1.00', '1.00', '0.67', googleDecay],
     ['Email', '0.00', '0.00', '0.33', emailDecay],
   ]);
 
   for (const [model, rows, campaignRows] of [
-    ['First Touch', [['Google', '1.00', '1'], ['Email', '0.00', '1']], [['spring', 'Google', '1.00', '1'], ['none', 'Email', '0.00', '1']]],
+    ['First touch', [['Google', '1.00', '1'], ['Email', '0.00', '1']], [['spring', 'Google', '1.00', '1'], ['none', 'Email', '0.00', '1']]],
     ['Linear', [['Google', '0.67', '1'], ['Email', '0.33', '1']], [['spring', 'Google', '0.67', '1'], ['none', 'Email', '0.33', '1']]],
-    ['Time Decay', [['Google', googleDecay, '1'], ['Email', emailDecay, '1']], [['spring', 'Google', googleDecay, '1'], ['none', 'Email', emailDecay, '1']]],
+    ['Time decay', [['Google', googleDecay, '1'], ['Email', emailDecay, '1']], [['spring', 'Google', googleDecay, '1'], ['none', 'Email', emailDecay, '1']]],
   ] as const) {
     await chooseAttributionModel(page, model);
     await expect(channels.getByText(`using ${model} model`)).toBeVisible();
@@ -829,7 +829,7 @@ test('ANLY-158 an event user id with markup is shown as text', async ({ page }) 
   }
   const dialogs = collectDialogs(page);
   await openEvents(page, p);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(2);
   expect((await bodyRows(log)).map((row) => row[2])).toEqual(['"><svg onloa', '<img src=x o']);
   await expect(log.locator('tbody img')).toHaveCount(0);
@@ -864,11 +864,11 @@ test('ANLY-162 person erasure removes their events, clicks and touchpoints', asy
   // Before: everything is there.
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/events`);
-  await expect(cardTitled(page, 'Event Log').locator('tbody tr')).toHaveCount(6);
+  await expect(cardTitled(page, 'Event log').locator('tbody tr')).toHaveCount(6);
   await page.goto(`/projects/${p.project.id}/analytics`);
-  await expect(statValue(page, 'Total Clicks')).toHaveText('2');
+  await expect(statValue(page, 'Total clicks')).toHaveText('2');
   await page.goto(`/projects/${p.project.id}/touchpoints`);
-  await expect(cardTitled(page, 'Channel Distribution').locator('tbody tr')).toHaveCount(3);
+  await expect(cardTitled(page, 'Channel distribution').locator('tbody tr')).toHaveCount(3);
 
   const erasePath = `/api/projects/${p.project.id}/users/${device.id}`;
   const erased = await raw('DELETE', erasePath, undefined, { token: p.owner.accessToken, ip: p.owner.ip });
@@ -877,18 +877,18 @@ test('ANLY-162 person erasure removes their events, clicks and touchpoints', asy
   expect(erased.body.data.counts).toMatchObject({ user_events: 4, click_events: 1, touchpoints: 2 });
 
   await page.goto(`/projects/${p.project.id}/events`);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(2);
   expect((await logEventNames(page)).sort()).toEqual(['keep_me', 'orphan_anon']);
   expect((await eventSelectOptions(page)).sort()).toEqual(['All events', 'keep_me (1)', 'orphan_anon (1)']);
 
   await page.goto(`/projects/${p.project.id}/analytics`);
-  await expect(statValue(page, 'Total Clicks')).toHaveText('1');
+  await expect(statValue(page, 'Total clicks')).toHaveText('1');
 
   await page.goto(`/projects/${p.project.id}/touchpoints`);
   await expect.poll(() => distributionRows(page)).toEqual([['Keeptest', '1', '100.0%']]);
   await searchJourney(page, 'u-erase');
-  await expect(journeyCard(page).getByText('No touchpoints found for this user', { exact: true })).toBeVisible();
+  await expect(journeyCard(page).getByText('No touchpoints found for this person', { exact: true })).toBeVisible();
 
   const again = await raw('DELETE', erasePath, undefined, { token: p.owner.accessToken, ip: p.owner.ip });
   expect(again.status).toBe(200);
@@ -917,7 +917,7 @@ test('ANLY-163 person erasure removes and rewrites attribution', async ({ page }
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
   await chooseAttributionModel(page, 'Linear');
-  const channels = cardTitled(page, 'Channel Attribution');
+  const channels = cardTitled(page, 'Channel attribution');
   await expect.poll(() => bodyRows(channels)).toEqual([
     ['Google', '1.00', '1'],
     ['Facebook', '0.50', '1'],
@@ -940,8 +940,8 @@ test('ANLY-163 person erasure removes and rewrites attribution', async ({ page }
   await page.reload();
   await chooseAttributionModel(page, 'Linear');
   await expect.poll(() => bodyRows(channels)).toEqual([['Email', '0.50', '1']]);
-  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign Attribution'))).toEqual([['none', 'Email', '0.50', '1']]);
-  await expect.poll(async () => (await bodyRows(cardTitled(page, 'Model Comparison'))).map((row) => row[0])).toEqual(['Email']);
+  await expect.poll(() => bodyRows(cardTitled(page, 'Campaign attribution'))).toEqual([['none', 'Email', '0.50', '1']]);
+  await expect.poll(async () => (await bodyRows(cardTitled(page, 'Model comparison'))).map((row) => row[0])).toEqual(['Email']);
 });
 
 // ---------------------------------------------------------------------------

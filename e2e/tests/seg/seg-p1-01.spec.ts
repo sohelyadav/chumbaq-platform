@@ -128,7 +128,7 @@ test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type:
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
   // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
-  await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
+  await expect(sidebarLink(page, 'In-app messages')).toBeVisible();
   await sidebarLink(page, 'Audiences').click({ timeout: 5000 });
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/segments$`));
@@ -146,7 +146,7 @@ test('SEG-002 sidebar Journeys opens the journeys list', { annotation: { type: '
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
   // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
-  await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
+  await expect(sidebarLink(page, 'In-app messages')).toBeVisible();
   await sidebarLink(page, 'Journeys').click({ timeout: 5000 });
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/journeys$`));
@@ -408,11 +408,11 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
 
   await page.goto(`/projects/${pid}/journeys`);
-  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
+  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer exists');
   const gone = winBack.getByText('a segment that no longer exists', { exact: true });
   await expect(gone).toHaveClass(/text-destructive/);
   await gone.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('This segment may have been deleted');
+  await expect(page.getByRole('tooltip')).toHaveText('This audience may have been deleted');
 });
 
 // ---- Audience editor: create
@@ -450,7 +450,7 @@ test('SEG-019 create page defaults', async ({ page, clientIp }) => {
   await expect(ruleCounter(page)).toHaveText('1 of 50 rules');
   await expect(problemLine(page)).toHaveText('Rule 1: choose an event.');
   await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('rules unfinished');
+  await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const kept = cardTitled(page, 'How it is kept up to date');
   await expect(kept.getByRole('combobox').nth(0)).toHaveText('Live');
@@ -558,7 +558,7 @@ test('SEG-029 the time window must be 1 to 365 whole days', async ({ page, clien
     await days.fill(bad);
     await expect(problemLine(page), `days "${bad}"`).toHaveText(WINDOW);
     await expect(countFigure(page)).toHaveText('—');
-    await expect(countCaption(page)).toHaveText('rules unfinished');
+    await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
   }
   await page.waitForTimeout(1200);
   expect(previews).toEqual([]);
@@ -748,7 +748,7 @@ test('SEG-037 a boolean field shows "Yes" but is unfinished until a value is pic
   await expect(value).toHaveText('Yes');
   await expect(problemLine(page)).toHaveText('Rule 1: give a value to compare against.');
   await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('rules unfinished');
+  await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const no = previewResponse(page, (d) => d.children[0].value === false);
   await choose(value, 'No');
@@ -1119,7 +1119,7 @@ test('SEG-057 the refresh interval must be 5 to 1440 whole minutes', async ({ pa
   await refresh.fill('1440');
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith(`/segments/${id}`)),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.postDataJSON().refreshIntervalMinutes).toBe(1440);
   await expect(toastTitled(page, 'Audience saved')).toBeVisible();

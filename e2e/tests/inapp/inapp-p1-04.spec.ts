@@ -108,10 +108,10 @@ test('INAPP-200 new banner editor layout', async ({ page }) => {
   const p = await inAppProject('inapp-200');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners`);
-  await page.getByRole('button', { name: 'New Banner', exact: true }).click();
+  await page.getByRole('button', { name: 'New banner', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/widgets/banners/new$`));
 
-  await expect(page.getByRole('heading', { level: 1, name: 'New Banner', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New banner', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Create', exact: true })).toBeDisabled();
 
@@ -119,13 +119,13 @@ test('INAPP-200 new banner editor layout', async ({ page }) => {
   await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
   await expect(details.locator('label[for="image-url"]')).toHaveText('Image URL');
   await expect(details.locator('label[for="click-url"]')).toHaveText('Click URL');
-  await expect(details.getByText('Aspect Ratio', { exact: true })).toBeVisible();
+  await expect(details.getByText('Aspect ratio', { exact: true })).toBeVisible();
   await expect(details.getByRole('combobox')).toHaveText('16:9');
-  await expect(details.getByText('Start Date (optional)', { exact: true })).toBeVisible();
-  await expect(details.getByText('End Date (optional)', { exact: true })).toBeVisible();
+  await expect(details.getByText('Start date (optional)', { exact: true })).toBeVisible();
+  await expect(details.getByText('End date (optional)', { exact: true })).toBeVisible();
   await expect(details.getByRole('button', { name: 'Select start' })).toBeVisible();
   await expect(details.getByRole('button', { name: 'Select end' })).toBeVisible();
-  await expect(details.getByText('UTM Tracking (optional)', { exact: true })).toBeVisible();
+  await expect(details.getByText('UTM tracking (optional)', { exact: true })).toBeVisible();
   for (const label of ['Source', 'Medium', 'Campaign', 'Content', 'Term']) {
     await expect(details.getByLabel(label, { exact: true }), label).toHaveValue('');
   }
@@ -195,10 +195,10 @@ test('INAPP-206 custom ratio must be N:N', async ({ page }) => {
   await expect(create).toBeEnabled();
 
   await chooseOption(page.getByRole('combobox'), 'Custom');
-  await expect(page.getByLabel('Custom Ratio')).toHaveAttribute('placeholder', 'e.g. 5:4');
-  await page.getByLabel('Custom Ratio').fill('5x4');
+  await expect(page.getByLabel('Custom ratio')).toHaveAttribute('placeholder', 'e.g. 5:4');
+  await page.getByLabel('Custom ratio').fill('5x4');
   await expect(create).toBeDisabled();
-  await page.getByLabel('Custom Ratio').fill('5:4');
+  await page.getByLabel('Custom ratio').fill('5:4');
   await expect(create).toBeEnabled();
   await expect(cardTitled(page, 'Preview').getByText('5:4 aspect ratio', { exact: true })).toBeVisible();
 
@@ -264,7 +264,7 @@ test('INAPP-209 click URL forms', async ({ page }) => {
     const response = await create(bad);
     expect(response.status(), bad).toBe(400);
     expect((await response.json()).message, bad).toContain('clickUrl must be a URL address');
-    await expect(toastWithTitle(page, 'Failed to create banner'), bad).toBeVisible();
+    await expect(toastWithTitle(page, 'Could not create banner'), bad).toBeVisible();
     await expect(page).toHaveURL(/\/widgets\/banners\/new$/);
   }
   expect(await projectItems(p.project.id)).toEqual([]);
@@ -292,7 +292,7 @@ test('INAPP-211 a refused banner leaves an empty category', async ({ page }) => 
     const refused = page.waitForResponse(isItemPost);
     await page.getByRole('button', { name: 'Create', exact: true }).click();
     expect((await refused).status(), `attempt ${attempt}`).toBe(400);
-    await expect(toastWithTitle(page, 'Failed to create banner')).toBeVisible();
+    await expect(toastWithTitle(page, 'Could not create banner')).toBeVisible();
     await expect(page).toHaveURL(/\/widgets\/banners\/new$/);
   }
 
@@ -325,8 +325,8 @@ test('INAPP-212 edit a banner', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}/edit`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Banner', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit banner', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Create', exact: true })).toHaveCount(0);
   // Loaded from the category and its first banner.
   await expect(page.getByLabel('Image URL')).toHaveValue(IMAGE);
@@ -340,7 +340,7 @@ test('INAPP-212 edit a banner', async ({ page }) => {
   await page.getByLabel('Name').fill('Summer Sale 2');
   await page.getByLabel('Click URL').fill('https://example.com/new');
   const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${item.id}`);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await patched).status()).toBe(200);
   await expect(toastWithTitle(page, 'Banner updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/banners$`));
@@ -362,7 +362,7 @@ test('INAPP-215 new image story', async ({ page }) => {
   const p = await inAppProject('inapp-215');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New Story', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New story', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Image', exact: true })).toHaveClass(SELECTED);
   await expect(page.getByRole('button', { name: 'Text', exact: true })).not.toHaveClass(SELECTED);
 
@@ -370,7 +370,7 @@ test('INAPP-215 new image story', async ({ page }) => {
   await page.getByLabel('Image URL').fill('https://example.com/story.jpg');
   const clickLabel = page.locator('label[for="click-url"]');
   await expect(clickLabel).toHaveText('Click URL (optional)');
-  await page.getByLabel('CTA Text').fill('Shop Now');
+  await page.getByLabel('CTA text').fill('Shop Now');
   await expect(clickLabel).toHaveText('Click URL');
   // The label only drops "(optional)": Create stays enabled without a click URL.
   const create = page.getByRole('button', { name: 'Create', exact: true });
@@ -403,9 +403,9 @@ test('INAPP-216 new text story', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Text', exact: true })).toHaveClass(SELECTED);
-  await page.getByLabel('Story Text').fill(text);
-  await dialogField(body(page), 'Background Color').fill('#112233');
-  await dialogField(body(page), 'Text Color').fill('#ffffff');
+  await page.getByLabel('Story text').fill(text);
+  await dialogField(body(page), 'Background color').fill('#112233');
+  await dialogField(body(page), 'Text color').fill('#ffffff');
 
   const preview = cardTitled(page, 'Preview');
   const shown = preview.getByText(text, { exact: true });
@@ -433,20 +433,20 @@ test('INAPP-217 text story validation', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
   const create = page.getByRole('button', { name: 'Create', exact: true });
-  const background = dialogField(body(page), 'Background Color');
+  const background = dialogField(body(page), 'Background color');
 
   // 1. No story text.
-  await expect(page.getByLabel('Story Text')).toHaveValue('');
+  await expect(page.getByLabel('Story text')).toHaveValue('');
   await expect(create).toBeDisabled();
   // 2. Text, but the background colour cleared.
-  await page.getByLabel('Story Text').fill('Hello');
+  await page.getByLabel('Story text').fill('Hello');
   await expect(create).toBeEnabled();
   await background.fill('');
   await expect(create).toBeDisabled();
   // 3. Colour back, a CTA but no click URL.
   await background.fill('#6366f1');
   await expect(create).toBeEnabled();
-  await page.getByLabel('CTA Text').fill('Go');
+  await page.getByLabel('CTA text').fill('Go');
   await expect(create).toBeDisabled();
   // Control: the click URL makes it complete.
   await page.getByLabel('Click URL').fill('https://example.com/go');
@@ -462,9 +462,9 @@ test('INAPP-218 story colours are not validated', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
-  await page.getByLabel('Story Text').fill('Colour check');
-  await dialogField(body(page), 'Background Color').fill(background);
-  await dialogField(body(page), 'Text Color').fill(textColour);
+  await page.getByLabel('Story text').fill('Colour check');
+  await dialogField(body(page), 'Background color').fill(background);
+  await dialogField(body(page), 'Text color').fill(textColour);
 
   const created = page.waitForResponse(isItemPost);
   await page.getByRole('button', { name: 'Create', exact: true }).click();
@@ -498,27 +498,27 @@ test('INAPP-219 new carousel editor', async ({ page }) => {
   const p = await inAppProject('inapp-219');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
-  await page.getByRole('button', { name: 'New Carousel', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'New Carousel', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'New carousel', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'New carousel', exact: true })).toBeVisible();
 
   const details = cardTitled(page, 'Carousel Details');
   await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
   await expect(details.locator('label[for="description"]')).toHaveText('Description (optional)');
-  await expect(details.getByText('Aspect Ratio', { exact: true })).toBeVisible();
+  await expect(details.getByText('Aspect ratio', { exact: true })).toBeVisible();
   await expect(details.getByRole('combobox')).toHaveText('16:9');
 
-  await expect(details.getByText('Carousel Settings', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Auto Rotate')).toBeChecked();
-  await expect(page.getByLabel('Rotation Interval (seconds)')).toHaveValue('5');
-  for (const toggle of ['Show Dots', 'Show Arrows', 'Infinite Loop']) {
+  await expect(details.getByText('Carousel settings', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Auto rotate')).toBeChecked();
+  await expect(page.getByLabel('Rotation interval (seconds)')).toHaveValue('5');
+  for (const toggle of ['Show dots', 'Show arrows', 'Infinite loop']) {
     await expect(page.getByLabel(toggle), toggle).toBeChecked();
   }
 
   await expect(details.getByText('Appearance', { exact: true })).toBeVisible();
   await expect(details.locator('label[for="heading"]')).toHaveText('Heading (optional)');
   await expect(page.getByLabel('Heading')).toHaveValue('');
-  await expect(details.locator('label[for="bg-color"]')).toHaveText('Background Color (optional)');
-  await expect(page.getByLabel('Background Color')).toHaveValue('#ffffff');
+  await expect(details.locator('label[for="bg-color"]')).toHaveText('Background color (optional)');
+  await expect(page.getByLabel('Background color')).toHaveValue('#ffffff');
   await expect(details.getByPlaceholder('#ffffff')).toHaveValue('#ffffff');
   await expect(details.locator('label[for="padding"]')).toHaveText('Padding (px) (optional)');
   await expect(page.getByLabel('Padding')).toHaveValue('0');
@@ -546,7 +546,7 @@ test('INAPP-224 background colour and padding validation', async ({ page }) => {
   expect(response.status()).toBe(400);
   expect((await response.json()).message).toContain(BACKGROUND_REFUSED);
   // The failure toast names the item ("slide"), not the widget.
-  await expect(toastWithTitle(page, 'Failed to create slide')).toBeVisible();
+  await expect(toastWithTitle(page, 'Could not create slide')).toBeVisible();
 
   // 2. A spaced rgba() colour with a negative padding.
   await clearToasts(page);
@@ -557,7 +557,7 @@ test('INAPP-224 background colour and padding validation', async ({ page }) => {
   const messages: string[] = (await response.json()).message;
   expect(messages).toContain('padding must not be less than 0');
   expect(messages.join('; ')).not.toContain('backgroundColor');
-  await expect(toastWithTitle(page, 'Failed to create slide')).toBeVisible();
+  await expect(toastWithTitle(page, 'Could not create slide')).toBeVisible();
   expect(await widgetRows(p.project.id)).toEqual([]);
 
   // 3. Padding 0: saved, spaced colour included.
@@ -582,17 +582,17 @@ test('INAPP-226 edit a carousel', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}/edit`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Carousel', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit carousel', exact: true })).toBeVisible();
   await expect(page.getByLabel('Name')).toHaveValue('Ratio carousel');
   await expect(page.getByRole('combobox')).toHaveText('Custom');
-  await expect(page.getByLabel('Custom Ratio')).toHaveValue('5:4');
-  await expect(page.getByLabel('Show Dots')).not.toBeChecked();
-  await expect(page.getByLabel('Show Arrows')).toBeChecked();
+  await expect(page.getByLabel('Custom ratio')).toHaveValue('5:4');
+  await expect(page.getByLabel('Show dots')).not.toBeChecked();
+  await expect(page.getByLabel('Show arrows')).toBeChecked();
   await expect(page.getByLabel('Heading')).toHaveValue('Old heading');
 
   await page.getByLabel('Heading').fill('New heading');
   const patched = apiResponse(page, 'PATCH', `/api/banner-categories/${widget.id}`);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await patched).status()).toBe(200);
   await expect(toastWithTitle(page, 'Carousel updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/carousels/${widget.id}$`));
@@ -647,10 +647,10 @@ test('INAPP-235 single banner: no banner yet', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}`);
   await expect(page.getByText('No banner set yet.', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Set Banner', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Set Banner' });
+  await page.getByRole('button', { name: 'Set banner', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Set banner' });
   await expect(dialog.getByText('Image preview will appear here', { exact: true })).toBeVisible();
-  for (const label of ['Start Date', 'End Date', 'UTM Tracking (optional)', 'Source', 'Medium', 'Campaign', 'Content', 'Term']) {
+  for (const label of ['Start date', 'End date', 'UTM tracking (optional)', 'Source', 'Medium', 'Campaign', 'Content', 'Term']) {
     await expect(dialog.getByText(label, { exact: true }), label).toBeVisible();
   }
   const save = dialog.getByRole('button', { name: 'Save', exact: true });
@@ -661,7 +661,7 @@ test('INAPP-235 single banner: no banner yet', async ({ page }) => {
   await expect(save).toBeDisabled();
   await dialogField(dialog, 'Click URL *').fill('https://example.com/autumn');
   await expect(save).toBeEnabled();
-  await dialogField(dialog, 'CTA Text').fill('Shop');
+  await dialogField(dialog, 'CTA text').fill('Shop');
 
   const created = page.waitForResponse(isItemPost);
   await save.click();
@@ -684,7 +684,7 @@ test('INAPP-236 single banner: edit, toggle, delete', async ({ page }) => {
 
   let card = widgetItemCard(page, 'Sale old');
   await pickRowAction(card, 'Edit');
-  const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
+  const dialog = page.getByRole('dialog', { name: 'Edit banner' });
   await expect(dialogField(dialog, 'Title *')).toHaveValue('Sale old');
   await dialogField(dialog, 'Title *').fill('Sale');
   const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${items[0].id}`);
@@ -730,7 +730,7 @@ test('INAPP-238 multi-item detail with tabs', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   await expect(page.getByRole('tab', { name: 'Items (3)' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'false');
-  await expect(page.getByRole('button', { name: 'Add Item', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add item', exact: true })).toBeVisible();
   await expect(itemTitlesShown(page)).toHaveText(['Slide A', 'Slide B', 'Slide C']);
 
   const card = widgetItemCard(page, 'Slide C');
@@ -758,7 +758,7 @@ test('INAPP-239 multi-item empty state', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Items (0)' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByText('No items yet.', { exact: true })).toBeVisible();
   await expect(page.getByText('Add one to get started.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add Item', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add item', exact: true })).toBeVisible();
 });
 
 test('INAPP-241 add item validation', async ({ page }) => {
@@ -766,8 +766,8 @@ test('INAPP-241 add item validation', async ({ page }) => {
   const widget = await createWidget(p.owner, p.project.id, { name: 'Checked carousel', layout: 'carousel' });
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add Item' });
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add item' });
   await dialogField(dialog, 'Title *').fill('Bad image');
   await dialogField(dialog, 'Image URL *').fill('example.com/x.png');
   await dialogField(dialog, 'Click URL *').fill('https://example.com/x');
@@ -777,7 +777,7 @@ test('INAPP-241 add item validation', async ({ page }) => {
   const response = await refused;
   expect(response.status()).toBe(400);
   expect((await response.json()).message).toContain('imageUrl must be a URL address');
-  await expect(toastWithTitle(page, 'Failed to add banner')).toBeVisible();
+  await expect(toastWithTitle(page, 'Could not add banner')).toBeVisible();
   await expect(dialog).toBeVisible();
 
   // 2. A good image but the end before the start: refused in the page.
@@ -809,11 +809,11 @@ test('INAPP-242 edit an item', async ({ page }) => {
   const card = widgetItemCard(page, 'Slide one');
   await pickRowAction(card, 'Edit');
 
-  const dialog = page.getByRole('dialog', { name: 'Edit Banner' });
+  const dialog = page.getByRole('dialog', { name: 'Edit banner' });
   await expect(dialogField(dialog, 'Title *')).toHaveValue('Slide one');
   await expect(dialogField(dialog, 'Image URL *')).toHaveValue('https://example.com/0.png');
   await expect(dialogField(dialog, 'Click URL *')).toHaveValue('https://example.com/offer/0');
-  await expect(dialogField(dialog, 'CTA Text')).toHaveValue('Buy');
+  await expect(dialogField(dialog, 'CTA text')).toHaveValue('Buy');
   await expect(dialogField(dialog, 'Source')).toHaveValue('app');
   await expect(dialogField(dialog, 'Medium')).toHaveValue('banner');
   await expect(dialogField(dialog, 'Term')).toHaveValue('shoes');
@@ -824,10 +824,10 @@ test('INAPP-242 edit an item', async ({ page }) => {
     return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   }, at);
   const pickers = (label: string) => dialog.locator('label', { hasText: new RegExp(`^${label}$`) }).locator('..').getByRole('button');
-  await expect(pickers('Start Date')).toContainText(await hhmm(startsAt));
-  await expect(pickers('Start Date')).not.toContainText('Select start');
-  await expect(pickers('End Date')).toContainText(await hhmm(expiresAt));
-  await expect(pickers('End Date')).not.toContainText('Select end');
+  await expect(pickers('Start date')).toContainText(await hhmm(startsAt));
+  await expect(pickers('Start date')).not.toContainText('Select start');
+  await expect(pickers('End date')).toContainText(await hhmm(expiresAt));
+  await expect(pickers('End date')).not.toContainText('Select end');
 
   await dialogField(dialog, 'Click URL *').fill('https://example.com/changed');
   const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${items[0].id}`);
@@ -941,26 +941,26 @@ test('INAPP-251 edit widget settings dialog', async ({ page }) => {
   // The Settings tab's Edit opens the same dialog.
   await page.getByRole('tab', { name: 'Settings' }).click();
   await page.getByRole('tabpanel').getByRole('button', { name: 'Edit', exact: true }).click();
-  let dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
+  let dialog = page.getByRole('dialog', { name: 'Edit widget settings' });
   await expect(dialogField(dialog, 'Name')).toHaveValue('Settings carousel');
   await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
   await pickHeaderAction(page, 'Settings');
-  dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
+  dialog = page.getByRole('dialog', { name: 'Edit widget settings' });
   await dialogField(dialog, 'Name').fill('Renamed carousel');
   await dialogField(dialog, 'Description').fill('Shown on home');
   await chooseOption(dialog.getByRole('combobox'), '1:1');
   await dialogField(dialog, 'Heading').fill('Top picks');
-  await dialogField(dialog, 'Background Color').fill('#000000');
+  await dialogField(dialog, 'Background color').fill('#000000');
   await labelledNumber(dialog, 'Padding (px)').fill('2');
-  await expect(dialog.getByText('Rotation Interval (seconds)', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Rotation interval (seconds)', { exact: true })).toBeVisible();
   await dialog.getByRole('switch').click();
   await expect(dialog.getByRole('switch')).not.toBeChecked();
-  await expect(dialog.getByText('Rotation Interval (seconds)', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByText('Rotation interval (seconds)', { exact: true })).toHaveCount(0);
 
   const patched = apiResponse(page, 'PATCH', `/api/banner-categories/${widget.id}`);
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await patched).status()).toBe(200);
   await expect(toastWithTitle(page, 'Settings updated')).toBeVisible();
   await expect(dialog).toHaveCount(0);
@@ -976,12 +976,12 @@ test('INAPP-251 edit widget settings dialog', async ({ page }) => {
     autoRotate: false,
   });
 
-  // A banner (single layout) has no Auto Rotate in the dialog.
+  // A banner (single layout) has no Auto rotate in the dialog.
   await page.goto(`/projects/${p.project.id}/widgets/banners/${banner.id}`);
   await pickHeaderAction(page, 'Settings');
-  dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
+  dialog = page.getByRole('dialog', { name: 'Edit widget settings' });
   await expect(dialogField(dialog, 'Name')).toHaveValue('Settings banner');
-  await expect(dialog.getByText('Auto Rotate', { exact: true })).toHaveCount(0);
+  await expect(dialog.getByText('Auto rotate', { exact: true })).toHaveCount(0);
   await expect(dialog.getByRole('switch')).toHaveCount(0);
 });
 
@@ -992,22 +992,22 @@ test('INAPP-252 settings validation and failure', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
 
   await pickHeaderAction(page, 'Settings');
-  const dialog = page.getByRole('dialog', { name: 'Edit Widget Settings' });
-  await dialogField(dialog, 'Background Color').fill('blue');
+  const dialog = page.getByRole('dialog', { name: 'Edit widget settings' });
+  await dialogField(dialog, 'Background color').fill('blue');
   let patched = apiResponse(page, 'PATCH', `/api/banner-categories/${widget.id}`);
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   let response = await patched;
   expect(response.status()).toBe(400);
   expect((await response.json()).message).toContain(BACKGROUND_REFUSED);
-  await expect(toastWithTitle(page, 'Failed to update settings')).toBeVisible();
+  await expect(toastWithTitle(page, 'Could not update settings')).toBeVisible();
   await expect(dialog).toBeVisible();
   expect((await widgetRow(widget.id))?.background_color).toBe('#ffffff');
 
   // Expected (current code): an empty name is saved; neither side checks it.
-  await dialogField(dialog, 'Background Color').fill('#ffffff');
+  await dialogField(dialog, 'Background color').fill('#ffffff');
   await dialogField(dialog, 'Name').fill('');
   patched = apiResponse(page, 'PATCH', `/api/banner-categories/${widget.id}`);
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   response = await patched;
   expect(response.status()).toBe(200);
   await expect(toastWithTitle(page, 'Settings updated')).toBeVisible();
@@ -1022,8 +1022,8 @@ test('INAPP-254 stories detail dialog', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Items (0)' })).toBeVisible();
 
   // An image story, the default.
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-  let dialog = page.getByRole('dialog', { name: 'Image Story' });
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  let dialog = page.getByRole('dialog', { name: 'Image story' });
   await expect(dialog.getByText('Preview', { exact: true })).toBeVisible();
   await expect(dialog.getByText('Add image URL', { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Image', exact: true })).toHaveClass(SELECTED);
@@ -1037,14 +1037,14 @@ test('INAPP-254 stories detail dialog', async ({ page }) => {
 
   // A text story.
   await clearToasts(page);
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Text', exact: true }).click();
-  dialog = page.getByRole('dialog', { name: 'Text Story' });
-  await dialogField(dialog, 'Story Text *').fill('Weekend deals');
-  await dialogField(dialog, 'Background Color').fill('#112233');
-  await dialogField(dialog, 'Text Color').fill('#fafafa');
+  dialog = page.getByRole('dialog', { name: 'Text story' });
+  await dialogField(dialog, 'Story text *').fill('Weekend deals');
+  await dialogField(dialog, 'Background color').fill('#112233');
+  await dialogField(dialog, 'Text color').fill('#fafafa');
   await expect(dialog.getByText('Click URL *', { exact: true })).toHaveCount(0);
-  await dialogField(dialog, 'CTA Text (optional)').fill('Go');
+  await dialogField(dialog, 'CTA text (optional)').fill('Go');
   await expect(dialog.getByText('Click URL *', { exact: true })).toBeVisible();
   const add = dialog.getByRole('button', { name: 'Add', exact: true });
   await expect(add).toBeDisabled();
@@ -1137,14 +1137,14 @@ test('INAPP-258 item report content', async ({ page }) => {
   await expect(stat('Clicks')).toHaveText('5');
   await expect(stat('CTR')).toHaveText('25.0%');
 
-  const chart = cardTitled(page, 'Widget Performance');
+  const chart = cardTitled(page, 'Widget performance');
   await expect(chart.getByText('Aggregate traffic for the entire widget', { exact: true })).toBeVisible();
   for (const label of ['7d', '30d', '90d']) {
     const tab = chart.getByRole('tab', { name: label, exact: true });
     await expect(tab, label).toHaveAttribute('aria-selected', label === '30d' ? 'true' : 'false');
   }
 
-  const utm = page.getByText('UTM Parameters', { exact: true }).locator('xpath=ancestor::*[@data-slot="card"][1]');
+  const utm = page.getByText('UTM parameters', { exact: true }).locator('xpath=ancestor::*[@data-slot="card"][1]');
   const box = (label: string) => utm.locator('div.rounded-lg.border').filter({ has: page.locator('p', { hasText: new RegExp(`^${label}$`) }) });
   await expect(box('Source')).toContainText('app');
   await expect(box('Medium')).toContainText('banner');
@@ -1328,8 +1328,8 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
 
     for (const title of [`${label} one`, `${label} two`]) {
       await clearToasts(page);
-      await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-      const dialog = page.getByRole('dialog', { name: 'Add Item' });
+      await page.getByRole('button', { name: 'Add item', exact: true }).click();
+      const dialog = page.getByRole('dialog', { name: 'Add item' });
       await dialogField(dialog, 'Title *').fill(title);
       await dialogField(dialog, 'Image URL *').fill('https://example.com/item.png');
       await dialogField(dialog, 'Click URL *').fill('https://example.com/item');
@@ -1352,9 +1352,9 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
 
     await clearToasts(page);
     await pickHeaderAction(page, 'Settings');
-    const settings = page.getByRole('dialog', { name: 'Edit Widget Settings' });
+    const settings = page.getByRole('dialog', { name: 'Edit widget settings' });
     await dialogField(settings, 'Heading').fill(`${label} heading`);
-    await settings.getByRole('button', { name: 'Save', exact: true }).click();
+    await settings.getByRole('button', { name: 'Save changes', exact: true }).click();
     await expect(toastWithTitle(page, 'Settings updated')).toBeVisible();
 
     expect(await widgetRow(id), label).toMatchObject({ name, status: 'active', heading: `${label} heading` });
@@ -1409,7 +1409,7 @@ test('INAPP-287 outsider opening the pages', async ({ page }) => {
   for (const path of ['in-app-messages', `widgets/carousels`, `widgets/carousels/${widget.id}`, `widgets/carousels/${widget.id}/items/${items[0].id}/report`]) {
     await page.goto(`/projects/${p.project.id}/${path}`);
     await expect(page, path).toHaveURL(/\/projects$/);
-    await expect(page.getByRole('heading', { name: 'Your Projects' }), path).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' }), path).toBeVisible();
     await expect(page.getByText(secret), path).toHaveCount(0);
     expect(await page.locator('body').innerText(), path).not.toContain(secret);
   }

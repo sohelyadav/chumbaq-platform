@@ -805,7 +805,7 @@ test('PUSH-247 unregister with no token must not touch other tokens', async ({ p
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Settings');
   await expect(statusValue(page, 'Active tokens')).toHaveText('3');
-  await expect(statusValue(page, 'Logouts / opt-outs')).toHaveText('0');
+  await expect(statusValue(page, 'Sign-outs / opt-outs')).toHaveText('0');
 });
 
 test('PUSH-250 token rows belong to one project', async () => {
@@ -894,9 +894,9 @@ test('PUSH-305 a non-member opens push pages by URL', async ({ page }) => {
     expect(projectAnswer.status(), path).toBe(404);
     expect((await projectAnswer.json()).message).toBe(PROJECT_NOT_FOUND);
     await expect(page).toHaveURL(/\/projects$/);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page.getByText('Not for outsiders')).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Push notifications', exact: true })).toHaveCount(0);
   }
   expect(pushRequests).toEqual([]);
 });

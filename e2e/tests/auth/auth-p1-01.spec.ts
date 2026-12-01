@@ -114,7 +114,7 @@ async function passkeyAccount(page: Page, ip: string, label: string): Promise<Ac
 test('AUTH-001 the root path sends an anonymous visitor to the login page', async ({ page, baseURL }) => {
   await page.goto('/');
   await expect(page).toHaveURL(`${baseURL}/login`);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   // Replaced, not pushed: the tab's history is the blank start page and /login only.
   expect(await page.evaluate(() => window.history.length)).toBe(2);
 });
@@ -124,7 +124,7 @@ test('AUTH-002 the root path sends a signed-in user to the project selector', as
   await signIn(page, account);
   await page.goto('/');
   await expect(page).toHaveURL(`${baseURL}/projects`);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('AUTH-006 public pages send a signed-in user to /projects', async ({ page, clientIp, baseURL }) => {
@@ -134,7 +134,7 @@ test('AUTH-006 public pages send a signed-in user to /projects', async ({ page, 
     const before = await page.evaluate(() => window.history.length);
     await page.goto(path);
     await expect(page).toHaveURL(`${baseURL}/projects`);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     // Replaced, not pushed: the visit added one history entry, which is now /projects.
     expect(await page.evaluate(() => window.history.length)).toBe(before + 1);
   }
@@ -199,7 +199,7 @@ test('AUTH-018 client-side validation on the login form', async ({ page }) => {
   await page.goto('/login');
   const email = page.getByLabel('Email');
   const password = page.getByLabel('Password', { exact: true });
-  const login = page.getByRole('button', { name: 'Login', exact: true });
+  const login = page.getByRole('button', { name: 'Sign in', exact: true });
   const badEmail = page.getByText('Invalid email address', { exact: true });
   const noPassword = page.getByText('Password is required', { exact: true });
 
@@ -230,7 +230,7 @@ test('AUTH-021 the email is matched case-insensitively and trimmed', async ({ pa
 
   await page.goto('/login');
   await submitLogin(page, account.email.toUpperCase(), account.password);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await signOutFromMenu(page, account.name);
 
   const email = page.getByLabel('Email');
@@ -238,9 +238,9 @@ test('AUTH-021 the email is matched case-insensitively and trimmed', async ({ pa
   await expect(email).toHaveValue(account.email);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
   const sent = page.waitForRequest(isApiRequest('/api/auth/login'));
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect(((await sent).postDataJSON() as { email: string }).email).toBe(account.email);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
   const spaced = await post<{ user: { id: string } }>(
     '/api/auth/login',
@@ -259,7 +259,7 @@ test('AUTH-024 the suspended-account notice on /login?suspended=1', async ({ pag
 
   for (const path of ['/login', '/login?suspended=0']) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
     await expect(page.getByText(notice)).toHaveCount(0);
   }
 });
@@ -341,7 +341,7 @@ test('AUTH-032 the login route takes five a minute from one client', async ({ pa
   expect((await passwordStep(account, newClientIp())).status).toBe(200);
 
   // Retrying while blocked does not extend the block; once the minute is up the form signs in.
-  const login = page.getByRole('button', { name: 'Login', exact: true });
+  const login = page.getByRole('button', { name: 'Sign in', exact: true });
   await expect
     .poll(
       async () => {
@@ -352,7 +352,7 @@ test('AUTH-032 the login route takes five a minute from one client', async ({ pa
       { timeout: (retryAfter + 15) * 1000, intervals: [5_000] },
     )
     .toBe(200);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 // ---- Sign-in failure limit
@@ -429,14 +429,14 @@ test('AUTH-050 Start again returns to the password form', async ({ page, clientI
   await expect(page.getByRole('alert')).toHaveText(CODE_REFUSED);
 
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await expect(page.getByText(CODE_REFUSED)).toHaveCount(0);
   await expect(page.getByText(INVALID)).toHaveCount(0);
   await expect(page.getByLabel('Email')).toHaveValue(account.email);
   await expect(page.getByLabel('Password', { exact: true })).toHaveValue(account.password);
 
   const secondLogin = page.waitForResponse(isApi('/api/auth/login'));
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   const second = (await (await secondLogin).json()) as { data: { handle: string } };
   expect(typeof second.data.handle).toBe('string');
   expect(second.data.handle).not.toBe(firstHandle);
@@ -462,10 +462,10 @@ test('AUTH-051 an expired handle is refused on the step, which Start again recov
   expect(refreshes).toHaveLength(0);
 
   await page.getByRole('button', { name: 'Start again' }).click();
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.getByLabel('Code from your authenticator app').fill(await freshTotpCode(totp));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('AUTH-060 a cancelled passkey prompt at the second step', async ({ page, clientIp }) => {
@@ -482,7 +482,7 @@ test('AUTH-060 a cancelled passkey prompt at the second step', async ({ page, cl
 
   // The handle is still good: the next prompt, answered, signs in.
   await usePasskey.click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('AUTH-063 a staff handle is not accepted on customer routes', async ({ page, clientIp }) => {
@@ -532,7 +532,7 @@ test('AUTH-066 a factor sign-in cancels a pending staff factor reset', async ({ 
   const response = await signedIn;
   expect(response.status()).toBe(200);
   expect(((await response.json()) as { data: { factorResetPending?: boolean } }).data.factorResetPending).toBeFalsy();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
   const rows = await factorResetRows(account.userId);
   expect(rows).toHaveLength(1);
@@ -649,7 +649,7 @@ test('AUTH-077 autofill is off while tenants cannot have passkeys', async ({ pag
   expect(((await (await armed).json()) as { data: { available: boolean } }).data.available).toBe(true);
   await expect.poll(async () => (await credentialGets(page)).filter((c) => c.conditional).length).toBeGreaterThan(0);
   await submitLogin(page, account.email, account.password);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await enrolTenantPasskey(page, account);
 
   const off = await startTenantPasskeysOffApi();
@@ -667,15 +667,15 @@ test('AUTH-077 autofill is off while tenants cannot have passkeys', async ({ pag
     await forwardToApi(page, off.url, '/api/auth/passkey/');
     const offered = nextBodyOf<{ data: unknown }>(page, '/api/auth/passkey/autofill-options');
     await page.getByRole('button', { name: account.name }).click();
-    await page.getByRole('menuitem', { name: 'Log out' }).click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
     expect((await offered).data).toEqual({ available: false });
-    await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
     await expect(page).toHaveURL(/\/login$/);
 
     const verified = page.waitForResponse(isApi('/api/auth/passkey/verify'));
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
     expect((await verified).status()).toBe(200);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     // The only ceremony this page ever started is the button's: no autofill request at all.
     expect((await credentialGets(page)).map((c) => [c.conditional, c.settled])).toEqual([[false, 'resolved']]);
   } finally {
@@ -726,9 +726,9 @@ test('AUTH-080 the button stops the waiting autofill request first', async ({ pa
 
   const armed = nextBodyOf<{ data: { flowId: string } }>(page, '/api/auth/passkey/autofill-options');
   await page.getByRole('button', { name: account.name }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   const autofillFlow = (await armed).data.flowId;
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await expect.poll(async () => (await credentialGets(page)).map((c) => [c.conditional, c.settled])).toEqual([[true, 'pending']]);
 
   const since = await dbNow();
@@ -738,7 +738,7 @@ test('AUTH-080 the button stops the waiting autofill request first', async ({ pa
   const buttonFlow = ((await (await options).json()) as { data: { flowId: string } }).data.flowId;
   expect(buttonFlow).not.toBe(autofillFlow);
   expect(((await sent).postDataJSON() as { flowId: string }).flowId).toBe(buttonFlow);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText(/already pending/i)).toHaveCount(0);
 
   const calls = await credentialGets(page);

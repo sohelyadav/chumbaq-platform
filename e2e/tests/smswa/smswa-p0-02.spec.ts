@@ -474,7 +474,7 @@ test('SMSWA-191 view-as on the WhatsApp pages', async ({ page, browser, baseURL 
 
   // 3. Connect refused whatever was typed.
   await page.getByLabel('Phone number ID', { exact: true }).fill('not a number');
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill('x');
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill('x');
   await page.getByLabel('Access token', { exact: true }).fill('y');
   const [connect] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/whatsapp/providers')),

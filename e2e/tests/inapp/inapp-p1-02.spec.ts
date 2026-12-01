@@ -46,7 +46,7 @@ import type { Page } from '@playwright/test';
 /**
  * In-app messages (P1): the editor's trigger, audience and schedule steps, editing a
  * saved campaign, the campaign detail page (header, stats, time ranges, button
- * breakdown, loading and not-found), Trigger Now, and the trigger and create routes'
+ * breakdown, loading and not-found), Trigger now, and the trigger and create routes'
  * validation.
  */
 
@@ -58,21 +58,21 @@ const TRIGGER = (projectId: string) => `/api/projects/${projectId}/in-app-messag
 
 async function openNewEditor(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages/new`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New campaign', exact: true })).toBeVisible();
 }
 
 async function openEditEditor(page: Page, projectId: string, id: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages/${id}/edit`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Edit Campaign', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Edit campaign', exact: true })).toBeVisible();
 }
 
 async function nameAndTitle(page: Page, name: string, title: string): Promise<void> {
-  await editorField(page, 'Campaign Name').fill(name);
+  await editorField(page, 'Campaign name').fill(name);
   await editorField(page, 'Title *').fill(title);
 }
 
 async function saveCampaign(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).first().click();
 }
 
 /** Saves and answers the id the editor navigated to. */
@@ -93,7 +93,7 @@ async function saveRefused(page: Page, projectId: string, message: string): Prom
   const response = await posted;
   expect(response.status(), message).toBe(400);
   expect((await response.json()).message, message).toContain(message);
-  await expect(toastTitled(page, 'Failed to save'), message).toBeVisible();
+  await expect(toastTitled(page, 'Could not save'), message).toBeVisible();
   await expect(page).toHaveURL(/\/in-app-messages\/new$/);
 }
 
@@ -108,14 +108,14 @@ async function openDetail(page: Page, projectId: string, id: string, name: strin
 
 // ------------------------------------------------------------ D. Editor steps 2 to 4 ---
 
-test('INAPP-069 On Event saves the event name', async ({ page }) => {
+test('INAPP-069 On event saves the event name', async ({ page }) => {
   const p = await inAppProject('inapp-069');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Bought something', 'Thanks!');
   await stepPill(page, 2, 'Trigger').click();
-  await editorChoice(page, 'On Event').click();
-  const eventName = editorField(page, 'Event Name');
+  await editorChoice(page, 'On event').click();
+  const eventName = editorField(page, 'Event name');
   await expect(eventName).toHaveAttribute('placeholder', 'e.g. purchase_completed');
   await eventName.fill('purchase_completed');
 
@@ -123,17 +123,17 @@ test('INAPP-069 On Event saves the event name', async ({ page }) => {
   expect(await getMessage(p, id)).toMatchObject({ triggerType: 'on_event', triggerEvent: 'purchase_completed' });
 
   await openInAppList(page, p.project.id);
-  await expect(campaignRow(page, 'Bought something').getByRole('cell').nth(2)).toHaveText('On Event');
+  await expect(campaignRow(page, 'Bought something').getByRole('cell').nth(2)).toHaveText('On event');
 });
 
-test('INAPP-070 On Screen saves the screen name', async ({ page }) => {
+test('INAPP-070 On screen saves the screen name', async ({ page }) => {
   const p = await inAppProject('inapp-070');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Home screen', 'Hi on home');
   await stepPill(page, 2, 'Trigger').click();
-  await editorChoice(page, 'On Screen').click();
-  const screenName = editorField(page, 'Screen Name');
+  await editorChoice(page, 'On screen').click();
+  const screenName = editorField(page, 'Screen name');
   await expect(screenName).toHaveAttribute('placeholder', 'e.g. home, product_detail');
   await screenName.fill('home');
 
@@ -141,15 +141,15 @@ test('INAPP-070 On Screen saves the screen name', async ({ page }) => {
   expect(await getMessage(p, id)).toMatchObject({ triggerType: 'on_screen', triggerScreen: 'home' });
 
   await openInAppList(page, p.project.id);
-  await expect(campaignRow(page, 'Home screen').getByRole('cell').nth(2)).toHaveText('On Screen');
+  await expect(campaignRow(page, 'Home screen').getByRole('cell').nth(2)).toHaveText('On screen');
 });
 
-test('INAPP-073 Server Push and Scheduled triggers', async ({ page }) => {
+test('INAPP-073 Server push and Scheduled triggers', async ({ page }) => {
   const p = await inAppProject('inapp-073');
   await signIn(page, p.owner);
   const ids: Record<string, string> = {};
   for (const [label, name] of [
-    ['Server Push', 'Pushed one'],
+    ['Server push', 'Pushed one'],
     ['Scheduled', 'Timed one'],
   ]) {
     await openNewEditor(page, p.project.id);
@@ -159,7 +159,7 @@ test('INAPP-073 Server Push and Scheduled triggers', async ({ page }) => {
     await expect(editorChoice(page, label), label).toHaveClass(/border-primary/);
     ids[label] = await saveAndGetId(page, p.project.id);
   }
-  expect((await getMessage(p, ids['Server Push'])).triggerType).toBe('immediate');
+  expect((await getMessage(p, ids['Server push'])).triggerType).toBe('immediate');
   expect((await getMessage(p, ids['Scheduled'])).triggerType).toBe('scheduled');
 
   await openInAppList(page, p.project.id);
@@ -205,9 +205,9 @@ test('INAPP-076 Mixpanel cohort needs a UUID', async ({ page }) => {
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Cohort only', 'For the cohort');
-  await stepPill(page, 3, 'Users').click();
-  await editorChoice(page, 'Mixpanel Cohort').click();
-  const cohortField = editorField(page, 'Mixpanel Cohort ID');
+  await stepPill(page, 3, 'Audience').click();
+  await editorChoice(page, 'Mixpanel cohort').click();
+  const cohortField = editorField(page, 'Mixpanel cohort ID');
   await expect(cohortField).toHaveAttribute('placeholder', 'Paste cohort ID');
 
   await cohortField.fill('abc');
@@ -219,20 +219,20 @@ test('INAPP-076 Mixpanel cohort needs a UUID', async ({ page }) => {
   expect(await getMessage(p, id)).toMatchObject({ userType: 'cohort', mixpanelCohortId: cohortId });
 });
 
-test('INAPP-077 Custom Segment has no segment picker', async ({ page }) => {
+test('INAPP-077 An audience has no segment picker', async ({ page }) => {
   const p = await inAppProject('inapp-077');
   const device = await identifyDevice(p, {}, 'fp-d4');
   await signIn(page, p.owner);
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Segment only', 'For a segment');
-  await stepPill(page, 3, 'Users').click();
+  await stepPill(page, 3, 'Audience').click();
   const panel = editorPanel(page);
   // Positive control: the cohort choice does bring up a field.
-  await editorChoice(page, 'Mixpanel Cohort').click();
+  await editorChoice(page, 'Mixpanel cohort').click();
   await expect(panel.getByRole('textbox')).toHaveCount(1);
 
-  await editorChoice(page, 'Custom Segment').click();
-  await expect(editorChoice(page, 'Custom Segment')).toHaveClass(/border-primary/);
+  await editorChoice(page, 'An audience').click();
+  await expect(editorChoice(page, 'An audience')).toHaveClass(/border-primary/);
   // Expected (current code): nothing to choose a segment with.
   await expect(panel.getByRole('textbox')).toHaveCount(0);
   await expect(panel.getByRole('combobox')).toHaveCount(0);
@@ -258,8 +258,8 @@ test.describe('schedule window in Asia/Kolkata', () => {
     await openNewEditor(page, p.project.id);
     await nameAndTitle(page, 'December window', 'In December');
     await stepPill(page, 4, 'Schedule & Limits').click();
-    await pickDateTime(page, editorDate(page, 'Start Date'), new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata', '10:00');
-    await pickDateTime(page, editorDate(page, 'End Date'), new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata', '18:00');
+    await pickDateTime(page, editorDate(page, 'Start date'), new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata', '10:00');
+    await pickDateTime(page, editorDate(page, 'End date'), new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata', '18:00');
 
     const posted = createPosted(page, p.project.id);
     await saveCampaign(page);
@@ -282,13 +282,13 @@ test.describe('schedule window in Asia/Kolkata', () => {
     });
     await signIn(page, p.owner);
     await openEditEditor(page, p.project.id, message.id);
-    await expect(editorField(page, 'Campaign Name')).toHaveValue('Shifted window');
+    await expect(editorField(page, 'Campaign name')).toHaveValue('Shifted window');
     await stepPill(page, 4, 'Schedule & Limits').click();
 
     // The stored instants are shown on the page's own clock (10:00 and 18:00 in Kolkata).
-    const start = editorDate(page, 'Start Date');
+    const start = editorDate(page, 'Start date');
     await expect(start).toHaveText(shownDateTimeIn(new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata'));
-    await expect(editorDate(page, 'End Date')).toHaveText(shownDateTimeIn(new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata'));
+    await expect(editorDate(page, 'End date')).toHaveText(shownDateTimeIn(new Date('2026-12-31T12:30:00.000Z'), 'Asia/Kolkata'));
 
     // Untouched, the stored value goes back as it was.
     let patched = updatePatched(page, p.project.id, message.id);
@@ -296,7 +296,7 @@ test.describe('schedule window in Asia/Kolkata', () => {
     const reloaded = page.waitForResponse(
       (r) => r.url().endsWith(`${MESSAGES(p.project.id)}/${message.id}`) && r.request().method() === 'GET',
     );
-    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     expect((await patched).request().postDataJSON().startsAt).toBe('2026-12-01T04:30:00.000Z');
     await reloaded;
     await expect(start).toHaveText(shownDateTimeIn(new Date('2026-12-01T04:30:00.000Z'), 'Asia/Kolkata'));
@@ -305,7 +305,7 @@ test.describe('schedule window in Asia/Kolkata', () => {
     // Touched, the picked day and time are read on the page's clock and saved as that instant.
     await pickDateTime(page, start, new Date('2026-12-02T04:30:00.000Z'), 'Asia/Kolkata', '10:30');
     patched = updatePatched(page, p.project.id, message.id);
-    await page.getByRole('button', { name: 'Update', exact: true }).click();
+    await page.getByRole('button', { name: 'Save changes', exact: true }).click();
     expect((await patched).status()).toBe(200);
     expect((await getMessage(p, message.id)).startsAt).toBe('2026-12-02T05:00:00.000Z');
   });
@@ -320,16 +320,16 @@ test('INAPP-081 clearing a saved schedule date does not clear it', async ({ page
   });
   await signIn(page, p.owner);
   await openEditEditor(page, p.project.id, message.id);
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Dated');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Dated');
   await stepPill(page, 4, 'Schedule & Limits').click();
-  await expect(editorDate(page, 'Start Date')).toHaveText(shownDateTime(new Date('2026-12-01T00:00:00.000Z')));
-  await clearPickedDate(page, editorDate(page, 'Start Date'));
-  await clearPickedDate(page, editorDate(page, 'End Date'));
-  await expect(editorDate(page, 'Start Date')).toHaveText('Select start');
-  await expect(editorDate(page, 'End Date')).toHaveText('Select end');
+  await expect(editorDate(page, 'Start date')).toHaveText(shownDateTime(new Date('2026-12-01T00:00:00.000Z')));
+  await clearPickedDate(page, editorDate(page, 'Start date'));
+  await clearPickedDate(page, editorDate(page, 'End date'));
+  await expect(editorDate(page, 'Start date')).toHaveText('Select start');
+  await expect(editorDate(page, 'End date')).toHaveText('Select end');
 
   const patched = updatePatched(page, p.project.id, message.id);
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   const response = await patched;
   expect(response.status()).toBe(200);
   const sent = response.request().postDataJSON();
@@ -347,7 +347,7 @@ test('INAPP-082 frequency caps', async ({ page }) => {
   await openNewEditor(page, p.project.id);
   await nameAndTitle(page, 'Capped', 'Not too often');
   await stepPill(page, 4, 'Schedule & Limits').click();
-  const maxShows = editorNumber(page, 'Max shows per user');
+  const maxShows = editorNumber(page, 'Max shows per person');
   const minInterval = editorNumber(page, 'Min interval (seconds)');
   await expect(maxShows).toHaveAttribute('placeholder', 'Unlimited');
   await expect(minInterval).toHaveAttribute('placeholder', 'No limit');
@@ -418,12 +418,12 @@ test('INAPP-086 edit page loads the saved values', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openEditEditor(page, p.project.id, message.id);
-  await expect(editorTypeBadge(page)).toHaveText('Bottom Sheet');
+  await expect(editorTypeBadge(page)).toHaveText('Bottom sheet');
   await expect(page.getByRole('heading', { level: 1 }).locator('xpath=../following-sibling::p[1]')).toHaveText('Everything set');
-  await expect(page.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 
   // Step 1
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Everything set');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Everything set');
   await expect(editorField(page, 'Title *')).toHaveValue('All the fields');
   await expect(editorField(page, 'Body')).toHaveValue('A body worth reading');
   await expect(editorField(page, 'Image URL')).toHaveValue('https://example.com/sheet.png');
@@ -436,37 +436,37 @@ test('INAPP-086 edit page loads the saved values', async ({ page }) => {
   await expect(rows.nth(1).getByRole('combobox')).toHaveText(['Dismiss', 'Text']);
   await expect(editorField(page, 'Background')).toHaveValue('#0f172a');
   await expect(editorField(page, 'Title')).toHaveValue('#f8fafc');
-  await expect(editorField(page, 'Body Text')).toHaveValue('#e2e8f0');
-  await expect(editorField(page, 'Button Color')).toHaveValue('#22c55e');
-  await expect(editorNumber(page, 'Corner Radius')).toHaveValue('24');
-  await expect(editorSelect(page, 'Animation')).toHaveText('Slide Up');
-  await expect(page.getByText('Dismiss on Tap Outside', { exact: true }).locator('../..').getByRole('switch')).not.toBeChecked();
+  await expect(editorField(page, 'Body text')).toHaveValue('#e2e8f0');
+  await expect(editorField(page, 'Button color')).toHaveValue('#22c55e');
+  await expect(editorNumber(page, 'Corner radius')).toHaveValue('24');
+  await expect(editorSelect(page, 'Animation')).toHaveText('Slide up');
+  await expect(page.getByText('Dismiss on tap outside', { exact: true }).locator('../..').getByRole('switch')).not.toBeChecked();
   await expect(editorNumber(page, 'Auto-dismiss (seconds)')).toHaveValue('5');
 
   // Step 2
   await stepPill(page, 2, 'Trigger').click();
-  await expect(editorChoice(page, 'On Event')).toHaveClass(/border-primary/);
-  await expect(editorChoice(page, 'App Open')).not.toHaveClass(/border-primary/);
-  await expect(editorField(page, 'Event Name')).toHaveValue('checkout');
+  await expect(editorChoice(page, 'On event')).toHaveClass(/border-primary/);
+  await expect(editorChoice(page, 'App open')).not.toHaveClass(/border-primary/);
+  await expect(editorField(page, 'Event name')).toHaveValue('checkout');
   await expect(editorNumber(page, 'Delay before showing (seconds)')).toHaveValue('2');
   await expect(editorNumber(page, 'Priority')).toHaveValue('7');
 
   // Step 3
-  await stepPill(page, 3, 'Users').click();
-  await expect(editorChoice(page, 'Mixpanel Cohort')).toHaveClass(/border-primary/);
-  await expect(editorChoice(page, 'All Users')).not.toHaveClass(/border-primary/);
-  await expect(editorField(page, 'Mixpanel Cohort ID')).toHaveValue(cohortId);
+  await stepPill(page, 3, 'Audience').click();
+  await expect(editorChoice(page, 'Mixpanel cohort')).toHaveClass(/border-primary/);
+  await expect(editorChoice(page, 'Everyone')).not.toHaveClass(/border-primary/);
+  await expect(editorField(page, 'Mixpanel cohort ID')).toHaveValue(cohortId);
 
   // Step 4
   await stepPill(page, 4, 'Schedule & Limits').click();
-  await expect(editorDate(page, 'Start Date')).toHaveText(shownDateTime(new Date('2026-12-01T09:15:00.000Z')));
-  await expect(editorDate(page, 'End Date')).toHaveText(shownDateTime(new Date('2026-12-20T17:45:00.000Z')));
-  await expect(editorNumber(page, 'Max shows per user')).toHaveValue('4');
+  await expect(editorDate(page, 'Start date')).toHaveText(shownDateTime(new Date('2026-12-01T09:15:00.000Z')));
+  await expect(editorDate(page, 'End date')).toHaveText(shownDateTime(new Date('2026-12-20T17:45:00.000Z')));
+  await expect(editorNumber(page, 'Max shows per person')).toHaveValue('4');
   await expect(editorNumber(page, 'Min interval (seconds)')).toHaveValue('900');
   await expect(page.getByPlaceholder('onboarding, promo, seasonal')).toHaveValue('onboarding, promo');
   // The last step has no Next; saving is the action bar's Update.
   await expect(editorPanel(page).getByRole('button', { name: 'Next →', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Update', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 });
 
 test('INAPP-087 update a campaign', async ({ page }) => {
@@ -479,7 +479,7 @@ test('INAPP-087 update a campaign', async ({ page }) => {
   await editorField(page, 'Title *').fill('New title');
 
   const patched = updatePatched(page, p.project.id, message.id);
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await patched).status()).toBe(200);
   await expect(toastTitled(page, 'Campaign updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/in-app-messages/${message.id}/edit$`));
@@ -501,7 +501,7 @@ test('INAPP-088 editing an active campaign changes it live', async ({ page }) =>
   await expect(editorField(page, 'Title *')).toHaveValue('Before');
   await editorField(page, 'Title *').fill('Changed');
   const patched = updatePatched(page, p.project.id, message.id);
-  await page.getByRole('button', { name: 'Update', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   expect((await patched).status()).toBe(200);
   await expect(toastTitled(page, 'Campaign updated')).toBeVisible();
 
@@ -520,7 +520,7 @@ test('INAPP-092 detail header and actions for a draft', async ({ page }) => {
 
   await expect(detailBadge(page, 'Welcome modal')).toContainText('Draft');
   await expect(page.getByText(`Modal · Created ${shownDate(new Date(message.createdAt as string))}`, { exact: true })).toBeVisible();
-  expect(await headerMenuNames(page)).toEqual(['Trigger Now', 'Activate', 'Edit']);
+  expect(await headerMenuNames(page)).toEqual(['Trigger now', 'Activate', 'Edit']);
 });
 
 test('INAPP-096 activating twice writes one log entry', async () => {
@@ -571,7 +571,7 @@ test('INAPP-098 stats grid from analytics', async ({ page }) => {
     ['Clicks', '2'],
     ['CTR', '50.0%'],
     ['Dismissed', '1'],
-    ['Unique Users', '4'],
+    ['Unique people', '4'],
   ];
   for (const [label, value] of expected) {
     await expect(detailStat(page, label), label).toHaveText(value);
@@ -584,19 +584,19 @@ test('INAPP-099 stats with no events', async ({ page }) => {
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Quiet draft');
 
-  for (const label of ['Delivered', 'Impressions', 'Clicks', 'Dismissed', 'Unique Users']) {
+  for (const label of ['Delivered', 'Impressions', 'Clicks', 'Dismissed', 'Unique people']) {
     await expect(detailStat(page, label), label).toHaveText('0');
   }
   await expect(detailStat(page, 'CTR')).toHaveText('—');
-  await expect(cardTitled(page, 'Performance Over Time').getByText('No data available for this period', { exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Performance over time').getByText('No data available for this period', { exact: true })).toBeVisible();
 
-  const funnel = cardTitled(page, 'Conversion Funnel');
+  const funnel = cardTitled(page, 'Conversion funnel');
   for (const label of ['Delivered', 'Impressions', 'Clicks', 'Dismissed']) {
     await expect(funnel.locator('.recharts-yAxis .recharts-cartesian-axis-tick-value', { hasText: new RegExp(`^${label}$`) }), label).toHaveCount(1);
   }
   await expect(funnel.getByText('No analytics data yet', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Message Preview', { exact: true })).toBeVisible();
-  await expect(page.getByText('Button Click Breakdown', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Message preview', { exact: true })).toBeVisible();
+  await expect(page.getByText('Button click breakdown', { exact: true })).toHaveCount(0);
 });
 
 test('INAPP-101 time range buttons', async ({ page }) => {
@@ -624,7 +624,7 @@ test('INAPP-101 time range buttons', async ({ page }) => {
       return Math.abs(span - days * 86_400_000) < 60_000;
     });
 
-  const card = cardTitled(page, 'Performance Over Time');
+  const card = cardTitled(page, 'Performance over time');
   const rangeButton = (label: string) => card.getByRole('tab', { name: label, exact: true });
   const ticks = card.locator('.recharts-xAxis .recharts-cartesian-axis-tick');
 
@@ -654,7 +654,7 @@ test('INAPP-101 time range buttons', async ({ page }) => {
   await expect(rangeButton('All')).toHaveAttribute('aria-selected', 'true');
 });
 
-test('INAPP-105 Button Click Breakdown', async ({ page }) => {
+test('INAPP-105 Button click breakdown', async ({ page }) => {
   const p = await inAppProject('inapp-105');
   const message = await messageIn(p.owner, p.project.id, 'active', {
     name: 'Two buttons',
@@ -670,7 +670,7 @@ test('INAPP-105 Button Click Breakdown', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Two buttons');
-  const card = cardTitled(page, 'Button Click Breakdown');
+  const card = cardTitled(page, 'Button click breakdown');
   const rows = card.locator('div.rounded-lg.border');
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(0).locator('span').first()).toHaveText('start');
@@ -713,19 +713,19 @@ test('INAPP-107 detail loading and not-found states', async ({ page }) => {
   expect(gets).toHaveLength(2);
 });
 
-// ------------------------------------------------------------ G. Trigger Now ---
+// ------------------------------------------------------------ G. Trigger now ---
 
 test('INAPP-110 trigger dialog content', async ({ page }) => {
   const p = await inAppProject('inapp-110');
   const message = await createInAppMessage(p.owner, p.project.id, { name: 'Flash sale' });
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Flash sale');
-  await pickHeaderAction(page, 'Trigger Now');
+  await pickHeaderAction(page, 'Trigger now');
 
-  const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
+  const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByText('Push "Flash sale" to users immediately. Select target:', { exact: true })).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'All Users', exact: true })).toBeVisible();
+  await expect(dialog.getByText('Push "Flash sale" to people immediately. Select audience:', { exact: true })).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Everyone', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
   // One target, Cancel and the corner close button: nothing else to pick.
   await expect(dialog.getByRole('button')).toHaveCount(3);
@@ -738,10 +738,10 @@ test('INAPP-112 trigger with no devices', async ({ page }) => {
   const activityBefore = (await activityRows(p.project.id)).length;
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Nobody here');
-  await pickHeaderAction(page, 'Trigger Now');
-  const dialog = page.getByRole('dialog', { name: 'Trigger Message Now' });
+  await pickHeaderAction(page, 'Trigger now');
+  const dialog = page.getByRole('dialog', { name: 'Trigger message now' });
   const posted = page.waitForResponse((r) => r.url().endsWith(TRIGGER(p.project.id)) && r.request().method() === 'POST');
-  await dialog.getByRole('button', { name: 'All Users', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Everyone', exact: true }).click();
   const response = await posted;
   expect(response.status()).toBe(201);
   expect((await response.json()).data).toEqual({ queued: 0 });
@@ -763,8 +763,8 @@ test('INAPP-115 trigger works on a draft message', async ({ page }) => {
   await signIn(page, p.owner);
   await openDetail(page, p.project.id, message.id, 'Never activated');
   await expect(detailBadge(page, 'Never activated')).toContainText('Draft');
-  await pickHeaderAction(page, 'Trigger Now');
-  await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger now');
+  await page.getByRole('dialog', { name: 'Trigger message now' }).getByRole('button', { name: 'Everyone', exact: true }).click();
   await expect(toastTitled(page, 'Queued for 1 devices')).toBeVisible();
   expect((await pendingRows(message.id)).map((r) => r.device_fingerprint)).toEqual([device.fingerprint]);
 

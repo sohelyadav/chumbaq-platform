@@ -415,7 +415,7 @@ test('AUTH-199 TOTP re-authentication in the dialog', async ({ page, clientIp })
   await page.getByRole('button', { name: 'Lost your device? Use a recovery code' }).click();
   await page.getByLabel('Recovery code').fill(totp.recoveryCodes[0]);
   await page.getByRole('button', { name: 'Use recovery code' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const [session] = await sessionsSince(account.userId, since);
   expect(session.amr).not.toContain('totp');
   await seedStaffLink(account.userId);
@@ -743,7 +743,7 @@ test("AUTH-222 a super admin's customer passkey without user verification is ref
   // Signed in with verification, then the same downgrade on re-authentication.
   await authenticator.setUserVerified(true);
   await usePasskey.click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await seedStaffLink(account.userId);
   await makeSignInStale(account.userId);
   await page.reload();
@@ -798,7 +798,7 @@ test('AUTH-224 a passkey whose signature counter did not advance is refused ever
   await page.getByRole('button', { name: 'Lost your device? Use a recovery code' }).click();
   await page.getByLabel('Recovery code').fill(recoveryCodes[0]);
   await page.getByRole('button', { name: 'Use recovery code' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await seedStaffLink(account.userId);
   await makeSignInStale(account.userId);
   await page.reload();

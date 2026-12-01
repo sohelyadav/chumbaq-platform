@@ -61,7 +61,7 @@ async function slowDown(page: import('@playwright/test').Page, pattern: string, 
 /** The edit page once its form holds the link's stored values. */
 async function openEdit(page: import('@playwright/test').Page, projectId: string, link: SeededLink): Promise<void> {
   await page.goto(`/projects/${projectId}/links/${link.id}/edit`);
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
   await expect(page.getByPlaceholder('https://example.com/page')).toHaveValue(link.longUrl);
 }
 
@@ -73,7 +73,7 @@ async function toggleActive(page: import('@playwright/test').Page, projectId: st
   await expect(active).toHaveAttribute('aria-checked', String(!on));
   await active.click();
   await expect(active).toHaveAttribute('aria-checked', String(on));
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/links/${link.id}$`));
 }
@@ -125,7 +125,7 @@ test('LINK-127 save changes to a link', async ({ page, clientIp }) => {
   await page.getByPlaceholder('https://example.com/page').fill('https://example.com/new');
   await page.getByPlaceholder('My awesome link').fill('Renamed');
   await slowDown(page, `**/api/links/${link.id}`, 'PATCH');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('button', { name: 'Saving...' })).toBeVisible();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
@@ -230,12 +230,12 @@ test('LINK-138 edit by role, other tenants and view-as', async ({ browser, baseU
   await expect(viewAs.getByPlaceholder('My awesome link')).toHaveValue('By member');
   await viewAs.getByPlaceholder('My awesome link').fill('By staff');
   const answered = viewAs.waitForResponse((r) => r.url().endsWith(`/api/links/${link.id}`) && r.request().method() === 'PATCH');
-  await viewAs.getByRole('button', { name: 'Save Changes' }).click();
+  await viewAs.getByRole('button', { name: 'Save changes' }).click();
   const response = await answered;
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
   await expect(toast(viewAs, 'Read-only session')).toContainText(READ_ONLY);
-  await expect(toast(viewAs, 'Error')).toContainText('Failed to update link');
+  await expect(toast(viewAs, 'Error')).toContainText('Could not update link');
   await expect(viewAs).toHaveURL(new RegExp(`/links/${link.id}/edit$`));
   await viewAs.context().close();
 
@@ -260,8 +260,8 @@ test('LINK-139 delete a link from the detail page', async ({ page, clientIp }) =
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/${link.id}`);
   await linkActionsButton(page).click();
-  await page.getByRole('menuitem', { name: 'Delete Link' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Delete Link' });
+  await page.getByRole('menuitem', { name: 'Delete link' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete link' });
   await expect(dialog).toContainText('This will permanently delete this link and all its analytics data.');
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
   await slowDown(page, `**/api/links/${link.id}`, 'DELETE');
@@ -311,14 +311,14 @@ test('LINK-144 delete by role, other tenants and view-as', async ({ browser, bas
   const viewAs = await openViewAs(browser, baseURL, await startViewAs(browser, baseURL, owner));
   await viewAs.goto(`/projects/${p1.id}/links/${kept.id}`);
   await linkActionsButton(viewAs).click();
-  await viewAs.getByRole('menuitem', { name: 'Delete Link' }).click();
+  await viewAs.getByRole('menuitem', { name: 'Delete link' }).click();
   const answered = viewAs.waitForResponse((r) => r.url().endsWith(`/api/links/${kept.id}`) && r.request().method() === 'DELETE');
-  await viewAs.getByRole('dialog', { name: 'Delete Link' }).getByRole('button', { name: 'Delete', exact: true }).click();
+  await viewAs.getByRole('dialog', { name: 'Delete link' }).getByRole('button', { name: 'Delete', exact: true }).click();
   const response = await answered;
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
   await expect(toast(viewAs, 'Read-only session')).toContainText(READ_ONLY);
-  await expect(toast(viewAs, 'Error')).toContainText('Failed to delete link');
+  await expect(toast(viewAs, 'Error')).toContainText('Could not delete link');
   await expect(viewAs).toHaveURL(new RegExp(`/links/${kept.id}$`));
   await viewAs.context().close();
 

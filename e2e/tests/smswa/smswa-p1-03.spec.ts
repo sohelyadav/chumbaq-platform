@@ -357,9 +357,9 @@ test('SMSWA-177 audience, reach and opt-in wording', async ({ page }) => {
 
   const audience = card(page, 'Audience');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   const segment = audience.getByRole('combobox').nth(1);
-  await expect(segment).toHaveText('Choose a segment');
+  await expect(segment).toHaveText('Choose an audience');
   await expect(send).toBeDisabled();
 
   await segment.click();
@@ -377,7 +377,7 @@ test('SMSWA-177 audience, reach and opt-in wording', async ({ page }) => {
   // S1 and S2 now; S3 opted out and S5 has no country code.
   await expect(reachLine(page)).toHaveText('2 recipient(s)');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await audience.getByRole('combobox').nth(1).click();
   await page.getByRole('option', { name: empty.name, exact: true }).click();
   await expect(reachLine(page)).toHaveText('Nobody here can be messaged.');

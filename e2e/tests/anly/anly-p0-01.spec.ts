@@ -93,7 +93,7 @@ test('ANLY-005 project the user cannot see sends them back to the selector', asy
     expect(answer.status(), section).toBe(404);
     expect((await answer.json()).message).toBe(PROJECT_NOT_FOUND);
     await expect(page).toHaveURL(/\/projects$/);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page.getByText(project.name)).toHaveCount(0);
   }
   expect(dataRequests).toEqual([]);
@@ -126,11 +126,11 @@ test('ANLY-012 stat cards count real clicks', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/analytics`);
   await expect(page.getByRole('heading', { level: 1, name: 'Analytics' })).toBeVisible();
-  await expect(statValue(page, 'Total Clicks')).toHaveText('4');
-  await expect(statValue(page, 'Unique Visitors')).toHaveText('2');
-  await expect(statValue(page, 'Store Redirects')).toHaveText('0');
+  await expect(statValue(page, 'Total clicks')).toHaveText('4');
+  await expect(statValue(page, 'Unique visitors')).toHaveText('2');
+  await expect(statValue(page, 'Store redirects')).toHaveText('0');
   await expect(statValue(page, 'Installs')).toHaveText('0');
-  await expect(statValue(page, 'Conversion Rate')).toHaveText('0.0%');
+  await expect(statValue(page, 'Conversion rate')).toHaveText('0.0%');
 });
 
 test('ANLY-036 a referrer containing markup is shown as text', async ({ page, clientIp }) => {
@@ -146,7 +146,7 @@ test('ANLY-036 a referrer containing markup is shown as text', async ({ page, cl
   const dialogs = collectDialogs(page);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/analytics`);
-  const card = cardTitled(page, 'Top Referrers');
+  const card = cardTitled(page, 'Top referrers');
   await expect(card.getByRole('cell', { name: referer, exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(dialogs).toEqual([]);
@@ -173,9 +173,9 @@ test('ANLY-040 only this project\'s clicks are counted', async ({ page, clientIp
   });
   await signIn(page, owner);
   await page.goto(`/projects/${p1.id}/analytics`);
-  await expect(statValue(page, 'Total Clicks')).toHaveText('0');
-  await expect(statValue(page, 'Unique Visitors')).toHaveText('0');
-  await expect(statValue(page, 'Conversion Rate')).toHaveText('0.0%');
+  await expect(statValue(page, 'Total clicks')).toHaveText('0');
+  await expect(statValue(page, 'Unique visitors')).toHaveText('0');
+  await expect(statValue(page, 'Conversion rate')).toHaveText('0.0%');
   await expect(page.getByText('No click data for this period')).toBeVisible();
   await expect(page.getByText('No device data')).toBeVisible();
   await expect(page.getByText('No geographic data')).toBeVisible();
@@ -249,7 +249,7 @@ test('ANLY-047 a second project id in the query is checked', async () => {
 // Attribution page
 // ---------------------------------------------------------------------------
 
-test('ANLY-053 Last Touch gives the newest touchpoint all the credit', async ({ page }) => {
+test('ANLY-053 Last touch gives the newest touchpoint all the credit', async ({ page }) => {
   const p = await sdkProject('anly053');
   const link = await seedLink(p.owner, p.project.id, 'anly053');
   await seedTouchpoints(p.project.id, [
@@ -265,9 +265,9 @@ test('ANLY-053 Last Touch gives the newest touchpoint all the credit', async ({ 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
   await expect(page.getByRole('heading', { level: 1, name: 'Attribution' })).toBeVisible();
-  await expect(page.getByRole('combobox')).toHaveText('Last Touch');
-  const card = cardTitled(page, 'Channel Attribution');
-  await expect(card.getByText('Credit distribution across channels using Last Touch model')).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveText('Last touch');
+  const card = cardTitled(page, 'Channel attribution');
+  await expect(card.getByText('Credit distribution across channels using Last touch model')).toBeVisible();
   await expect(card.locator('tbody tr')).toHaveCount(3);
   // Sorted by credit; the two with none keep the order the model listed them (newest first).
   expect(await bodyRows(card)).toEqual([
@@ -312,20 +312,20 @@ test('ANLY-067 channel and campaign names are shown as text', async ({ page }) =
   const dialogs = collectDialogs(page);
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/attribution`);
-  const channels = cardTitled(page, 'Channel Attribution');
+  const channels = cardTitled(page, 'Channel attribution');
   await expect(channels.getByText(channel, { exact: true })).toBeVisible();
-  const campaigns = cardTitled(page, 'Campaign Attribution');
+  const campaigns = cardTitled(page, 'Campaign attribution');
   await expect(campaigns.getByRole('cell', { name: campaign, exact: true })).toBeVisible();
   await expect(campaigns.getByText(channel, { exact: true })).toBeVisible();
-  await expect(cardTitled(page, 'Model Comparison').getByText(channel, { exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Model comparison').getByText(channel, { exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(await scriptsContaining(page, 'alert(1)')).toBe(0);
 
   await page.goto(`/projects/${p.project.id}/touchpoints`);
-  await expect(cardTitled(page, 'Channel Distribution').getByText(channel, { exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Channel distribution').getByText(channel, { exact: true })).toBeVisible();
   await page.getByPlaceholder('Enter distinct ID...').fill('u-xss');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  const journey = cardTitled(page, 'User Journey');
+  const journey = cardTitled(page, 'Journey');
   await expect(journey.getByText(`Campaign: ${campaign}`, { exact: true })).toBeVisible();
   await expect(journey.getByText(channel, { exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -400,15 +400,15 @@ test('ANLY-098 a tracked event appears in the log', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/events`);
   await expect(page.getByRole('heading', { level: 1, name: 'Events' })).toBeVisible();
 
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.locator('tbody tr')).toHaveCount(1);
   expect(await bodyRows(log)).toEqual([['', 'checkout_started', 'user-abcdefg', '—', eventTimeLabel(at)]]);
 
-  const top = cardTitled(page, 'Top Events');
+  const top = cardTitled(page, 'Top events');
   await expect(top.getByText('checkout_started', { exact: true })).toBeVisible();
   await expect(top.getByText('1', { exact: true })).toBeVisible();
 
-  const volume = page.locator('[data-slot="card"]').filter({ hasText: 'Event Volume' });
+  const volume = page.locator('[data-slot="card"]').filter({ hasText: 'Event volume' });
   await expect(volume.getByText('No events in this period')).toHaveCount(0);
   await expect(volume.locator('.recharts-area')).toHaveCount(1);
   const points = await api<Array<{ date: string; count: number }>>('GET', `/api/projects/${p.project.id}/events/volume`, undefined, {
@@ -436,9 +436,9 @@ test('ANLY-110 event names and properties with markup are shown as text', async 
   const dialogs = collectDialogs(page);
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/events`);
-  const log = cardTitled(page, 'Event Log');
+  const log = cardTitled(page, 'Event log');
   await expect(log.getByText(name, { exact: true })).toBeVisible();
-  await expect(cardTitled(page, 'Top Events').getByText(name, { exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Top events').getByText(name, { exact: true })).toBeVisible();
 
   await page.getByRole('combobox').click();
   await expect(page.getByRole('option', { name: `${name} (1)`, exact: true })).toBeVisible();
@@ -703,7 +703,7 @@ test('ANLY-136 view-as cannot open a project the tenant only joined', async ({ p
   const [answer] = await Promise.all([responseFor(page, `/api/projects/${joined.id}`), page.goto(`/projects/${joined.id}/analytics`)]);
   expect(answer.status()).toBe(404);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText(joined.name)).toHaveCount(0);
   expect(dataRequests).toEqual([]);
 

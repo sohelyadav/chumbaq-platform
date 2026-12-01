@@ -77,13 +77,13 @@ function nextTimeseries(page: Page, linkId: string, granularity: string): Promis
 /** Opens the link's detail page and waits for its tiles. */
 async function openDetail(page: Page, projectId: string, linkId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/links/${linkId}`);
-  await expect(page.getByText('Total Clicks', { exact: true })).toBeVisible();
+  await expect(page.getByText('Total clicks', { exact: true })).toBeVisible();
 }
 
 /** The edit page once its form holds the link's stored values. */
 async function openEdit(page: Page, projectId: string, link: { id: string; longUrl: string }): Promise<void> {
   await page.goto(`/projects/${projectId}/links/${link.id}/edit`);
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
   await expect(page.getByPlaceholder('https://example.com/page')).toHaveValue(link.longUrl);
 }
 
@@ -120,9 +120,9 @@ test('LINK-087 deep-link tiles read "Not configured" on a web-only link', async 
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await expect(statTile(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
-  await expect(statTile(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*2$/);
-  for (const label of ['Store Redirects', 'Installs', 'Conversion']) {
+  await expect(statTile(page, 'Total clicks')).toHaveText(/^Total clicks\s*2$/);
+  await expect(statTile(page, 'Unique visitors')).toHaveText(/^Unique visitors\s*2$/);
+  for (const label of ['Store redirects', 'Installs', 'Conversion']) {
     await expect(statTile(page, label)).toHaveText(new RegExp(`^${label}\\s*Not configured$`));
   }
 
@@ -133,7 +133,7 @@ test('LINK-087 deep-link tiles read "Not configured" on a web-only link', async 
   await expect(statTile(page, 'Installs')).toHaveText(/^Installs\s*Not configured$/);
 });
 
-test('LINK-088 Click Trends ranges and their requests', async ({ page, clientIp }) => {
+test('LINK-088 Click trends ranges and their requests', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/trends', shortCode: uniqueCode('trends') });
   await clickFrom(link, newClientIp());
@@ -151,7 +151,7 @@ test('LINK-088 Click Trends ranges and their requests', async ({ page, clientIp 
   const sevenPoints = ((await seven.json()) as { data: { date: string; clicks: number }[] }).data;
   expect(sevenPoints.map((p) => p.clicks)).toEqual([1]);
 
-  const trends = page.locator('[data-slot="card"]', { has: page.getByText('Click Trends', { exact: true }) });
+  const trends = page.locator('[data-slot="card"]', { has: page.getByText('Click trends', { exact: true }) });
   const ticks = trends.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value');
   await expect(ticks).toHaveText([axisLabel(new Date(sevenPoints[0].date))]);
   await expect(page.getByRole('tab', { name: '7d', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -211,15 +211,15 @@ test('LINK-092 QR code dialog shows a scannable code for the short link', async 
   });
   await openDetail(page, project.id, link.id);
   await labelledBlock(page, 'Short URL').getByRole('button').nth(1).click();
-  const dialog = page.getByRole('dialog', { name: 'QR Code' });
+  const dialog = page.getByRole('dialog', { name: 'QR code' });
   await expect(dialog).toBeVisible();
   await expect(dialog.locator('div.animate-pulse')).toBeVisible();
-  await expect(dialog.getByRole('img', { name: 'QR Code' })).toHaveCount(0);
+  await expect(dialog.getByRole('img', { name: 'QR code' })).toHaveCount(0);
   release();
 
   const origin = new URL(page.url()).origin;
   await expect(dialog).toHaveAccessibleDescription(`${origin}/${code}`);
-  const image = dialog.getByRole('img', { name: 'QR Code' });
+  const image = dialog.getByRole('img', { name: 'QR code' });
   await expect(image).toBeVisible();
   const src = (await image.getAttribute('src'))!;
   expect(decodeQr(pngBytes(src))).toBe(`${stackEnv().APP_URL}/${code}`);
@@ -239,11 +239,11 @@ test('LINK-094 Devices & Browsers breakdown', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await expect(page.getByRole('heading', { name: 'Device Type', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Device type', exact: true })).toBeVisible();
   await expect(page.locator('.recharts-legend-item-text')).toHaveText(['Mobile', 'Desktop']);
   // The client with no OS is left out of the OS list, so the shares are of four.
-  await expect(barListRows(page, 'Operating System')).toHaveCount(3);
-  expect(textOf(await barListRows(page, 'Operating System').allTextContents())).toEqual(['iOS250%', 'Android125%', 'Windows125%']);
+  await expect(barListRows(page, 'Operating system')).toHaveCount(3);
+  expect(textOf(await barListRows(page, 'Operating system').allTextContents())).toEqual(['iOS250%', 'Android125%', 'Windows125%']);
   await expect(barListRows(page, 'Browser')).toHaveCount(2);
   expect(textOf(await barListRows(page, 'Browser').allTextContents()).sort()).toEqual(['Chrome250%', 'Mobile Safari250%']);
 });
@@ -258,7 +258,7 @@ test('LINK-096 Geography tab with local clicks', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
   await page.getByRole('tab', { name: 'Geography' }).click();
-  await expect(page.getByText('Geographic Distribution', { exact: true })).toBeVisible();
+  await expect(page.getByText('Geographic distribution', { exact: true })).toBeVisible();
   await expect(page.getByText('Where your clicks are coming from', { exact: true })).toBeVisible();
 
   const table = page.getByRole('table');
@@ -338,21 +338,21 @@ test('LINK-103 conversion funnel', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
   await page.getByRole('tab', { name: 'Referrers & Conversions' }).click();
-  const funnel = card(page, 'Conversion Funnel');
+  const funnel = card(page, 'Conversion funnel');
   await expect(funnel.getByText('From click to install to conversion', { exact: true })).toBeVisible();
   const rate = (label: string) => funnel.getByText(label, { exact: true }).locator('xpath=..');
-  await expect(rate('Store Redirect Rate')).toHaveText(/^Store Redirect Rate\s*0\.0%$/);
-  await expect(rate('Install Rate')).toHaveText(/^Install Rate\s*20\.0%$/);
+  await expect(rate('Store redirect rate')).toHaveText(/^Store redirect rate\s*0\.0%$/);
+  await expect(rate('Install rate')).toHaveText(/^Install rate\s*20\.0%$/);
   // The bar counts every conversion; the rate counts signups only.
-  await expect(rate('Conversion Rate')).toHaveText(/^Conversion Rate\s*10\.0%$/);
+  await expect(rate('Conversion rate')).toHaveText(/^Conversion rate\s*10\.0%$/);
 
   // Each bar's value, read from the chart's tooltip over its row.
   const stages = funnel.locator('.recharts-yAxis .recharts-cartesian-axis-tick-value');
-  await expect(stages).toHaveText(['Clicks', 'Store Redirects', 'Installs', 'Conversions']);
+  await expect(stages).toHaveText(['Clicks', 'Store redirects', 'Installs', 'Conversions']);
   await funnel.locator('.recharts-wrapper').scrollIntoViewIfNeeded();
   const plot = (await funnel.locator('.recharts-cartesian-grid').boundingBox())!;
   const tooltip = funnel.locator('.recharts-tooltip-wrapper');
-  const expected: Record<string, number> = { Clicks: 10, 'Store Redirects': 0, Installs: 2, Conversions: 3 };
+  const expected: Record<string, number> = { Clicks: 10, 'Store redirects': 0, Installs: 2, Conversions: 3 };
   for (const [i, stage] of Object.keys(expected).entries()) {
     const tick = (await stages.nth(i).boundingBox())!;
     await page.mouse.move(plot.x + plot.width / 2, tick.y + tick.height / 2);
@@ -367,16 +367,16 @@ test('LINK-107 actions menu items', async ({ page, clientIp }) => {
   await openDetail(page, project.id, link.id);
   await linkActionsButton(page).click();
   const menu = page.getByRole('menu');
-  await expect(menu.getByRole('menuitem')).toHaveText(['Edit Link', 'Export CSV', 'Delete Link']);
-  // The separator sits between Export CSV and Delete Link.
+  await expect(menu.getByRole('menuitem')).toHaveText(['Edit link', 'Export CSV', 'Delete link']);
+  // The separator sits between Export CSV and Delete link.
   const order = await menu.locator(':scope > *').evaluateAll((nodes) => nodes.map((n) => n.getAttribute('role') === 'separator' ? '---' : n.textContent?.trim()));
-  expect(order).toEqual(['Edit Link', 'Export CSV', '---', 'Delete Link']);
-  await expect(menu.getByRole('menuitem', { name: 'Delete Link' })).toHaveClass(/(^|\s)text-destructive(\s|$)/);
-  await expect(menu.getByRole('menuitem', { name: 'Edit Link' })).not.toHaveClass(/(^|\s)text-destructive(\s|$)/);
+  expect(order).toEqual(['Edit link', 'Export CSV', '---', 'Delete link']);
+  await expect(menu.getByRole('menuitem', { name: 'Delete link' })).toHaveClass(/(^|\s)text-destructive(\s|$)/);
+  await expect(menu.getByRole('menuitem', { name: 'Edit link' })).not.toHaveClass(/(^|\s)text-destructive(\s|$)/);
 
-  await menu.getByRole('menuitem', { name: 'Edit Link' }).click();
+  await menu.getByRole('menuitem', { name: 'Edit link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}/edit$`));
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
 });
 
 test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, clientIp }) => {
@@ -396,8 +396,8 @@ test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, c
   });
   await stubMapTiles(viewAs);
   await openDetail(viewAs, project.id, link.id);
-  await expect(statTile(viewAs, 'Total Clicks')).toHaveText(/^Total Clicks\s*2$/);
-  await expect(barListRows(viewAs, 'Operating System')).toHaveCount(2);
+  await expect(statTile(viewAs, 'Total clicks')).toHaveText(/^Total clicks\s*2$/);
+  await expect(barListRows(viewAs, 'Operating system')).toHaveCount(2);
   await expect(labelledBlock(viewAs, 'Destination').getByRole('link')).toHaveText('https://example.com/view');
 
   await viewAs.getByRole('tab', { name: 'Geography' }).click();
@@ -405,14 +405,14 @@ test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, c
 
   await viewAs.getByRole('tab', { name: 'Referrers & Conversions' }).click();
   await expect(card(viewAs, 'Referrers').locator('tbody').getByRole('row').first()).toContainText('https://ref.example.com/p');
-  await expect(card(viewAs, 'Conversion Funnel').getByText('Install Rate', { exact: true })).toBeVisible();
+  await expect(card(viewAs, 'Conversion funnel').getByText('Install rate', { exact: true })).toBeVisible();
 
-  await viewAs.getByRole('tab', { name: 'A/B Testing' }).click();
+  await viewAs.getByRole('tab', { name: 'A/B testing' }).click();
   await expect(variantRow(viewAs, 'Variant V')).toContainText('40% traffic');
 
   await viewAs.getByRole('tab', { name: 'Overview' }).click();
   await labelledBlock(viewAs, 'Short URL').getByRole('button').nth(1).click();
-  const image = viewAs.getByRole('dialog', { name: 'QR Code' }).getByRole('img', { name: 'QR Code' });
+  const image = viewAs.getByRole('dialog', { name: 'QR code' }).getByRole('img', { name: 'QR code' });
   await expect(image).toBeVisible();
   expect(decodeQr(pngBytes((await image.getAttribute('src'))!))).toBe(`${stackEnv().APP_URL}/${code}`);
 
@@ -425,9 +425,9 @@ test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, c
 
 async function openAddVariant(page: Page, projectId: string, link: SeededLink) {
   await openDetail(page, projectId, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
-  await page.getByRole('button', { name: 'Add First Variant' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add A/B Test Variant' });
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
+  await page.getByRole('button', { name: 'Add first variant' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add A/B test variant' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -437,7 +437,7 @@ async function submitVariant(page: Page, dialog: ReturnType<Page['getByRole']>, 
   await dialog.getByPlaceholder('https://example.com/page-b').fill(fields.url);
   await dialog.locator('input[type=number]').fill(fields.weight);
   const answered = page.waitForResponse((r) => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/links/${linkId}/variants`);
-  await dialog.getByRole('button', { name: 'Add Variant' }).click();
+  await dialog.getByRole('button', { name: 'Add variant' }).click();
   return answered;
 }
 
@@ -453,7 +453,7 @@ test('LINK-114 variant refused by the API leaves the dialog open', async ({ page
   expect(badUrl.status()).toBe(400);
   expect(((await badUrl.json()) as { message: string[] }).message).toContain('longUrl must be a URL address');
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Add Variant' })).toBeEnabled();
+  await expect(dialog.getByRole('button', { name: 'Add variant' })).toBeEnabled();
 
   const heavy = await submitVariant(page, dialog, link.id, { name: 'Bad', url: 'https://example.com/heavy', weight: '150' });
   expect(heavy.status()).toBe(400);
@@ -495,7 +495,7 @@ test('LINK-116 delete a variant', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
   await expect(variantRow(page, 'A')).toHaveCount(1);
   await expect(variantRow(page, 'B')).toHaveCount(1);
 
@@ -514,7 +514,7 @@ test('LINK-116 delete a variant', async ({ page, clientIp }) => {
   // Deleting the last one brings back the empty state.
   await variantRow(page, 'A').getByRole('button').click();
   await expect(page.getByText('No variants configured', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add First Variant' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add first variant' })).toBeVisible();
 });
 
 test('LINK-117 variants API validation', async ({ clientIp }) => {
@@ -629,8 +629,8 @@ test('LINK-126 edit page is prefilled', async ({ page, clientIp }) => {
   await signIn(page, owner);
   await openDetail(page, project.id, created.id);
   await linkActionsButton(page).click();
-  await page.getByRole('menuitem', { name: 'Edit Link' }).click();
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Edit link' }).click();
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
   await expect(page.getByText('Short code:')).toHaveText(`Short code: ${code}`);
   await expect(page.getByPlaceholder('https://example.com/page')).toHaveValue('https://example.com/full');
   await expect(page.getByPlaceholder('My awesome link')).toHaveValue('Everything set');
@@ -639,22 +639,22 @@ test('LINK-126 edit page is prefilled', async ({ page, clientIp }) => {
   const values = await page.locator('input, textarea').evaluateAll((nodes) => nodes.map((n) => (n as HTMLInputElement).value));
   expect(values).not.toContain(code);
 
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
   await expect(page.getByPlaceholder('myapp://path').nth(0)).toHaveValue('https://example.com/app/ios');
   await expect(page.getByPlaceholder('myapp://path').nth(1)).toHaveValue('https://example.com/app/android');
   await expect(page.getByPlaceholder('https://apps.apple.com/...')).toHaveValue('https://example.com/ios-fallback');
   await expect(page.getByPlaceholder('https://play.google.com/...')).toHaveValue('https://example.com/android-fallback');
-  await expect(editField(page, 'Deep Link Parameters (JSON)', 'textarea')).toHaveValue('{\n  "screen": "p"\n}');
+  await expect(editField(page, 'Deep link parameters (JSON)', 'textarea')).toHaveValue('{\n  "screen": "p"\n}');
 
-  await page.getByRole('tab', { name: 'Social Preview' }).click();
-  await expect(editField(page, 'OG Title')).toHaveValue('OG title');
-  await expect(editField(page, 'OG Description', 'textarea')).toHaveValue('OG description');
-  await expect(editField(page, 'OG Image URL')).toHaveValue('https://example.com/og.png');
+  await page.getByRole('tab', { name: 'Social preview' }).click();
+  await expect(editField(page, 'OG title')).toHaveValue('OG title');
+  await expect(editField(page, 'OG description', 'textarea')).toHaveValue('OG description');
+  await expect(editField(page, 'OG image URL')).toHaveValue('https://example.com/og.png');
 
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('switch')).toHaveAttribute('aria-checked', 'false');
   await expect(expiryPicker(page)).toHaveText(expiryLabel(stored.expiresAt.slice(0, 16)));
-  await expect(page.getByRole('button', { name: 'Save Changes' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible();
 });
 
@@ -666,21 +666,21 @@ test('LINK-128 edit validation messages', async ({ page, clientIp }) => {
   await openEdit(page, project.id, link);
 
   await page.getByPlaceholder('https://example.com/page').fill('');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByText('Must be a valid URL', { exact: true })).toBeVisible();
 
   await page.getByPlaceholder('https://example.com/page').fill('https://example.com/valid');
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
-  await editField(page, 'Deep Link Parameters (JSON)', 'textarea').fill('{bad');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
+  await editField(page, 'Deep link parameters (JSON)', 'textarea').fill('{bad');
+  await page.getByRole('button', { name: 'Save changes' }).click();
   const invalid = toast(page, 'Invalid JSON');
   await expect(invalid).toBeVisible();
   await expect(invalid).toContainText('Deep link params must be valid JSON');
   await expect(page).toHaveURL(new RegExp(`/links/${link.id}/edit$`));
 
   // A valid save sends its PATCH, so the two refusals above sent none.
-  await editField(page, 'Deep Link Parameters (JSON)', 'textarea').fill('{"ok": true}');
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await editField(page, 'Deep link parameters (JSON)', 'textarea').fill('{"ok": true}');
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   expect(patches).toHaveLength(1);
 });
@@ -705,7 +705,7 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
   const expiry = expiryPicker(page);
   await expect(expiry).not.toHaveText('No expiry');
   await pickExpiry(page, datetimeLocal(new Date(Date.now() + 7 * DAY_MS)));
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'Extend me' })).toBeVisible();
@@ -717,7 +717,7 @@ test('LINK-133 extend an expired link', async ({ page, clientIp }) => {
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(expiry).not.toHaveText('No expiry');
   await clearExpiry(page);
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toast(page, 'Link updated')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
   await expect(labelledBlock(page, 'Expires')).toHaveText(/^Expires\s*Never$/);

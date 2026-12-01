@@ -194,7 +194,7 @@ test('SEG-063 a saved audience loads into the editor as saved', async ({ page, c
   await expect(kept.getByRole('combobox').nth(0)).toHaveText('Materialised');
   await expect(kept.locator('input[type="number"]')).toHaveValue('15');
   await expect(kept.getByRole('combobox').nth(1)).toHaveText('Draft');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 
   // A count is fetched for exactly the stored definition.
   const response = await counted;
@@ -205,7 +205,7 @@ test('SEG-063 a saved audience loads into the editor as saved', async ({ page, c
   // the fixture is one the editor itself produces.
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && new URL(r.url()).pathname === `/api/projects/${pid}/segments/${mixed.id}`),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.postDataJSON()).toEqual({
     name: 'Mixed',
@@ -236,7 +236,7 @@ test('SEG-064 editing and saving an audience', async ({ page, clientIp }) => {
 
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && new URL(r.url()).pathname === `/api/projects/${pid}/segments/${vip.id}`),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   // The whole form, with the empty description left out.
   expect(patch.postDataJSON()).toEqual({
@@ -303,7 +303,7 @@ test('SEG-071 an unknown or another project’s audience id shows a not-found pa
   for (const id of [randomUUID(), foreign.id]) {
     await page.goto(`/projects/${pid}/segments/${id}`);
     await expect(page.getByText('Audience not found.', { exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole('link', { name: 'Back to Audiences' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to audiences' })).toBeVisible();
     // No editor to type into, and nothing of the other project's audience.
     await expect(audienceName(page)).toHaveCount(0);
     await expect(page.getByText('SEG-071 foreign audience')).toHaveCount(0);
@@ -673,7 +673,7 @@ test('SEG-100 empty journeys list', async ({ page, clientIp }) => {
   await expect(page.getByText('No journeys yet', { exact: true })).toBeVisible();
   await expect(
     page.getByText(
-      'A journey starts when someone does something or joins a segment, then runs them through steps over hours or days — wait, send a push, branch on segment membership, exit.',
+      'A journey starts when someone does something or joins an audience, then runs them through steps over hours or days — wait, send a push, branch on audience membership, exit.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -836,7 +836,7 @@ test('SEG-119 create page defaults', async ({ page, clientIp }) => {
   await expect(trigger.getByText('Event name', { exact: true })).toBeVisible();
   await expect(journeyEventName(page)).toHaveValue('');
   await expect(trigger.getByText('Anyone who fires this event enters the journey at step 1.', { exact: true })).toBeVisible();
-  expect(await selectOptions(trigger.getByRole('combobox'))).toEqual(['They do something', 'They join a segment']);
+  expect(await selectOptions(trigger.getByRole('combobox'))).toEqual(['They do something', 'They join an audience']);
 
   const steps = cardTitled(page, 'Steps');
   await expect(steps.locator('[data-slot="card-description"]')).toHaveText(
@@ -923,13 +923,13 @@ test('SEG-124 a segment trigger', async ({ page, clientIp }) => {
   await page.goto(`/projects/${pid}/journeys/new`);
   await journeyName(page).fill('Win back');
   const trigger = cardTitled(page, 'Trigger');
-  await choose(trigger.getByRole('combobox').nth(0), 'They join a segment');
-  await expect(trigger.getByText('Segment', { exact: true })).toBeVisible();
+  await choose(trigger.getByRole('combobox').nth(0), 'They join an audience');
+  await expect(trigger.getByText('Audience', { exact: true })).toBeVisible();
   await expect(journeyEventName(page)).toHaveCount(0);
-  await expect(trigger.getByText('Anyone who becomes a member of this segment enters the journey at step 1.', { exact: true })).toBeVisible();
+  await expect(trigger.getByText('Anyone who becomes a member of this audience enters the journey at step 1.', { exact: true })).toBeVisible();
   const segmentSelect = trigger.getByRole('combobox').nth(1);
-  await expect(segmentSelect).toHaveText('Choose a segment');
-  await expect(journeyActionBar(page)).toHaveText('A segment trigger needs a segment.');
+  await expect(segmentSelect).toHaveText('Choose an audience');
+  await expect(journeyActionBar(page)).toHaveText('An audience trigger needs an audience.');
   expect(await selectOptions(segmentSelect)).toEqual(expect.arrayContaining(['Lapsed', 'VIP']));
 
   await choose(segmentSelect, 'Lapsed');
@@ -954,7 +954,7 @@ test('SEG-126 a wait step and its units', async ({ page, clientIp }) => {
   const amount = wait.getByRole('textbox');
   const unit = wait.getByRole('combobox');
   const save = page.getByRole('button', { name: 'Save draft' });
-  await expect(wait).toContainText('Wait 1 days');
+  await expect(wait).toContainText('Wait 1 day');
   await expect(amount).toHaveValue('1');
   await expect(unit).toHaveText('days');
   await expect(wait.getByText('Wait for', { exact: true })).toBeVisible();

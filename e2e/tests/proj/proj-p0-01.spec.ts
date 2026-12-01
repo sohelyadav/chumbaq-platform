@@ -169,7 +169,7 @@ test('PROJ-007 selector renders the account\'s projects', async ({ page, clientI
   const header = page.locator('header');
   await expect(header.getByText('Chumbaq', { exact: true })).toBeVisible();
   await expect(header.getByRole('button', { name: a.name })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText('Every project you belong to, with your role in it.')).toBeVisible();
   await expect(page.getByText(`2 of ${meta.projectLimit} projects`)).toBeVisible();
 
@@ -188,11 +188,11 @@ test('PROJ-007 selector renders the account\'s projects', async ({ page, clientI
   await expect(joined.getByText('Member', { exact: true })).toBeVisible();
   for (const card of [apps, web, joined]) await expect(card.locator('svg.lucide-globe')).toHaveCount(1);
 
-  // The dashed "New Project" card ends the grid; no link counts are shown.
-  await expect(page.locator('span', { hasText: /^New Project$/ })).toBeVisible();
+  // The dashed "New project" card ends the grid; no link counts are shown.
+  await expect(page.locator('span', { hasText: /^New project$/ })).toBeVisible();
   const lastCard = page.locator('[data-slot="card"]').last();
   await expect(lastCard).toHaveClass(/border-dashed/);
-  await expect(lastCard).toHaveText('New Project');
+  await expect(lastCard).toHaveText('New project');
   await expect(page.getByText(/\d+ links?$/)).toHaveCount(0);
 });
 
@@ -224,11 +224,11 @@ test('PROJ-017 create a project from the header button', async ({ page, clientIp
     if (route.request().method() === 'POST') await new Promise((resolve) => setTimeout(resolve, 1500));
     await route.continue();
   });
-  await page.getByRole('button', { name: 'New Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Project' });
+  await page.getByRole('button', { name: 'New project' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
   await dialog.getByPlaceholder('My App').fill('Checkout App');
   await dialog.getByPlaceholder('example.com').fill('links.checkout.example.test');
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(dialog.getByRole('button', { name: 'Creating...' })).toBeDisabled();
 
   const toast = page.getByRole('status').filter({ hasText: 'Project created' });
@@ -282,12 +282,12 @@ test('PROJ-022 a platform host is refused as a project domain', async ({ page, c
   expect(await ownedProjectCount(owner.userId)).toBe(0);
 
   await signIn(page, owner);
-  await page.getByRole('button', { name: 'New Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Project' });
+  await page.getByRole('button', { name: 'New project' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
   await dialog.getByPlaceholder('My App').fill('Platform host app');
   await dialog.getByPlaceholder('example.com').fill('localhost');
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Failed to create project');
+  await dialog.getByRole('button', { name: 'Create project' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText('Could not create project');
   await expect(page.getByText('Project not created', { exact: true }).first()).toBeVisible();
   await expect(dialog).toBeVisible();
   expect(await ownedProjectCount(owner.userId)).toBe(0);
@@ -326,9 +326,9 @@ test('PROJ-025 at the project limit the selector stops offering create', async (
 
   await signIn(page, owner);
   await expect(page.getByText('2 of 2 projects')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'New Project' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'New project' }).first()).toBeDisabled();
   await expect(page.getByText('PROJ-025 two', { exact: true })).toBeVisible();
-  await expect(page.locator('span', { hasText: /^New Project$/ })).toHaveCount(0);
+  await expect(page.locator('span', { hasText: /^New project$/ })).toHaveCount(0);
   const status = page.getByRole('status').filter({ hasText: 'You can have up to' });
   await expect(status).toContainText(projectLimitMessage(2, billingOn));
   if (billingOn) await expect(status.getByRole('link', { name: 'See plans' })).toHaveAttribute('href', '/account/billing');
@@ -364,22 +364,22 @@ test('PROJ-027 limit reached in another tab: the refusal is shown in the dialog'
   await expect(tabB.getByText('1 of 2 projects')).toBeVisible();
 
   // Tab B starts its create while it still sees room.
-  await tabB.getByRole('button', { name: 'New Project' }).click();
-  const dialogB = tabB.getByRole('dialog', { name: 'New Project' });
+  await tabB.getByRole('button', { name: 'New project' }).first().click();
+  const dialogB = tabB.getByRole('dialog', { name: 'New project' });
   await dialogB.getByPlaceholder('My App').fill('Tab B project');
   await dialogB.getByPlaceholder('example.com').fill('tab-b.e2e.example.test');
 
   // Tab A takes the last place.
   await page.bringToFront();
-  await page.getByRole('button', { name: 'New Project' }).click();
-  const dialogA = page.getByRole('dialog', { name: 'New Project' });
+  await page.getByRole('button', { name: 'New project' }).first().click();
+  const dialogA = page.getByRole('dialog', { name: 'New project' });
   await dialogA.getByPlaceholder('My App').fill('Tab A project');
   await dialogA.getByPlaceholder('example.com').fill('tab-a.e2e.example.test');
-  await dialogA.getByRole('button', { name: 'Create Project' }).click();
+  await dialogA.getByRole('button', { name: 'Create project' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/);
 
   await tabB.bringToFront();
-  await dialogB.getByRole('button', { name: 'Create Project' }).click();
+  await dialogB.getByRole('button', { name: 'Create project' }).click();
   await expect(dialogB.getByRole('alert')).toHaveText(message);
   const toast = tabB.getByRole('status').filter({ hasText: 'Project not created' });
   await expect(toast.first()).toContainText(message);
@@ -388,7 +388,7 @@ test('PROJ-027 limit reached in another tab: the refusal is shown in the dialog'
 
   await tabB.reload();
   await expect(tabB.getByText('2 of 2 projects')).toBeVisible();
-  await expect(tabB.getByRole('button', { name: 'New Project' })).toBeDisabled();
+  await expect(tabB.getByRole('button', { name: 'New project' }).first()).toBeDisabled();
 });
 
 test('PROJ-028 concurrent creates cannot pass the limit', async ({ clientIp }) => {
@@ -494,7 +494,7 @@ test('PROJ-037 unknown or foreign project URLs return to the selector', async ({
   for (const path of [`/projects/${foreign.id}`, `/projects/${randomUUID()}/settings`, '/projects/not-a-uuid/links']) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/projects$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page.locator('[data-sidebar="sidebar"]')).toHaveCount(0);
     await expect(page.getByText(foreign.name)).toHaveCount(0);
   }
@@ -542,8 +542,8 @@ test('PROJ-043 the sidebar hides Activity from a member', async ({ page, clientI
   const base = `/projects/${project.id}`;
 
   for (const [name, href] of [
-    ['Mixpanel Cohorts', `${base}/mixpanel/cohorts`],
-    ['API Keys', `${base}/api-keys`],
+    ['Mixpanel cohorts', `${base}/mixpanel/cohorts`],
+    ['API keys', `${base}/api-keys`],
     ['Webhooks', `${base}/webhooks`],
     ['Members', `${base}/team`],
   ]) {
@@ -552,12 +552,12 @@ test('PROJ-043 the sidebar hides Activity from a member', async ({ page, clientI
   await expect(sidebarLink(page, 'Activity')).toHaveCount(0);
 
   // Everything else as an owner has it.
-  for (const name of ['Dashboard', 'Analytics', 'Attribution', 'Touchpoints', 'Users', 'Events', 'Links']) {
+  for (const name of ['Dashboard', 'Analytics', 'Attribution', 'Touchpoints', 'People', 'Events', 'Links']) {
     await expect(sidebarLink(page, name)).toBeVisible();
   }
-  for (const name of ['Banners', 'Carousels', 'Stories', 'Grids', 'Swipe Strips']) await expect(sidebarLink(page, name)).toBeVisible();
-  for (const name of ['In-App Messages', 'Push Notifications']) await expect(sidebarLink(page, name)).toBeVisible();
-  await expect(sidebarLink(page, 'Project Settings')).toHaveAttribute('href', `${base}/settings`);
+  for (const name of ['Banners', 'Carousels', 'Stories', 'Grids', 'Swipe strips']) await expect(sidebarLink(page, name)).toBeVisible();
+  for (const name of ['In-app messages', 'Push notifications']) await expect(sidebarLink(page, name)).toBeVisible();
+  await expect(sidebarLink(page, 'Project settings')).toHaveAttribute('href', `${base}/settings`);
 
   // An owner of the same project does see it (so the member's view is the role, not the page).
   const ownerView = await rawApi<{ data: { permissions: string[] } }>('GET', `/api/projects/${project.id}`, {
@@ -616,13 +616,13 @@ test('PROJ-059 dashboard with links, clicks and conversions', async ({ page, cli
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}`);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await expect(statCard(page, 'This project')).toHaveText(/Total Links\s*6\s*This project/);
+  await expect(statCard(page, 'This project')).toHaveText(/Total links\s*6\s*This project/);
   await expect(statCard(page, 'Last 24 hours')).toHaveText(/Clicks \(24h\)\s*3\s*Last 24 hours/);
   await expect(statCard(page, 'Last 7 days')).toHaveText(/Clicks \(7d\)\s*5\s*Last 7 days/);
   await expect(statCard(page, 'Total conversions')).toHaveText(/Conversions\s*2\s*Total conversions/);
 
-  const topLinks = page.locator('[data-slot="card"]').filter({ has: page.getByText('Top Links', { exact: true }) });
-  await expect(topLinks.getByRole('columnheader')).toHaveText(['Title', 'Short Code', 'Clicks']);
+  const topLinks = page.locator('[data-slot="card"]').filter({ has: page.getByText('Top links', { exact: true }) });
+  await expect(topLinks.getByRole('columnheader')).toHaveText(['Title', 'Short code', 'Clicks']);
   const rows = topLinks.getByRole('row');
   await expect(rows).toHaveCount(6);
   await expect(rows.nth(1)).toHaveText(new RegExp(`PROJ-059 hot link\\s*${l1.shortCode}\\s*3`));
@@ -635,7 +635,7 @@ test('PROJ-059 dashboard with links, clicks and conversions', async ({ page, cli
   await expect(overview.locator('div.space-y-1').filter({ hasText: 'Clicks (30d)' })).toContainText('6');
   await expect(bar('Clicks (30d)')).toHaveAttribute('style', /width: 100%/);
   await expect(bar('Clicks (24h)')).toHaveAttribute('style', /width: 50%/);
-  await expect(bar('Total Conversions')).toHaveAttribute('style', /width: 33\.3/);
+  await expect(bar('Total conversions')).toHaveAttribute('style', /width: 33\.3/);
 });
 
 test('PROJ-064 stats are scoped to the project', async ({ clientIp }) => {

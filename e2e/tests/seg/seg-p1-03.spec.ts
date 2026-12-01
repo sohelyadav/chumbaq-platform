@@ -314,7 +314,7 @@ test('SEG-151 journey definition rules', async ({ clientIp }) => {
 
   const cases: Array<[string, Record<string, unknown>, string]> = [
     ['blank event name', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'event', eventName: ' ' } }, 'An event trigger needs an event name.'],
-    ['segment trigger without a segment', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'segment_entry' } }, 'A segment trigger needs a segment.'],
+    ['segment trigger without a segment', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'segment_entry' } }, 'An audience trigger needs an audience.'],
     ['cron trigger', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'cron' } }, 'Unknown trigger type "cron".'],
     ['empty trigger', { ...withSteps([{ type: 'exit' }]), trigger: {} }, 'Unknown trigger type "undefined".'],
     ['no steps', withSteps([]), 'A journey needs at least one step.'],
@@ -328,7 +328,7 @@ test('SEG-151 journey definition rules', async ({ clientIp }) => {
     ['WhatsApp without a language', whatsapp({ template: { id: 'order_update' }, bodyParams: [] }), 'Step 1: a WhatsApp message needs a template.'],
     ['WhatsApp with a blank value', whatsapp({ template: { id: 'order_update', language: 'en' }, bodyParams: ['', 'x'] }), 'Step 1: fill in every value the WhatsApp template needs.'],
     ['WhatsApp values not a list', whatsapp({ template: { id: 'order_update', language: 'en' }, bodyParams: 'x' }), 'Step 1: fill in every value the WhatsApp template needs.'],
-    ['branch without a segment', branch(1, 1, null), 'Step 1: a branch needs a segment.'],
+    ['branch without a segment', branch(1, 1, null), 'Step 1: a branch needs an audience.'],
     ['member path past the end', branch(5, 1), 'Step 1: the member path points at a step that does not exist.'],
     ['negative member path', branch(-1, 1), 'Step 1: the member path points at a step that does not exist.'],
     ['non-member path past the end', branch(1, 9), 'Step 1: the non-member path points at a step that does not exist.'],
@@ -1290,7 +1290,7 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
 
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Win back');
-  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
+  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer exists');
   await pickRowAction(row, 'Pause');
   await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
   await expect(toastTitled(page, 'Journey paused')).toBeVisible();
@@ -1453,7 +1453,7 @@ test('SEG-235 creating, editing and previewing an audience writes no activity', 
   await expect(toastTitled(page, 'Audience created')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'SEG-235 editor', exact: true })).toBeVisible();
   await audienceName(page).fill('SEG-235 editor saved');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Audience saved')).toBeVisible();
 
   // Journeys likewise: create and edit write nothing.

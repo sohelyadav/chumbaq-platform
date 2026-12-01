@@ -272,19 +272,19 @@ test('PUSH-101 choose a segment', async ({ page }) => {
 
   await signIn(page, p.owner);
   await composer(page, p, 3);
-  await choose(page, field(page, 'Send to').getByRole('combobox'), 'A segment');
-  await expect(page.getByText('Pick a segment to see its reach.', { exact: true })).toBeVisible();
-  await expect(actionBar(page)).toHaveText('Choose a segment.');
-  await expect(stepButton(page, 'Audience')).toContainText('Choose a segment.');
+  await choose(page, field(page, 'Send to').getByRole('combobox'), 'An audience');
+  await expect(page.getByText('Pick an audience to see its reach.', { exact: true })).toBeVisible();
+  await expect(actionBar(page)).toHaveText('Choose an audience.');
+  await expect(stepButton(page, 'Audience')).toContainText('Choose an audience.');
   await expect(nextButton(page)).toBeDisabled();
 
   const [preview] = await Promise.all([
     page.waitForRequest((r) => r.url().endsWith('/api/push-notifications/audience-preview') && (r.postData() ?? '').includes(segmentId)),
-    choose(page, field(page, 'Segment').getByRole('combobox'), 'Pro plan'),
+    choose(page, field(page, 'Audience').getByRole('combobox'), 'Pro plan'),
   ]);
   expect(preview.postDataJSON()).toEqual({ projectId: p.project.id, segmentId });
   await expect(reachFigure(page)).toHaveText('2');
-  await expect(page.getByText('devices will be reached — the segment matches 4, the rest have no push token.', { exact: true })).toBeVisible();
+  await expect(page.getByText('devices will be reached — the audience matches 4, the rest have no push token.', { exact: true })).toBeVisible();
   await expect(nextButton(page)).toBeEnabled();
   await expect(actionBar(page)).toHaveText('Who receives it');
 });
@@ -709,7 +709,7 @@ test('PUSH-120 silent push sends a data-only campaign', async ({ page }) => {
   await expect(badge).toBeVisible();
   await badge.hover();
   await expect(page.getByRole('tooltip')).toHaveText(
-    'Data-only push — nothing was shown to the user directly; the app handled it in the background.',
+    'Data-only push — nothing was shown to the person directly; the app handled it in the background.',
   );
 });
 

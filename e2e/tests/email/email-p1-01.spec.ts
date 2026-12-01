@@ -65,7 +65,7 @@ test(
       .locator('[data-sidebar="group"]')
       .filter({ has: page.locator('[data-sidebar="group-label"]', { hasText: /^Engage$/ }) });
     await expect(group.getByRole('link')).toHaveText(
-      ['Push Notifications', 'In-App Messages', 'Email', 'SMS', 'WhatsApp', 'Journeys', 'Audiences'],
+      ['Push notifications', 'In-app messages', 'Email', 'SMS', 'WhatsApp', 'Journeys', 'Audiences'],
       { timeout: 5_000 },
     );
 
@@ -74,7 +74,7 @@ test(
     await expect(page.getByRole('heading', { name: 'Email', exact: true })).toBeVisible();
     await expect(sidebarLink(page, 'Email')).toHaveAttribute('data-active', 'true');
 
-    await page.getByRole('link', { name: 'New email' }).click();
+    await page.getByRole('link', { name: 'New campaign' }).click();
     await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
     await expect(sidebarLink(page, 'Email')).toHaveAttribute('data-active', 'true');
   },
@@ -92,7 +92,7 @@ test('EMAIL-002 open the Email page by URL', async ({ page }) => {
       { exact: true },
     ),
   ).toBeVisible();
-  const newEmail = page.getByRole('link', { name: 'New email' });
+  const newEmail = page.getByRole('link', { name: 'New campaign' });
   await expect(newEmail).toBeVisible();
   await expect(newEmail).not.toHaveAttribute('disabled');
   for (const name of ['Campaigns', 'Suppressions', 'Settings']) {
@@ -114,7 +114,7 @@ test('EMAIL-003 not set up: warning card on Campaigns', async ({ page }) => {
   await expect(card(page, 'Campaigns')).toContainText(CAMPAIGNS_DESCRIPTION);
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first email' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled');
 });
 
 test('EMAIL-004 sender saved but no provider still counts as not set up', async ({ page }) => {
@@ -194,7 +194,7 @@ test('EMAIL-011 configured, no campaigns: first-email call to action', async ({ 
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Create your first email' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
 });
 
 test('EMAIL-013 columns and row content', async ({ page }) => {

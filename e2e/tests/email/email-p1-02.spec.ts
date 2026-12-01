@@ -145,7 +145,7 @@ test('EMAIL-085 composer layout and defaults', async ({ page }) => {
   await signIn(page, p.owner);
   const release = await holdPosts(page, '/api/email/audience-preview');
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   await expect(reachLine(page)).toHaveText('Counting…');
   release();
   await expect(reachLine(page)).toHaveText('2 recipient(s)');
@@ -252,9 +252,9 @@ test('EMAIL-093 choose a segment', async ({ page }) => {
 
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await expect(selects).toHaveCount(2);
-  await expect(selects.nth(1)).toHaveText('Choose a segment');
+  await expect(selects.nth(1)).toHaveText('Choose an audience');
   await selects.nth(1).click();
   const options = page.getByRole('option');
   await expect(options).toHaveCount(2);

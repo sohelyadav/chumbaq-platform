@@ -65,7 +65,7 @@ test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   const p = await smsProject('smswa-001', { twilio: true });
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
+  await expect(sidebarLink(page, 'Push notifications')).toBeVisible();
   await expect(sidebarLink(page, 'SMS')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'SMS').click();
 
@@ -79,7 +79,7 @@ test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   for (const tab of ['Campaigns', 'Suppressions', 'Settings']) {
     await expect(page.getByRole('tab', { name: tab, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('link', { name: 'New text' })).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
 });
 
 test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', async ({ page }) => {
@@ -94,7 +94,7 @@ test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', asy
   );
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first text' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New text' })).toHaveAttribute('disabled', '');
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
 });
 
 test('SMSWA-004 ready project with no campaigns shows the create button', async ({ page }) => {
@@ -104,14 +104,14 @@ test('SMSWA-004 ready project with no campaigns shows the create button', async 
 
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
   await expect(page.getByText(NOT_SET_UP)).toHaveCount(0);
-  const newText = page.getByRole('link', { name: 'New text' });
+  const newText = page.getByRole('link', { name: 'New campaign' });
   await expect(newText).toBeEnabled();
   await expect(newText).not.toHaveAttribute('disabled');
   const create = page.getByRole('link', { name: 'Create your first text' });
   await expect(create).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
   await create.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms/new$`));
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
 });
 
 test('SMSWA-007 campaign list columns and only SMS rows', async ({ page }) => {
@@ -320,7 +320,7 @@ test('SMSWA-020 empty opt-out line stores none', async ({ page }) => {
   await expect(page.getByLabel('Opt-out line')).toHaveValue('');
 
   await page.goto(`/projects/${p.project.id}/sms/new`);
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
   // Shown only once the settings have loaded (this project has a sender, no Twilio), so the
   // checks below read the stored line rather than the page before it arrives.
   await expect(page.getByRole('link', { name: 'Finish setup' })).toBeVisible();

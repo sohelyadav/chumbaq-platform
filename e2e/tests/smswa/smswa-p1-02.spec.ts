@@ -67,7 +67,7 @@ const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>
 const BAD_TEST_NUMBER = 'Enter the number in international form, with its country code: +14155550123.';
 const SUPPRESSED_TEST = 'This address is on the project’s suppression list.';
 const UNSIGNED_NOTE =
-  '· webhooks unsigned: events are checked against your users before they count, and a START reply cannot undo a STOP';
+  '· webhooks unsigned: events are checked against your people before they count, and a START reply cannot undo a STOP';
 const hex = (bytes: number) => randomBytes(bytes).toString('hex');
 const monthAhead = () => new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -82,7 +82,7 @@ test('SMSWA-068 composer initial state', async ({ page }) => {
 
   const back = page.getByRole('link', { name: 'SMS', exact: true }).first();
   await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/sms`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New SMS campaign', exact: true })).toBeVisible();
   const message = card(page, 'Message');
   await expect(message.locator('[data-slot="card-description"]')).toHaveText(
     'Personalise with {{firstName}} or {{trait.plan|free}}. “Reply STOP to opt out.” is added at the end.',
@@ -210,9 +210,9 @@ test('SMSWA-081 choose a segment', async ({ page }) => {
 
   const audience = card(page, 'Audience');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   const segmentSelect = audience.getByRole('combobox').nth(1);
-  await expect(segmentSelect).toHaveText('Choose a segment');
+  await expect(segmentSelect).toHaveText('Choose an audience');
   // With no segment chosen the earlier count is gone, not left standing.
   await expect(page.getByText('3 recipient(s)', { exact: true })).toHaveCount(0);
   await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
@@ -594,7 +594,7 @@ test('SMSWA-128 open the WhatsApp page from the sidebar', async ({ page }) => {
   const p = await waProject('smswa-128', 'interakt');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
+  await expect(sidebarLink(page, 'Push notifications')).toBeVisible();
   await expect(sidebarLink(page, 'WhatsApp')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'WhatsApp').click();
 
@@ -747,7 +747,7 @@ test('SMSWA-135 fresh project: provider tabs and Meta form', async ({ page }) =>
   const phoneId = page.getByLabel('Phone number ID', { exact: true });
   await expect(phoneId).toHaveAttribute('placeholder', '1059545589544');
   await expect(provider.getByText('Under WhatsApp → API Setup in your Meta app. Not the phone number itself.', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('WhatsApp Business Account ID', { exact: true })).toHaveAttribute('placeholder', '2059545589544');
+  await expect(page.getByLabel('WhatsApp Business account ID', { exact: true })).toHaveAttribute('placeholder', '2059545589544');
   await expect(page.getByLabel('Access token', { exact: true })).toHaveAttribute('type', 'password');
   await expect(page.getByLabel('App secret (optional)', { exact: true })).toHaveAttribute('type', 'password');
   await expect(provider.getByRole('button', { name: 'Connect Meta Cloud API' })).toBeDisabled();
@@ -768,7 +768,7 @@ test('SMSWA-138 Meta credential format refusals (offline)', async ({ page }) => 
   await openWhatsApp(page, p.project.id, 'Settings');
   const connect = card(page, 'Provider').getByRole('button', { name: 'Connect Meta Cloud API' });
   await page.getByLabel('Phone number ID', { exact: true }).fill('+919876543210');
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill(businessAccountId);
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill(businessAccountId);
   await page.getByLabel('Access token', { exact: true }).fill(`EAAG${hex(12)}`);
   await connect.click();
   await expect(
@@ -776,11 +776,11 @@ test('SMSWA-138 Meta credential format refusals (offline)', async ({ page }) => 
   ).toBeVisible();
 
   await page.getByLabel('Phone number ID', { exact: true }).fill(phoneNumberId);
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill('12345');
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill('12345');
   await connect.click();
-  await expect(toastWith(page, 'Could not connect', 'The WhatsApp Business Account ID is a long number shown under API Setup.')).toBeVisible();
+  await expect(toastWith(page, 'Could not connect', 'The WhatsApp Business account ID is a long number shown under API Setup.')).toBeVisible();
 
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill(businessAccountId);
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill(businessAccountId);
   await page.getByLabel('Access token', { exact: true }).fill('EAAG abc');
   await connect.click();
   await expect(toastWith(page, 'Could not connect', 'Paste a system user access token for the WhatsApp Business Account.')).toBeVisible();
@@ -1028,7 +1028,7 @@ test('SMSWA-148 admin manages providers like the owner', async ({ page }) => {
   await expect(block.getByRole('button')).toHaveCount(2);
   await block.getByRole('button').nth(1).click();
   await expect.poll(() => readClipboard(page)).toBe(token);
-  for (const label of ['Phone number ID', 'WhatsApp Business Account ID', 'Access token', 'App secret (optional)']) {
+  for (const label of ['Phone number ID', 'WhatsApp Business account ID', 'Access token', 'App secret (optional)']) {
     await expect(page.getByLabel(label, { exact: true })).toBeEditable();
   }
   await expect(card(page, 'Provider').getByRole('button', { name: 'Replace and use Meta Cloud API' })).toBeVisible();

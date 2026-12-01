@@ -373,7 +373,7 @@ export async function traitSegment(as: Caller, projectId: string, key: string, v
 
 export async function openInAppList(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages`);
-  await expect(page.getByRole('heading', { name: 'In-App Messages', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'In-app messages', exact: true })).toBeVisible();
 }
 
 /** The list row of a campaign, by its name. */
@@ -725,14 +725,14 @@ export function editorTypeBadge(page: Page): Locator {
 
 /** The editor's way back, the small link above the heading. */
 export function editorBackArrow(page: Page): Locator {
-  return page.getByRole('link', { name: 'In-App Messages', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') });
+  return page.getByRole('link', { name: 'In-app messages', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') });
 }
 
-/** The rows of the CTA Buttons card. */
+/** The rows of the CTA buttons card. */
 export function ctaRows(page: Page): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.getByText('CTA Buttons', { exact: true }) })
+    .filter({ has: page.getByText('CTA buttons', { exact: true }) })
     .locator('div.rounded-md.border');
 }
 
@@ -763,7 +763,7 @@ export function editorDate(page: Page, label: string): Locator {
     .getByRole('button');
 }
 
-/** One of the option cards of steps 2 and 3 ("On Event", "Mixpanel Cohort", ...), by its label. */
+/** One of the option cards of steps 2 and 3 ("On event", "Mixpanel Cohort", ...), by its label. */
 export function editorChoice(page: Page, label: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}(\\s|$)`) });
 }

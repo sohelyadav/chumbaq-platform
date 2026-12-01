@@ -53,9 +53,9 @@ const PROJECT_NOT_FOUND = 'Project not found';
 const PERSON_NOT_FOUND = 'Person not found';
 const USER_HASH_REQUIRED =
   'externalUserId needs a userHash: HMAC-SHA256 of the id under the project identity secret, made on your server.';
-const EMPTY_LIST = 'No users found.';
-const EMPTY_LIST_HINT = 'Users appear here once they interact via the SDK.';
-const STAT_TITLES = ['Total Users', 'Active (30d)', 'Identified', 'Push-Enabled', 'With Revenue', 'Total Revenue'];
+const EMPTY_LIST = 'No people found.';
+const EMPTY_LIST_HINT = 'People appear here once they interact with your app through the SDK.';
+const STAT_TITLES = ['Total people', 'Active (30d)', 'Identified', 'Push-Enabled', 'With revenue', 'Total revenue'];
 
 function uniqueId(label: string): string {
   return `${label}-${randomBytes(4).toString('hex')}`;
@@ -119,10 +119,10 @@ test('PPL-001 People list loads with heading, stats and table', async ({ page, c
   expect(stats.status()).toBe(200);
   expect(list.status()).toBe(200);
 
-  await expect(page.getByRole('heading', { name: 'Users', exact: true, level: 1 })).toBeVisible();
-  await expect(page.getByText('Users identified in your project via the SDK.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'People', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByText('People your app has identified through the SDK.')).toBeVisible();
   await expect(statLabels(page)).toHaveText(STAT_TITLES);
-  await expect(page.getByRole('columnheader')).toHaveText(['User', 'Platform', 'Location', 'Status', 'Sessions', 'Events', 'Revenue', 'Source', 'Last Seen']);
+  await expect(page.getByRole('columnheader')).toHaveText(['Person', 'Platform', 'Location', 'Status', 'Sessions', 'Events', 'Revenue', 'Source', 'Last seen']);
   await expect(page.getByRole('row')).toHaveCount(21);
   // Newest first: the first 20 of the 22, in last-seen order.
   expect(await rowNames(page)).toEqual(devices.slice(0, 20).map((d) => d.fingerprint));
@@ -167,12 +167,12 @@ test('PPL-003 Stat values match the device rows of the project', async ({ page, 
 
   await signIn(page, p.owner);
   await openList(page, p);
-  await expect(statValue(page, 'Total Users')).toHaveText('5');
+  await expect(statValue(page, 'Total people')).toHaveText('5');
   await expect(statValue(page, 'Active (30d)')).toHaveText('4');
   await expect(statValue(page, 'Identified')).toHaveText('3');
   await expect(statValue(page, 'Push-Enabled')).toHaveText('1');
-  await expect(statValue(page, 'With Revenue')).toHaveText('2');
-  await expect(statValue(page, 'Total Revenue')).toHaveText('$1,249.50');
+  await expect(statValue(page, 'With revenue')).toHaveText('2');
+  await expect(statValue(page, 'Total revenue')).toHaveText('$1,249.50');
 });
 
 test('PPL-006 Empty project shows the empty state', async ({ page, clientIp }) => {
@@ -181,7 +181,7 @@ test('PPL-006 Empty project shows the empty state', async ({ page, clientIp }) =
   await signIn(page, p.owner);
   await openList(page, p);
   for (const title of STAT_TITLES.slice(0, 5)) await expect(statValue(page, title)).toHaveText('0');
-  await expect(statValue(page, 'Total Revenue')).toHaveText('$0.00');
+  await expect(statValue(page, 'Total revenue')).toHaveText('$0.00');
   await expect(page.getByText(EMPTY_LIST, { exact: true })).toBeVisible();
   await expect(page.getByText(EMPTY_LIST_HINT, { exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
@@ -395,7 +395,7 @@ test('PPL-025 Member and admin can see the list', async ({ page, browser, baseUR
 
   await signIn(page, p.owner);
   await openList(page, p);
-  await expect(statValue(page, 'Total Users')).toHaveText('3');
+  await expect(statValue(page, 'Total people')).toHaveText('3');
   const ownerNames = await rowNames(page);
   const ownerStats = await page.locator('[data-slot="card-content"]').allTextContents();
 
@@ -406,7 +406,7 @@ test('PPL-025 Member and admin can see the list', async ({ page, browser, baseUR
       const other = await context.newPage();
       await signIn(other, teammate);
       await openList(other, p);
-      await expect(statValue(other, 'Total Users')).toHaveText('3');
+      await expect(statValue(other, 'Total people')).toHaveText('3');
       expect(await other.locator('[data-slot="card-content"]').allTextContents()).toEqual(ownerStats);
       expect(await rowNames(other)).toEqual(ownerNames);
     } finally {
@@ -430,7 +430,7 @@ test('PPL-026 View-as can see the list', async ({ page, browser, baseURL, client
   expect(stats.status()).toBe(200);
   expect(list.status()).toBe(200);
   await expect(page.getByRole('region', { name: 'Impersonation session' })).toBeVisible();
-  await expect(statValue(page, 'Total Users')).toHaveText('2');
+  await expect(statValue(page, 'Total people')).toHaveText('2');
   await expect(statValue(page, 'Identified')).toHaveText('2');
   expect(await rowNames(page)).toEqual(['Asha Rao', 'Asha Rao']);
 });
@@ -466,7 +466,7 @@ test('PPL-035 Deep link and refresh', async ({ page, clientIp }) => {
   await tab.reload();
   await expect(tab).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${asha.ios.id}$`));
   await expect(tab.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
-  await expect(cardTitle(tab, 'User Profile')).toBeVisible();
+  await expect(cardTitle(tab, 'Profile')).toBeVisible();
 });
 
 test('PPL-037 Unknown person id shows "Person not found"', async ({ page, clientIp }) => {
@@ -487,11 +487,11 @@ test('PPL-037 Unknown person id shows "Person not found"', async ({ page, client
     { status: 404, message: PERSON_NOT_FOUND },
     { status: 404, message: PERSON_NOT_FOUND },
   ]);
-  const back = page.getByRole('link', { name: 'Back to Users' });
+  const back = page.getByRole('link', { name: 'Back to people' });
   await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/users`);
   await back.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users$`));
-  await expect(page.getByRole('heading', { name: 'Users', exact: true, level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'People', exact: true, level: 1 })).toBeVisible();
 });
 
 test('PPL-040 Sidebar identity block and copy buttons', async ({ page, clientIp }) => {
@@ -506,9 +506,9 @@ test('PPL-040 Sidebar identity block and copy buttons', async ({ page, clientIp 
   const sidebar = page.locator('aside');
   const block = (label: string) => sidebar.locator('div.flex-1').filter({ has: page.getByText(label, { exact: true }) });
   await expect(block('Distinct ID')).toHaveText(`Distinct ID${asha.externalUserId}`);
-  await expect(block('External User ID')).toHaveText(`External User ID${asha.externalUserId}`);
+  await expect(block('External user ID')).toHaveText(`External user ID${asha.externalUserId}`);
 
-  for (const label of ['Distinct ID', 'External User ID']) {
+  for (const label of ['Distinct ID', 'External user ID']) {
     await page.evaluate(() => navigator.clipboard.writeText('before'));
     const button = page.getByRole('button', { name: `Copy ${label}` });
     await button.click();
@@ -521,13 +521,13 @@ test('PPL-040 Sidebar identity block and copy buttons', async ({ page, clientIp 
 
   await page.goto(`/projects/${p.project.id}/users/${anon.id}`);
   await expect(block('Distinct ID')).toHaveText(`Distinct ID${anonFp}`);
-  await expect(page.getByText('External User ID', { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Copy External User ID' })).toHaveCount(0);
+  await expect(page.getByText('External user ID', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy External user ID' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Copy Distinct ID' }).click();
   await expect.poll(() => readClipboard(page)).toBe(anonFp);
 });
 
-test('PPL-044 Profile Properties list and ordering', async ({ page, clientIp }) => {
+test('PPL-044 Profile properties list and ordering', async ({ page, clientIp }) => {
   const p = await peopleProject(clientIp);
   const fp = fingerprint('fp-props');
   const person = await identify(p, clientIp, {
@@ -573,42 +573,42 @@ test('PPL-044 Profile Properties list and ordering', async ({ page, clientIp }) 
     ['prefs', '{"a":1}'],
     ['City', 'Mumbai'],
     ['Country', 'India'],
-    ['Country Code', 'IN'],
+    ['Country code', 'IN'],
     ['Email', 'asha@example.com'],
     ['Phone', '+919800000001'],
-    ['First Name', 'Asha'],
-    ['Last Name', 'Rao'],
+    ['First name', 'Asha'],
+    ['Last name', 'Rao'],
     ['Locale', 'en-IN'],
     ['Language', 'en'],
     ['Region', 'MH'],
     ['Timezone', 'Asia/Kolkata'],
-    ['Operating System', 'iOS'],
-    ['OS Version', '17.1'],
+    ['Operating system', 'iOS'],
+    ['OS version', '17.1'],
     ['Browser', 'Safari'],
-    ['Browser Version', '17.0'],
-    ['App Version', '2.3.0'],
-    ['App Build Number', '230'],
+    ['Browser version', '17.0'],
+    ['App version', '2.3.0'],
+    ['App build number', '230'],
     ['Manufacturer', 'Apple'],
     ['Brand', 'Apple'],
     ['Model', 'iPhone15,2'],
-    ['Screen Width', '1179'],
-    ['Screen Height', '2556'],
+    ['Screen width', '1179'],
+    ['Screen height', '2556'],
     ['Carrier', 'Jio'],
     ['Platform', 'ios'],
-    ['Total Sessions', '1'],
-    ['Total Revenue', rupees],
-    ['Initial Referrer', 'https://news.example.com/a'],
-    ['Initial UTM Source', 'google'],
-    ['Initial UTM Medium', 'cpc'],
-    ['Initial UTM Campaign', 'launch'],
-    ['Initial UTM Content', 'banner'],
-    ['Initial UTM Term', 'deeplinks'],
-    ['Install Source', 'app_store'],
-    ['Install Campaign', 'spring'],
-    ['Latest UTM Source', 'google'],
-    ['Latest UTM Medium', 'cpc'],
-    ['Latest UTM Campaign', 'launch'],
-    ['Email Opt-in', 'true'],
+    ['Total sessions', '1'],
+    ['Total revenue', rupees],
+    ['Initial referrer', 'https://news.example.com/a'],
+    ['Initial UTM source', 'google'],
+    ['Initial UTM medium', 'cpc'],
+    ['Initial UTM campaign', 'launch'],
+    ['Initial UTM content', 'banner'],
+    ['Initial UTM term', 'deeplinks'],
+    ['Install source', 'app_store'],
+    ['Install campaign', 'spring'],
+    ['Latest UTM source', 'google'],
+    ['Latest UTM medium', 'cpc'],
+    ['Latest UTM campaign', 'launch'],
+    ['Email opt-in', 'true'],
   ]);
 });
 
@@ -618,11 +618,11 @@ test('PPL-045 Consent shown on the profile hides "false"', async ({ page, client
   const allOn = await identify(p, clientIp, { deviceFingerprint: fingerprint('fp-consent-on'), ...Object.fromEntries(flags.map((f) => [f, true])) });
   const allOff = await identify(p, clientIp, { deviceFingerprint: fingerprint('fp-consent-off'), ...Object.fromEntries(flags.map((f) => [f, false])) });
   expect(await deviceRow(allOff.id)).toMatchObject({ email_opt_in: false, sms_opt_in: false, push_opt_in: false, do_not_track: false });
-  const consentLabels = ['Email Opt-in', 'SMS Opt-in', 'WhatsApp Opt-in', 'Push Opt-in', 'GDPR Consent', 'Do Not Track'];
+  const consentLabels = ['Email opt-in', 'SMS opt-in', 'WhatsApp opt-in', 'Push opt-in', 'GDPR consent', 'Do not track'];
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${allOn.id}`);
-  await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
+  await expect(cardTitle(page, 'Profile properties')).toBeVisible();
   const on = (await profileProperties(page)).filter(([label]) => consentLabels.includes(label));
   expect(on).toEqual(consentLabels.map((label) => [label, 'true']));
 
@@ -687,10 +687,10 @@ test('PPL-050 Event row expands into property tabs', async ({ page, clientIp }) 
   const panelRows = (name: RegExp) => page.getByRole('tabpanel', { name }).locator('div.grid');
   const pairs = async (name: RegExp) =>
     (await panelRows(name).all()).length === 0 ? [] : Promise.all((await panelRows(name).all()).map(async (r) => (await r.locator('div').allTextContents()) as string[]));
-  await expect(page.getByRole('tab')).toHaveText(['All Event Properties (5)', 'Event Properties (3)', 'System Properties (2)']);
-  await expect(panelRows(/All Event Properties/)).toHaveCount(5);
-  expect(await pairs(/All Event Properties/)).toEqual([
-    ['Source Type', 'sdk'],
+  await expect(page.getByRole('tab')).toHaveText(['All event properties (5)', 'Event properties (3)', 'System properties (2)']);
+  await expect(panelRows(/All event properties/)).toHaveCount(5);
+  expect(await pairs(/All event properties/)).toEqual([
+    ['Source type', 'sdk'],
     ['sku', 'A1'],
     ['price', '10'],
     ['nested', '{"a":1}'],
@@ -703,10 +703,10 @@ test('PPL-050 Event row expands into property tabs', async ({ page, clientIp }) 
     ['price', '10'],
     ['nested', '{"a":1}'],
   ]);
-  await page.getByRole('tab', { name: /System Properties/ }).click();
-  await expect(panelRows(/System Properties/)).toHaveCount(2);
-  expect(await pairs(/System Properties/)).toEqual([
-    ['Source Type', 'sdk'],
+  await page.getByRole('tab', { name: /System properties/ }).click();
+  await expect(panelRows(/System properties/)).toHaveCount(2);
+  expect(await pairs(/System properties/)).toEqual([
+    ['Source type', 'sdk'],
     ['platform', 'web'],
   ]);
 
@@ -752,7 +752,7 @@ test('PPL-056 Push history: loading, empty and error states', async ({ page, cli
     await route.continue();
   });
   await page.goto(url);
-  const push = profileSection(page, 'Push Notifications');
+  const push = profileSection(page, 'Push notifications');
   await expect(push.locator('[data-slot="skeleton"]')).toHaveCount(2);
   release();
   await expect(push.getByText('No campaigns have reached this person yet')).toBeVisible();
@@ -799,7 +799,7 @@ test('PPL-057 Push history funnel rows', async ({ page, clientIp }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
-  const rows = profileSection(page, 'Push Notifications').locator('div.divide-y > div');
+  const rows = profileSection(page, 'Push notifications').locator('div.divide-y > div');
   await expect(rows).toHaveCount(5);
   await expect(rows.locator('p.font-medium')).toHaveText(campaigns.map((c) => c.title));
   const steps = (i: number) => rows.nth(i).locator('div.mt-2 > div');
@@ -872,7 +872,7 @@ test('PPL-062 Member and admin can open a profile', async ({ browser, baseURL, c
       expect(history.status()).toBe(200);
       await expect(page.getByRole('heading', { level: 1 })).toHaveText('asha@example.com');
       await expect(profileSection(page, 'Events').getByRole('button', { name: /viewed_pricing/ })).toBeVisible();
-      await expect(profileSection(page, 'Push Notifications').getByText('Spring sale')).toBeVisible();
+      await expect(profileSection(page, 'Push notifications').getByText('Spring sale')).toBeVisible();
       // Shown, though refused on use.
       await expect(page.getByRole('button', { name: 'Export data' })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Delete person' })).toBeVisible();
@@ -913,7 +913,7 @@ test('PPL-065 Trait merge succeeds for member, admin and owner', async ({ page, 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users/${person.id}`);
   const props = await (async () => {
-    await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
+    await expect(cardTitle(page, 'Profile properties')).toBeVisible();
     return profileProperties(page);
   })();
   expect(props.slice(0, 2)).toEqual([
@@ -1232,6 +1232,6 @@ test('PPL-096 Revenue adds to the device\'s total', async ({ page, clientIp }) =
   await signIn(page, p.owner);
   await openList(page, p);
   await expect(bodyRows(page).filter({ hasText: 'Ravi Kumar' }).locator('[data-slot="table-cell"]').nth(6)).toHaveText('$59.75');
-  await expect(statValue(page, 'With Revenue')).toHaveText('1');
-  await expect(statValue(page, 'Total Revenue')).toHaveText('$59.75');
+  await expect(statValue(page, 'With revenue')).toHaveText('1');
+  await expect(statValue(page, 'Total revenue')).toHaveText('$59.75');
 });

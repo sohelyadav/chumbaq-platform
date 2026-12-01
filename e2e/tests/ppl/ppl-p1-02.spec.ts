@@ -137,7 +137,7 @@ function profilePath(p: PeopleProject, personId: string): string {
 
 async function openProfile(page: Page, p: PeopleProject, personId: string): Promise<void> {
   await page.goto(profilePath(p, personId));
-  await expect(cardTitle(page, 'User Profile')).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toBeVisible();
 }
 
 function deleteDialog(page: Page) {
@@ -452,14 +452,14 @@ test('PPL-129 Delete dialog content for a signed-in person', async ({ page, clie
   );
   const section = (title: string) => dialog.locator('div').filter({ has: page.getByText(title, { exact: true }) }).last();
   await expect(section('Deleted from Chumbaq').locator('p').nth(1)).toHaveText(
-    'Every device linked to this person, their profile, traits and consent, events, clicks, conversions, attribution, push tokens, message delivery records for every channel, in-app impressions, journey progress, segment membership, and Mixpanel cohort membership (which comes back at the next cohort sync unless you delete the person in Mixpanel too).',
+    'Every device linked to this person, their profile, traits and consent, events, clicks, conversions, attribution, push tokens, message delivery records for every channel, in-app impressions, journey progress, audience membership, and Mixpanel cohort membership (which comes back at the next cohort sync unless you delete the person in Mixpanel too).',
   );
   await expect(section('Kept').locator('p').nth(1)).toHaveText(
     'Opt-outs (unsubscribes, bounces, complaints), as one-way hashes, so the person is not messaged again if their address is added later. An opt-out or delivery failure for an address another record in this project also holds, as it is. Campaign totals, as anonymous numbers. A log entry recording that you made this request, with their ids stored only as keyed hashes.',
   );
   const notDeleted = section('Not deleted by Chumbaq').locator('p');
   await expect(notDeleted.nth(1)).toHaveText(
-    'Other devices shown on this page that are not signed in as this user, and events recorded under their ids. Events recorded before sign-in that were never linked to this user. History recorded on a shared device before this user signed in goes with the device, not the user. Nothing proves these are theirs, so they are kept.',
+    'Other devices shown on this page that are not signed in as this person, and events recorded under their ids. Events recorded before sign-in that were never linked to this person. History recorded on a shared device before this person signed in goes with the device, not the person. Nothing proves these are theirs, so they are kept.',
   );
   await expect(notDeleted.nth(2)).toHaveText(
     'Database backups until they expire; anything already sent to your providers and tools (FCM, APNs, SES, Resend, Brevo, Twilio, Meta, Gupshup, Interakt, Mixpanel, your webhooks), which you must delete there; server logs. If your app is still running on their device it will send new data: sign them out or reset the SDK too.',
@@ -667,7 +667,7 @@ test('PPL-145 Profile of an erased person', async ({ page, clientIp }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/users`);
   await page.getByRole('link', { name: /Asha Rao/ }).first().click();
-  await expect(cardTitle(page, 'User Profile')).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toBeVisible();
   const personId = new URL(page.url()).pathname.split('/').pop()!;
   const dialog = await confirmDelete(page, asha.externalUserId);
   await dialog.getByRole('button', { name: 'Delete person' }).click();
@@ -677,12 +677,12 @@ test('PPL-145 Profile of an erased person', async ({ page, clientIp }) => {
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users/${personId}$`));
   await expect(page.getByText(PERSON_NOT_FOUND, { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to Users' })).toBeVisible();
-  await expect(cardTitle(page, 'User Profile')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Back to people' })).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByText(PERSON_NOT_FOUND, { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Back to Users' }).click();
+  await page.getByRole('link', { name: 'Back to people' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users$`));
 });
 
@@ -1032,7 +1032,7 @@ test('PPL-164 Profile renders a number, boolean or object name trait as text', {
   await signIn(page, p.owner);
   for (const person of people) {
     await page.goto(profilePath(p, person.id));
-    await expect(cardTitle(page, 'User Profile')).toBeVisible({ timeout: 5000 });
+    await expect(cardTitle(page, 'Profile')).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
   }
   expect(errors).toEqual([]);
@@ -1061,7 +1061,7 @@ test('PPL-165 Profile with a non-string email trait', async ({ page, clientIp })
   ] as const) {
     await openProfile(page, p, person.id);
     await expect(page.locator('h1')).toHaveText(heading);
-    await expect(profileSection(page, 'Profile Properties')).toBeVisible();
+    await expect(profileSection(page, 'Profile properties')).toBeVisible();
     expect(await profileProperties(page)).toContainEqual(['Email', card]);
   }
 });
@@ -1073,7 +1073,7 @@ test('PPL-165 Profile renders an object email trait', { annotation: { type: 'iss
 
   await signIn(page, p.owner);
   await page.goto(profilePath(p, object.id));
-  await expect(cardTitle(page, 'User Profile')).toBeVisible({ timeout: 5000 });
+  await expect(cardTitle(page, 'Profile')).toBeVisible({ timeout: 5000 });
   await expect(page.getByText(ERROR_SCREEN)).toHaveCount(0);
 });
 
@@ -1209,7 +1209,7 @@ test('PPL-174 Dashboard lifts a do-not-track the SDK set', async ({ page, client
 
   await signIn(page, p.owner);
   await openProfile(page, p, person.id);
-  await expect(page.getByText('Do Not Track', { exact: true })).toBeVisible();
+  await expect(page.getByText('Do not track', { exact: true })).toBeVisible();
 
   const lifted = await raw('PATCH', consentPath(p, person.id), { doNotTrack: false }, { ip: clientIp, token: p.owner.accessToken });
   expect(lifted.status).toBe(200);
@@ -1222,9 +1222,9 @@ test('PPL-174 Dashboard lifts a do-not-track the SDK set', async ({ page, client
   expect(logged).toHaveLength(1);
   expect(logged[0]).toMatchObject({ target_id: person.id, details: { consents: { doNotTrack: false } } });
   await page.reload();
-  await expect(cardTitle(page, 'Profile Properties')).toBeVisible();
+  await expect(cardTitle(page, 'Profile properties')).toBeVisible();
   await expect(page.getByText('Platform', { exact: true })).toBeVisible();
-  await expect(page.getByText('Do Not Track', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Do not track', { exact: true })).toHaveCount(0);
 
   const sessionsBefore = (await deviceRow(person.id))!.total_sessions;
   await identify(p, clientIp, { deviceFingerprint: fp, doNotTrack: true });
@@ -1292,7 +1292,7 @@ test('PPL-175 The identify response returns the whole stored row', async ({ clie
 
 // ---- What the profile shows against what an erasure removes
 
-test('PPL-185 Same external id, different distinct ids: no Linked Devices, yet Delete erases both', async ({ page, clientIp }) => {
+test('PPL-185 Same external id, different distinct ids: no Linked devices, yet Delete erases both', async ({ page, clientIp }) => {
   const p = await peopleProject(clientIp);
   const userZ = uniqueId('user-z');
   const z1 = await identify(p, clientIp, { deviceFingerprint: fingerprint('fp-z1'), externalUserId: userZ, distinctId: uniqueId('z-a'), platform: 'ios' });
@@ -1308,11 +1308,11 @@ test('PPL-185 Same external id, different distinct ids: no Linked Devices, yet D
 
   await signIn(page, p.owner);
   await openProfile(page, p, z1.id);
-  const push = profileSection(page, 'Push Notifications');
+  const push = profileSection(page, 'Push notifications');
   await expect(push.getByText('Z one campaign')).toBeVisible();
   await expect(push.getByText('Z two campaign')).toHaveCount(0);
   await expect(page.getByText('Devices', { exact: true })).toHaveCount(0);
-  await expect(cardTitle(page, 'Linked Devices')).toHaveCount(0);
+  await expect(cardTitle(page, 'Linked devices')).toHaveCount(0);
   await expect(page.getByText(/^Merged across/)).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Delete person' }).click();
@@ -1345,16 +1345,16 @@ test('PPL-186 Another person\'s device sharing the distinct id looks linked but 
   await signIn(page, p.owner);
   await openProfile(page, p, y1.id);
   await expect(page.getByText('Devices', { exact: true }).locator('..')).toContainText('2 linked devices');
-  const linked = profileSection(page, 'Linked Devices');
+  const linked = profileSection(page, 'Linked devices');
   await expect(linked).toContainText('Android');
   await expect(linked).toContainText('iOS');
-  const push = profileSection(page, 'Push Notifications');
+  const push = profileSection(page, 'Push notifications');
   await expect(push.getByText("Merged across 2 of this person's devices.")).toBeVisible();
   await expect(push.getByText('Y own campaign')).toBeVisible();
   await expect(push.getByText('Stranger campaign')).toBeVisible();
 
   const dialog = await confirmDelete(page, userY);
-  await expect(dialog.getByText('Other devices shown on this page that are not signed in as this user', { exact: false })).toBeVisible();
+  await expect(dialog.getByText('Other devices shown on this page that are not signed in as this person', { exact: false })).toBeVisible();
   const [response] = await Promise.all([page.waitForResponse(isDeleteOf(p, y1.id)), dialog.getByRole('button', { name: 'Delete person' }).click()]);
   expect(response.status()).toBe(200);
   expect((await response.json()).data.counts.device_identities).toBe(1);
@@ -1383,13 +1383,13 @@ test('PPL-193 Signed-out deep link to the people pages', async ({ browser, baseU
       await page.goto(path);
       // As the case records: the destination is not kept.
       await expect(page).toHaveURL(/\/login$/);
-      await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
       expect(peopleRequests, path).toEqual([]);
 
       await page.getByLabel('Email').fill(p.owner.email);
       await page.getByLabel('Password', { exact: true }).fill(p.owner.password);
-      await page.getByRole('button', { name: 'Login', exact: true }).click();
-      await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+      await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
       await expect(page).toHaveURL(/\/projects$/);
       expect(peopleRequests, path).toEqual([]);
     } finally {

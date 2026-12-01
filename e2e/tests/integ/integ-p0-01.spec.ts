@@ -80,7 +80,7 @@ function identityCard(page: Page) {
 
 async function openApiKeys(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/api-keys`);
-  await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'API keys' })).toBeVisible();
 }
 
 async function openWebhooks(page: Page, projectId: string): Promise<void> {
@@ -122,19 +122,19 @@ test('INTEG-004 create an ordinary API key', async ({ page }) => {
   await openApiKeys(page, p.project.id);
   await expect(page.getByText('No API keys yet.')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByRole('heading', { name: 'Create API Key' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'New API key' })).toBeVisible();
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Mobile app');
   await slowDown(page, `/projects/${p.project.id}/api-keys`, 'POST');
   const responsePromise = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/api-keys`) && r.request().method() === 'POST');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Creating...' })).toBeVisible();
   const response = await responsePromise;
   expect(response.status()).toBe(201);
   const { data } = (await response.json()) as { data: { apiKey: Record<string, unknown>; fullKey: string } };
 
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   await expect(dialog.getByText("Copy this key now. You won't be able to see it again.")).toBeVisible();
   const shownKey = (await dialog.locator('code').textContent()) ?? '';
   expect(shownKey).toMatch(/^chumbaq_[0-9a-f]{64}$/);
@@ -171,10 +171,10 @@ test('INTEG-005 the full key is shown only once', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Mobile app');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   const fullKey = (await dialog.locator('code').textContent()) ?? '';
   expect(fullKey).toMatch(/^chumbaq_[0-9a-f]{64}$/);
   await dialog.getByRole('button', { name: 'Done' }).click();
@@ -182,8 +182,8 @@ test('INTEG-005 the full key is shown only once', async ({ page }) => {
   await expect(keyCard(page, 'Mobile app')).toBeVisible();
   expect(await page.content()).not.toContain(fullKey);
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
-  await expect(dialog.getByRole('heading', { name: 'Create API Key' })).toBeVisible();
+  await page.getByRole('button', { name: 'New key' }).click();
+  await expect(dialog.getByRole('heading', { name: 'New API key' })).toBeVisible();
   await expect(dialog.getByPlaceholder('e.g., Production API Key')).toHaveValue('');
   expect(await page.content()).not.toContain(fullKey);
   await dialog.getByRole('button', { name: 'Cancel' }).click();
@@ -269,7 +269,7 @@ test('INTEG-014 create a server-only privacy key', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Backend privacy');
   await expect(dialog.getByText('Server-only privacy key', { exact: true })).toBeVisible();
@@ -281,10 +281,10 @@ test('INTEG-014 create a server-only privacy key', async ({ page }) => {
   await expect(dialog.getByText(warning)).toBeVisible();
 
   const requestPromise = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${p.project.id}/api-keys`) && r.method() === 'POST');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   const request = await requestPromise;
   expect(request.postDataJSON()).toEqual({ name: 'Backend privacy', permissions: ['privacy'] });
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   await expect(dialog.locator('code')).toHaveText(/^chumbaq_[0-9a-f]{64}$/);
   await dialog.getByRole('button', { name: 'Done' }).click();
 
@@ -301,14 +301,14 @@ test('INTEG-016 a privacy key needs a recent sign-in', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await makeSignInStale(page, p.owner, 'API Keys');
+  await makeSignInStale(page, p.owner, 'API keys');
   const dialog = page.getByRole('dialog').filter({ hasNotText: 'Confirm it is you' });
 
   // An ordinary key from the same stale session needs no re-authentication.
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Plain stale');
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   await expect(reauthDialog(page)).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Done' }).click();
 
@@ -316,15 +316,15 @@ test('INTEG-016 a privacy key needs a recent sign-in', async ({ page }) => {
   page.on('response', (r) => {
     if (r.url().endsWith(`/api/projects/${p.project.id}/api-keys`) && r.request().method() === 'POST') statuses.push(r.status());
   });
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Late key');
   await dialog.getByRole('checkbox').check();
   const refusal = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/api-keys`) && r.status() === 403);
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   expect((await (await refusal).json()).message).toBe(REAUTH_REQUIRED);
   await expect(reauthDialog(page)).toBeVisible();
   await confirmWithPassword(page, p.owner.password);
-  await expect(dialog.getByRole('heading', { name: 'API Key Created' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'API key created' })).toBeVisible();
   expect(statuses).toEqual([403, 201]);
   await dialog.getByRole('button', { name: 'Done' }).click();
   const late = (await apiKeyRows(p.project.id)).filter((k) => k.name === 'Late key');
@@ -332,14 +332,14 @@ test('INTEG-016 a privacy key needs a recent sign-in', async ({ page }) => {
   expect(late[0].permissions).toBe('privacy');
 
   // Stale again, and the re-authentication is cancelled: no key.
-  await makeSignInStale(page, p.owner, 'API Keys');
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await makeSignInStale(page, p.owner, 'API keys');
+  await page.getByRole('button', { name: 'New key' }).click();
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Cancelled key');
   await dialog.getByRole('checkbox').check();
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   await expect(reauthDialog(page)).toBeVisible();
   await reauthDialog(page).getByRole('button', { name: 'Cancel' }).click();
-  await expect(toast(page, 'Failed to create key')).toBeVisible();
+  await expect(toast(page, 'Could not create key')).toBeVisible();
   expect((await apiKeyRows(p.project.id)).filter((k) => k.name === 'Cancelled key')).toHaveLength(0);
   expect((await activityRows(p.project.id, 'api_key.created')).filter((e) => e.target_label === 'Cancelled key')).toHaveLength(0);
 });
@@ -451,16 +451,16 @@ test('INTEG-023 view-as can read keys but not change them', async ({ page, brows
   const prod = keyCard(page, 'Prod');
   await expect(prod.getByText('Active', { exact: true })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByPlaceholder('e.g., Production API Key').fill('va');
-  await refusedAsReadOnly(page, `/projects/${p.project.id}/api-keys`, 'POST', () => dialog.getByRole('button', { name: 'Create', exact: true }).click());
-  await expect(toast(page, 'Failed to create key')).toBeVisible();
+  await refusedAsReadOnly(page, `/projects/${p.project.id}/api-keys`, 'POST', () => dialog.getByRole('button', { name: 'Create key', exact: true }).click());
+  await expect(toast(page, 'Could not create key')).toBeVisible();
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
   const [prodRow] = await apiKeyRows(p.project.id);
   await refusedAsReadOnly(page, `/api-keys/${prodRow.id}`, 'DELETE', () => prod.getByRole('button').click());
-  await expect(toast(page, 'Failed to revoke key')).toBeVisible();
+  await expect(toast(page, 'Could not revoke key')).toBeVisible();
   await expect(prod.getByText('Active', { exact: true })).toBeVisible();
 
   const keys = await apiKeyRows(p.project.id);
@@ -576,7 +576,7 @@ test('INTEG-037 rotating the identity secret needs a recent sign-in', async ({ p
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openApiKeys(page, p.project.id);
-  await makeSignInStale(page, p.owner, 'API Keys');
+  await makeSignInStale(page, p.owner, 'API keys');
   const card = identityCard(page);
 
   const refusal = page.waitForResponse((r) => r.url().endsWith('/identity-secret/rotate') && r.status() === 403);
@@ -588,7 +588,7 @@ test('INTEG-037 rotating the identity secret needs a recent sign-in', async ({ p
   await expect(toast(page, 'Identity secret rotated')).toBeVisible();
   expect(await identityKeyVersion(p.project.id)).toBe(2);
 
-  await makeSignInStale(page, p.owner, 'API Keys');
+  await makeSignInStale(page, p.owner, 'API keys');
   await identityCard(page).getByRole('button', { name: 'Rotate secret' }).click();
   await confirmRotateSecret(page);
   await expect(reauthDialog(page)).toBeVisible();
@@ -637,8 +637,8 @@ test('INTEG-043 add a webhook', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openWebhooks(page, p.project.id);
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   const url = 'https://1.1.1.1/chumbaq-e2e/1';
   await add.getByPlaceholder('https://example.com/webhook').fill(url);
   const badges = add.locator('[data-slot="badge"]');
@@ -651,7 +651,7 @@ test('INTEG-043 add a webhook', async ({ page }) => {
 
   await slowDown(page, `/projects/${p.project.id}/webhooks`, 'POST');
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/webhooks`) && r.request().method() === 'POST');
-  await add.getByRole('button', { name: 'Create', exact: true }).click();
+  await add.getByRole('button', { name: 'Create webhook', exact: true }).click();
   await expect(add.getByRole('button', { name: 'Creating...' })).toBeVisible();
   const response = await created;
   expect(response.status()).toBe(201);
@@ -719,8 +719,8 @@ test('INTEG-048 a refused URL in the dialog shows the API reason', async ({ page
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await openWebhooks(page, p.project.id);
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   await add.getByText('click', { exact: true }).click();
   const field = add.getByPlaceholder('https://example.com/webhook');
 
@@ -732,11 +732,11 @@ test('INTEG-048 a refused URL in the dialog shows the API reason', async ({ page
   for (const [url, reason] of cases) {
     await field.fill(url);
     const refused = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p.project.id}/webhooks`) && r.request().method() === 'POST');
-    await add.getByRole('button', { name: 'Create', exact: true }).click();
+    await add.getByRole('button', { name: 'Create webhook', exact: true }).click();
     expect((await refused).status()).toBe(400);
-    const toasts = toast(page, 'Failed to create webhook');
+    const toasts = toast(page, 'Could not create webhook');
     if (reason) await expect(toasts.filter({ hasText: reason })).toHaveCount(1);
-    else await expect(toasts.filter({ hasNotText: 'Webhook URL' })).toHaveText([/^Failed to create webhook\s*$/]);
+    else await expect(toasts.filter({ hasNotText: 'Webhook URL' })).toHaveText([/^Could not create webhook\s*$/]);
     await expect(add).toBeVisible();
     await expect(field).toHaveValue(url);
   }
@@ -784,12 +784,12 @@ test('INTEG-052 at most 10 active webhooks: adding the 11th', async ({ page }) =
   for (let i = 0; i < 10; i += 1) await createWebhook(p.owner, p.project.id, { url: literalHookUrl(`cap-${i}`) });
   await signIn(page, p.owner);
   await openWebhooks(page, p.project.id);
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   await add.getByPlaceholder('https://example.com/webhook').fill(literalHookUrl('eleventh'));
   await add.getByText('click', { exact: true }).click();
-  await add.getByRole('button', { name: 'Create', exact: true }).click();
-  await expect(toast(page, 'Failed to create webhook')).toContainText(WEBHOOK_CAP);
+  await add.getByRole('button', { name: 'Create webhook', exact: true }).click();
+  await expect(toast(page, 'Could not create webhook')).toContainText(WEBHOOK_CAP);
   expect(await webhookRows(p.project.id)).toHaveLength(10);
   expect(await activityRows(p.project.id, 'webhook.created')).toHaveLength(10);
 
@@ -882,7 +882,7 @@ test('INTEG-063 a member sees webhooks without their URLs and cannot change them
   await signIn(page, member);
   await openWebhooks(page, p.project.id);
 
-  await expect(page.getByRole('button', { name: 'Add Webhook' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New webhook' })).toHaveCount(0);
   await expect(page.locator('tbody tr')).toHaveCount(2);
   const activeCard = webhookCard(page, `ending ${active.secretHint}`);
   const inactiveCard = webhookCard(page, `ending ${inactive.secretHint}`);
@@ -942,7 +942,7 @@ test('INTEG-064 view-as sees webhooks without URLs and cannot change them', asyn
   await expect(confirm).toContainText(`Deliveries to ${HIDDEN} will fail verification`);
   expect(await confirm.textContent()).not.toContain('hooks.slack.com');
   await refusedAsReadOnly(page, `/webhooks/${active.id}/rotate-secret`, 'POST', () => confirm.getByRole('button', { name: 'Rotate', exact: true }).click());
-  await expect(toast(page, 'Failed to rotate the secret')).toBeVisible();
+  await expect(toast(page, 'Could not rotate the secret')).toBeVisible();
   await confirm.getByRole('button', { name: 'Cancel' }).click();
 
   await refusedAsReadOnly(page, `/webhooks/${active.id}`, 'PATCH', () => card.getByRole('switch').click());
@@ -950,12 +950,12 @@ test('INTEG-064 view-as sees webhooks without URLs and cannot change them', asyn
 
   await refusedAsReadOnly(page, `/webhooks/${active.id}`, 'DELETE', () => pickRowAction(card, 'Delete'));
 
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   await add.getByPlaceholder('https://example.com/webhook').fill(literalHookUrl('va'));
   await add.getByText('click', { exact: true }).click();
-  await refusedAsReadOnly(page, `/projects/${p.project.id}/webhooks`, 'POST', () => add.getByRole('button', { name: 'Create', exact: true }).click());
-  await expect(toast(page, 'Failed to create webhook')).toContainText(READ_ONLY);
+  await refusedAsReadOnly(page, `/projects/${p.project.id}/webhooks`, 'POST', () => add.getByRole('button', { name: 'Create webhook', exact: true }).click());
+  await expect(toast(page, 'Could not create webhook')).toContainText(READ_ONLY);
 
   expect(await webhookRows(p.project.id)).toEqual(before);
 });
@@ -1008,15 +1008,15 @@ test('INTEG-084 connect Mixpanel', async ({ page }) => {
   const p = await ownerWithProject();
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/mixpanel`);
-  await expect(page.getByRole('heading', { name: 'Mixpanel Integration' })).toBeVisible();
-  await expect(page.getByText('Not Configured', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mixpanel integration' })).toBeVisible();
+  await expect(page.getByText('Not configured', { exact: true })).toBeVisible();
 
   await page.getByPlaceholder('service-account@mixpanel.com').fill(MIXPANEL_ACCOUNT.username);
   await page.getByPlaceholder('Service account secret').fill(MIXPANEL_ACCOUNT.password);
   await page.getByPlaceholder('123456').fill(MIXPANEL_ACCOUNT.projectId);
   await slowDown(page, `/projects/${p.project.id}/mixpanel/configure`, 'POST');
   const saved = page.waitForResponse((r) => r.url().endsWith('/mixpanel/configure'));
-  await page.getByRole('button', { name: 'Save Configuration' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('button', { name: 'Saving...' })).toBeVisible();
   const response = await saved;
   expect(response.status()).toBe(201);
@@ -1025,11 +1025,11 @@ test('INTEG-084 connect Mixpanel', async ({ page }) => {
   expect(data).toMatchObject({ projectId: p.project.id, isActive: true });
 
   await expect(toast(page, 'Mixpanel configured successfully')).toBeVisible();
-  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
+  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current status' });
   await expect(status.getByText('Configured', { exact: true })).toBeVisible();
   await expect(status.getByText('Active', { exact: true })).toBeVisible();
   await expect(status.getByText('Project ID:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText('123456');
-  await expect(status.getByText('Service Account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(MIXPANEL_ACCOUNT.username);
+  await expect(status.getByText('Service account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(MIXPANEL_ACCOUNT.username);
   await expect(page.getByPlaceholder('service-account@mixpanel.com')).toHaveValue(MIXPANEL_ACCOUNT.username);
   await expect(page.getByPlaceholder('Service account secret')).toHaveValue(MIXPANEL_ACCOUNT.password);
   await expect(page.getByPlaceholder('123456')).toHaveValue('123456');
@@ -1054,13 +1054,13 @@ test('INTEG-091 a member sees the Mixpanel status but not the account', async ({
   const member = await teammate(p, 'member', 'Mo Member');
   await signIn(page, member);
   await page.goto(`/projects/${p.project.id}/mixpanel`);
-  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
+  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current status' });
   await expect(status.getByText('Configured', { exact: true })).toBeVisible();
   await expect(status.getByText('Active', { exact: true })).toBeVisible();
   await expect(status.getByText('Project ID:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText('123456');
-  await expect(status.getByText('Service Account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(HIDDEN_FROM_ROLE);
+  await expect(status.getByText('Service account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(HIDDEN_FROM_ROLE);
   await expect(page.getByText('Only owners and admins can connect Mixpanel.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save Configuration' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   await expect(page.getByPlaceholder('service-account@mixpanel.com')).toHaveCount(0);
   expect(await page.content()).not.toContain(MIXPANEL_ACCOUNT.username);
 
@@ -1088,14 +1088,14 @@ test('INTEG-092 view-as sees the Mixpanel status but cannot change it', async ({
   const handoff = await viewAsHandoff(browser, baseURL, p.owner);
   await openViewAs(page, handoff);
   await page.goto(`/projects/${p.project.id}/mixpanel`);
-  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current Status' });
-  await expect(status.getByText('Service Account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(HIDDEN);
+  const status = page.locator('[data-slot="card"]').filter({ hasText: 'Current status' });
+  await expect(status.getByText('Service account:', { exact: true }).locator('xpath=following-sibling::span[1]')).toHaveText(HIDDEN);
 
   await page.getByPlaceholder('service-account@mixpanel.com').fill('staff@mixpanel.com');
   await page.getByPlaceholder('Service account secret').fill('staff-pass');
   await page.getByPlaceholder('123456').fill('777');
-  await refusedAsReadOnly(page, '/mixpanel/configure', 'POST', () => page.getByRole('button', { name: 'Save Configuration' }).click());
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to configure Mixpanel' })).toBeVisible();
+  await refusedAsReadOnly(page, '/mixpanel/configure', 'POST', () => page.getByRole('button', { name: 'Save changes' }).click());
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not configure Mixpanel' })).toBeVisible();
   const [after] = await sql(`SELECT * FROM mixpanel_configs WHERE "projectId" = $1`, [p.project.id]);
   expect(after).toEqual(before);
   expect(await activityRows(p.project.id, 'mixpanel.configured')).toHaveLength(entriesBefore);
@@ -1117,18 +1117,18 @@ test('INTEG-106 view-as cannot import, sync or delete cohorts', async ({ page, b
   await expect(row).toBeVisible();
 
   await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}/sync`, 'POST', () => pickRowAction(row, 'Sync'));
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to sync cohort' })).toBeVisible();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not sync cohort' })).toBeVisible();
 
   await refusedAsReadOnly(page, `/mixpanel/cohorts/${cohort.id}`, 'DELETE', async () => {
     await pickRowAction(row, 'Delete');
     await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   });
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to delete cohort' })).toBeVisible();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not delete cohort' })).toBeVisible();
 
   await page.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'Fresh signups (12 users)' }).click();
+  await page.getByRole('option', { name: 'Fresh signups (12 people)' }).click();
   await refusedAsReadOnly(page, '/mixpanel/cohorts/import', 'POST', () => page.getByRole('button', { name: 'Import', exact: true }).click());
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to import cohort' })).toBeVisible();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not import cohort' })).toBeVisible();
   await expect(row).toBeVisible();
 
   expect(await cohortSnapshot(cohort.id)).toEqual(before);
@@ -1165,7 +1165,7 @@ test('INTEG-114 push stats count only who a push could reach', async ({ page }) 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}`);
   await expect(page.getByRole('heading', { name: 'Reachability' })).toBeVisible();
-  await expect(cohortStat(page, 'Push Enabled')).toHaveText('2');
+  await expect(cohortStat(page, 'Push enabled')).toHaveText('2');
 });
 
 /** A project with push switched on and a cohort "Buyers" of an Android and an iOS device. */
@@ -1183,7 +1183,7 @@ async function sendCohortPushFromPage(page: Page, title: string, body: string, d
   await page.getByPlaceholder('Notification title').fill(title);
   await page.getByPlaceholder('Notification body').fill(body);
   if (deepLink) await page.getByPlaceholder('myapp://screen/path').fill(deepLink);
-  await page.getByRole('button', { name: 'Send Push' }).click();
+  await page.getByRole('button', { name: 'Send push' }).click();
 }
 
 test('INTEG-118 send a push to a cohort', async ({ page }) => {
@@ -1243,7 +1243,7 @@ test('INTEG-121 a cohort push is refused when nobody can be reached', async ({ p
   const refusedResponse = await refused;
   expect(refusedResponse.status()).toBe(400);
   expect((await refusedResponse.json()).message).toBe(NO_ELIGIBLE_TOKENS);
-  const errorToast = toast(page, 'Error').filter({ hasText: 'Failed to send push' });
+  const errorToast = toast(page, 'Error').filter({ hasText: 'Could not send push' });
   await expect(errorToast).toBeVisible();
   await expect(errorToast).not.toContainText(NO_ELIGIBLE_TOKENS);
 
@@ -1309,7 +1309,7 @@ test('INTEG-126 who may push to a cohort', async ({ page, browser, baseURL }) =>
     await openViewAs(viewAs, await viewAsHandoff(browser, baseURL, p.owner));
     await viewAs.goto(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}`);
     await refusedAsReadOnly(viewAs, `/mixpanel/cohorts/${cohort.id}/push`, 'POST', () => sendCohortPushFromPage(viewAs, 'From staff', 'Hi'));
-    await expect(toast(viewAs, 'Error').filter({ hasText: 'Failed to send push' })).toBeVisible();
+    await expect(toast(viewAs, 'Error').filter({ hasText: 'Could not send push' })).toBeVisible();
   } finally {
     await context.close();
   }

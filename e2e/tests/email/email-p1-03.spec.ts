@@ -606,7 +606,7 @@ test('EMAIL-221 test send while the billing owner is suspended, in the UI', asyn
   // Still signed in: only "Account suspended" signs a person out.
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   expect(await brevoCallsTo(to)).toHaveLength(0);
 });
 
@@ -682,7 +682,7 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
 
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await selects.nth(1).click();
   const [preview] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/email/audience-preview') && r.request().postDataJSON()?.segmentId === segmentId),
@@ -760,7 +760,7 @@ test('EMAIL-201 segment with more than 25,000 members is accepted for preview an
   await page.getByLabel('Subject').fill('From the composer');
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await selects.nth(1).click();
   const [previewed] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/email/audience-preview') && r.request().postDataJSON()?.segmentId === big.id, {
@@ -967,7 +967,7 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
   await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
   await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled');
   await expect(toasts(page)).toHaveCount(0);
 
   // The list page says the request failed, in place of its warning.
@@ -984,7 +984,7 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
   await expect(toasts(page)).toHaveCount(0);
 
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   await page.getByLabel('Subject').fill('Hello');
   await page.getByPlaceholder('Send a test to…').fill('qa@example.test');
   await expect(page.getByText(/^Email is not set up yet/)).toHaveCount(0);

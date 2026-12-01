@@ -108,7 +108,7 @@ test('ADMTEN-167 opening the link lands read-only in the tenant dashboard', asyn
   // A full page load into the dashboard, not a client-side route change.
   expect(documents).toContain(`${baseURL}/projects`);
   await expect(viewAsBanner(viewAs)).toHaveText(
-    new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as Super Admin · read-only · ends in 30 min\\s*Exit$`),
+    new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as super admin · read-only · ends in 30 min\\s*Exit$`),
   );
   await expect(viewAs.getByText(project.name)).toBeVisible();
 
@@ -433,8 +433,8 @@ test('ADMTEN-186 writes are refused with a read-only toast', async ({ page, clie
   await viewAs.goto(`/projects/${project.id}/links/${link.id}`);
   await expect(viewAs.getByText('Kept in view-as').first()).toBeVisible();
 
-  await pickHeaderAction(viewAs, 'Delete Link');
-  const dialog = viewAs.getByRole('dialog', { name: 'Delete Link' });
+  await pickHeaderAction(viewAs, 'Delete link');
+  const dialog = viewAs.getByRole('dialog', { name: 'Delete link' });
   const [response] = await Promise.all([
     viewAs.waitForResponse((r) => r.url().endsWith(`/api/links/${link.id}`) && r.request().method() === 'DELETE'),
     dialog.getByRole('button', { name: 'Delete', exact: true }).click(),
@@ -518,7 +518,7 @@ test('ADMTEN-189 view-as is per tab', async ({ page, context, baseURL, clientIp 
   const ownView = async () => {
     await tabA.bringToFront();
     await tabA.goto('/projects');
-    await expect(tabA.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(tabA.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(tabA.getByText(own.name)).toBeVisible();
     await expect(tabA.getByText(theirs.name)).toHaveCount(0);
     await expect(viewAsBanner(tabA)).toHaveCount(0);

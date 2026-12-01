@@ -175,7 +175,7 @@ test('BILL-001 the Billing menu item opens the billing page from the projects sc
   await expect(page).toHaveURL(/\/account\/billing$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Billing', exact: true })).toBeVisible();
   await expect(page.getByText('Your plan, usage and invoices, for every project billed to you.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to your projects' })).toHaveAttribute('href', '/projects');
+  await expect(page.getByRole('link', { name: 'Projects', exact: true }).first()).toHaveAttribute('href', '/projects');
   expect((await overviewReply).status()).toBe(200);
   const invoices = await invoicesReply;
   expect(invoices.status()).toBe(200);
@@ -207,7 +207,7 @@ test.describe('billing off', () => {
     expect(((await (await me).json()) as { data: { billingEnabled: boolean } }).data.billingEnabled).toBe(false);
 
     await page.getByRole('button', { name: tenant.name }).click();
-    await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Billing' })).toHaveCount(0);
     await page.keyboard.press('Escape');
 
@@ -216,7 +216,7 @@ test.describe('billing off', () => {
       await page.goto(`/projects/${project.id}`);
       expect(((await (await again).json()) as { data: { billingEnabled: boolean } }).data.billingEnabled).toBe(billingEnabled);
       await page.locator('[data-sidebar="sidebar"]').getByRole('button', { name: tenant.email }).click();
-      await expect(page.getByRole('menuitem', { name: 'Account Settings' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Account settings' })).toBeVisible();
     };
     await sidebarMenu(false);
     await expect(page.getByRole('menuitem', { name: 'Billing' })).toHaveCount(0);

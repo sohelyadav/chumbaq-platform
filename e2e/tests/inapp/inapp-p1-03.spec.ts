@@ -509,7 +509,7 @@ test('INAPP-182 open each widget type from the sidebar', async ({ page }) => {
     ['Carousels', 'carousels', 'Auto-rotating horizontal slider of multiple items'],
     ['Stories', 'stories', 'Sequential full-screen cards like Instagram stories'],
     ['Grids', 'grids', 'Multi-item grid layout for product tiles and recommendations'],
-    ['Swipe Strips', 'swipe-strips', 'Horizontal scrollable strip of cards'],
+    ['Swipe strips', 'swipe-strips', 'Horizontal scrollable strip of cards'],
   ] as const) {
     await sidebarLink(page, link).click();
     await expect(page, link).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/${path}$`));
@@ -525,7 +525,7 @@ test('INAPP-185 each list shows only its own layout', async ({ page }) => {
     { type: 'carousels', heading: 'Carousels', layout: 'carousel' },
     { type: 'stories', heading: 'Stories', layout: 'stories' },
     { type: 'grids', heading: 'Grids', layout: 'grid' },
-    { type: 'swipe-strips', heading: 'Swipe Strips', layout: 'swipe_strip' },
+    { type: 'swipe-strips', heading: 'Swipe strips', layout: 'swipe_strip' },
   ];
   for (const { layout } of lists) await createWidget(p.owner, p.project.id, { name: `Layout ${layout}`, layout });
 
@@ -606,7 +606,7 @@ test('INAPP-189 expand a row: stats, chart and footer', async ({ page }) => {
   await expect(widgetRowStat(expanded, 'Impressions')).toHaveText('6');
   await expect(widgetRowStat(expanded, 'Clicks')).toHaveText('2');
   await expect(widgetRowStat(expanded, 'CTR')).toHaveText('33.3%');
-  await expect(widgetRowStat(expanded, 'Unique Visitors')).toHaveText('2');
+  await expect(widgetRowStat(expanded, 'Unique visitors')).toHaveText('2');
   await expect(expanded.getByText('Performance', { exact: true })).toBeVisible();
   for (const label of ['7d', '30d', '90d', 'All time']) {
     const button = expanded.getByRole('tab', { name: label, exact: true });
@@ -641,7 +641,7 @@ test('INAPP-193 Edit from a multi-item row opens the detail page', async ({ page
   const widgets = [
     { type: 'carousels', heading: 'Carousels', ...(await widgetWith(p, 'Edit carousel', 'carousel', 1)) },
     { type: 'grids', heading: 'Grids', ...(await widgetWith(p, 'Edit grid', 'grid', 1)) },
-    { type: 'swipe-strips', heading: 'Swipe Strips', ...(await widgetWith(p, 'Edit strip', 'swipe_strip', 1)) },
+    { type: 'swipe-strips', heading: 'Swipe strips', ...(await widgetWith(p, 'Edit strip', 'swipe_strip', 1)) },
   ];
   await signIn(page, p.owner);
 
@@ -657,8 +657,8 @@ test('INAPP-193 Edit from a multi-item row opens the detail page', async ({ page
 test('INAPP-194 Edit from a banner or story row opens the editor', async ({ page }) => {
   const p = await inAppProject('inapp-194');
   const widgets = [
-    { type: 'banners', heading: 'Banners', editor: 'Edit Banner', ...(await widgetWith(p, 'Edit banner', 'single', 1)) },
-    { type: 'stories', heading: 'Stories', editor: 'Edit Story', ...(await widgetWith(p, 'Edit story', 'stories', 1)) },
+    { type: 'banners', heading: 'Banners', editor: 'Edit banner', ...(await widgetWith(p, 'Edit banner', 'single', 1)) },
+    { type: 'stories', heading: 'Stories', editor: 'Edit story', ...(await widgetWith(p, 'Edit story', 'stories', 1)) },
   ];
   await signIn(page, p.owner);
 

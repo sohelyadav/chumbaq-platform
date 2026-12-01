@@ -407,7 +407,7 @@ export async function scriptsContaining(page: Page, needle: string): Promise<num
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** The Event Log's time column: `27 Nov 2026, 09:16` in this machine's zone (the browser's, here). */
+/** The Event log's time column: `27 Nov 2026, 09:16` in this machine's zone (the browser's, here). */
 export function eventTimeLabel(at: Date): string {
   return shownDateTime(at);
 }
@@ -467,9 +467,9 @@ export function conversionRaw(p: SdkProject, body: Record<string, unknown>): Pro
   return raw('POST', '/api/conversions', { projectId: p.project.id, ...body }, { apiKey: p.sdkKey, ip: p.owner.ip });
 }
 
-/** The Click Trends card (its title is a plain paragraph, not a card title). */
+/** The Click trends card (its title is a plain paragraph, not a card title). */
 export function clickTrendsCard(page: Page): Locator {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText('Click Trends', { exact: true }) });
+  return page.locator('[data-slot="card"]').filter({ has: page.getByText('Click trends', { exact: true }) });
 }
 
 /** The x-axis labels a Recharts chart drew inside `scope`. */
@@ -488,7 +488,7 @@ export function localDay(days: number, hour = 12): Date {
   return new Date(at.getFullYear(), at.getMonth(), at.getDate(), hour, 0, 0);
 }
 
-/** The bars under a heading in Devices & Browsers ("Operating System", "Browser") as [name, "count (pct%)"]. */
+/** The bars under a heading in Devices & Browsers ("Operating system", "Browser") as [name, "count (pct%)"]. */
 export async function barRows(page: Page, heading: string): Promise<string[][]> {
   const list = cardTitled(page, 'Devices & Browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
   return list.locator(':scope > div').evaluateAll((rows) =>
@@ -532,7 +532,7 @@ export function creditLabel(credit: number): string {
 
 /** The Touchpoints page's User Journey card. */
 export function journeyCard(page: Page): Locator {
-  return cardTitled(page, 'User Journey');
+  return cardTitled(page, 'Journey');
 }
 
 /** The entries of the journey timeline, oldest first as the page lists them. */
@@ -585,16 +585,16 @@ export async function insertEvents(projectId: string, seeds: EventSeed[]): Promi
   });
 }
 
-/** The Event Log's event-name badges, top to bottom. */
+/** The Event log's event-name badges, top to bottom. */
 export async function logEventNames(page: Page): Promise<string[]> {
-  return cardTitled(page, 'Event Log')
+  return cardTitled(page, 'Event log')
     .locator('tbody tr td:nth-child(2) [data-slot="badge"]')
     .evaluateAll((badges) => badges.map((badge) => (badge.textContent ?? '').trim()));
 }
 
-/** Names and counts in Top Events, top to bottom. */
+/** Names and counts in Top events, top to bottom. */
 export async function topEvents(page: Page): Promise<string[][]> {
-  return cardTitled(page, 'Top Events')
+  return cardTitled(page, 'Top events')
     .locator('.space-y-2 > div')
     .evaluateAll((rows) => rows.map((row) => Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim())));
 }

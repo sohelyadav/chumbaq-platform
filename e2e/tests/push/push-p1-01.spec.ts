@@ -119,11 +119,11 @@ test('PUSH-001 open the push page from the sidebar', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await sidebarLink(page, 'Push Notifications').click();
+  await sidebarLink(page, 'Push notifications').click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'Push Notifications', exact: true })).toBeVisible();
-  await expect(page.getByText('Send campaigns to your app users and track how they perform.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Push notifications', exact: true })).toBeVisible();
+  await expect(page.getByText('Send campaigns to the people who use your app and track how they perform.', { exact: true })).toBeVisible();
   const outerTabs = page.getByRole('tablist').first().getByRole('tab');
   await expect(outerTabs).toHaveText(['Campaigns', 'Templates', 'Settings']);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -345,9 +345,9 @@ test('PUSH-027 configured and active status', async ({ page }) => {
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Settings');
   const status = card(page, 'Connection status');
-  const headline = status.getByText('FCM is configured and active', { exact: true });
+  const headline = status.getByText('Push is set up and active', { exact: true });
   await expect(headline).toBeVisible();
-  await expect(headline.locator('..')).toHaveClass(/text-green-600/);
+  await expect(headline.locator('..')).toHaveClass(/text-success/);
   await expect(statusValue(page, 'Firebase project')).toHaveText(account.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(account.client_email);
   await expect(statusValue(page, 'Last updated')).toHaveText(shownUtc(config!.updated_at));
@@ -377,7 +377,7 @@ test('PUSH-028 unreadable stored credentials', async ({ page }) => {
       ),
     ).toBeVisible();
     await expect(status.getByText(NOT_CONFIGURED_STATUS)).toHaveCount(0);
-    await expect(status.getByText('FCM is configured and active')).toHaveCount(0);
+    await expect(status.getByText('Push is set up and active')).toHaveCount(0);
 
     const body = dataOf(await call('GET', CONFIG_STATUS(p.project.id), p.owner));
     expect(body, kind).toMatchObject({ configured: true, isActive: true, firebaseProjectId: null, clientEmail: null });
@@ -390,7 +390,7 @@ test('PUSH-032 admin sees the service account and every settings control', async
 
   await signIn(page, admin);
   await openPush(page, p.project.id, 'Settings');
-  await expect(card(page, 'Connection status').getByText('FCM is configured and active', { exact: true })).toBeVisible();
+  await expect(card(page, 'Connection status').getByText('Push is set up and active', { exact: true })).toBeVisible();
   await expect(statusValue(page, 'Firebase project')).toHaveText(p.fcm!.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(p.fcm!.client_email);
 
@@ -601,7 +601,7 @@ test('PUSH-059 guardrails card shows stored values', async ({ page }) => {
   await page.reload();
   await openPush(page, p.project.id, 'Settings');
   g = guardrailInputs(page);
-  await expect(card(page, 'Connection status').getByText('FCM is configured and active')).toBeVisible();
+  await expect(card(page, 'Connection status').getByText('Push is set up and active')).toBeVisible();
   await expect(g.cap).toHaveValue('');
   await expect(g.maxSends).toHaveValue('');
   await expect(g.cap).toHaveAttribute('placeholder', 'No limit');
@@ -831,7 +831,7 @@ test('PUSH-075 reachability figures and window buttons', async ({ page }) => {
     await expect(headline).toHaveText(String(uninstalls));
     await expect(statusValue(page, 'Active tokens')).toHaveText(String(active));
     await expect(statusValue(page, 'Provider-rejected')).toHaveText(String(rejected));
-    await expect(statusValue(page, 'Logouts / opt-outs')).toHaveText(String(logouts));
+    await expect(statusValue(page, 'Sign-outs / opt-outs')).toHaveText(String(logouts));
     for (const d of [7, 30, 90]) {
       const button = reach.getByRole('button', { name: `${d}d`, exact: true });
       if (d === days) await expect(button).toHaveClass(/bg-primary/);

@@ -191,8 +191,8 @@ test('PUSH-165 review restates the campaign', async ({ page }) => {
 
   await signIn(page, p.owner);
   await composer(page, p, 3);
-  await choose(page, field(page, 'Send to').getByRole('combobox'), 'A segment');
-  await choose(page, field(page, 'Segment').getByRole('combobox'), 'Pro plan 165');
+  await choose(page, field(page, 'Send to').getByRole('combobox'), 'An audience');
+  await choose(page, field(page, 'Audience').getByRole('combobox'), 'Pro plan 165');
   await expect(reachFigure(page)).toHaveText('2');
 
   await toMessage(page, 'Big sale');
@@ -523,7 +523,7 @@ test('PUSH-183 campaign not found', async ({ page }) => {
   await openCampaign(page, p.project.id, 'abc');
   await expect(page.getByText('Could not load this campaign.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
-  await page.getByRole('link', { name: 'Push Notifications', exact: true }).first().click();
+  await page.getByRole('link', { name: 'Push notifications', exact: true }).first().click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
 });
 
@@ -552,7 +552,7 @@ test('PUSH-184 header of a sent campaign', async ({ page }) => {
 
   await backArrow(page).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
-  await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Push notifications', exact: true })).toBeVisible();
 });
 
 test('PUSH-185 header of a scheduled campaign', async ({ page }) => {

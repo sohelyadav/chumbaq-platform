@@ -99,7 +99,7 @@ async function signInStale(page: Page, person: Person): Promise<void> {
     db.query(`UPDATE auth_sessions SET authenticated_at = now() - interval '20 minutes' WHERE user_id = $1`, [person.userId]),
   );
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** A fresh password sign-in through the API (the person's earlier sessions may be aged). */
@@ -653,19 +653,19 @@ test('TEAM-169 role refusal text reaches the UI', async ({ page }) => {
 
   await signIn(page, admin);
   await page.goto(`/projects/${project.id}/api-keys`);
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   expect((await call('PATCH', `/api/projects/${project.id}/members/${admin.userId}`, { as: owner, body: { role: 'member' } })).status).toBe(200);
-  const dialog = page.getByRole('dialog', { name: 'Create API Key' });
+  const dialog = page.getByRole('dialog', { name: 'New API key' });
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Demoted key');
   const created = nextResponse(page, 'POST', `/api/projects/${project.id}/api-keys`);
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   const response = await created;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(ROLE_REFUSAL);
   const keys = await call('GET', `/api/projects/${project.id}/api-keys`, { as: owner });
   expect(keys.body.data).toEqual([]);
   // By text: the open dialog hides the notifications region from role queries.
-  await expect(page.getByText('Failed to create key', { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not create key', { exact: true })).toBeVisible();
   // Wherever the page puts it (toast or inline), the API's own words arrive.
   await expect(page.getByText(ROLE_REFUSAL, { exact: true })).toBeVisible();
 });
@@ -708,19 +708,19 @@ test('TEAM-173 member-only pages and controls across the app', async ({ page }) 
 
   await openSettings(page, project.id);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
-  await expect(page.getByText('Danger Zone', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Danger zone', { exact: true })).toHaveCount(0);
   await expect(cardTitled(page, 'Leave project').getByRole('button', { name: 'Leave project' })).toBeVisible();
 
   await page.goto(`/projects/${project.id}/api-keys`);
   await expect(
     page.getByText('Only owners and admins can see and manage API keys. Ask one of them for the key your app needs.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create Key' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New key' })).toHaveCount(0);
 
   await page.goto(`/projects/${project.id}/webhooks`);
   await expect(page.getByText('Only owners and admins can see this.', { exact: true })).toBeVisible();
   await expect(page.getByText('1.1.1.1')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add Webhook' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New webhook' })).toHaveCount(0);
 });
 
 // ---- M. View-as on TEAM pages
@@ -1208,7 +1208,7 @@ test('TEAM-198 the old billing owner\'s pages after a transfer', async ({ page, 
   await openSettings(page, project.id);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
   await expect(cardTitled(page, 'Take over billing')).toHaveCount(0);
-  await expect(page.getByText('Danger Zone', { exact: true })).toBeVisible();
+  await expect(page.getByText('Danger zone', { exact: true })).toBeVisible();
   const leaveCard = cardTitled(page, 'Leave project');
   await expect(leaveCard.locator('[data-slot="card-description"]')).toHaveText(
     'You lose access to this project. Pending invites you sent are cancelled.',

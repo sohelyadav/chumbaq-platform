@@ -71,7 +71,7 @@ async function personPage(browser: Browser, baseURL: string | undefined, person:
 async function fillSignIn(page: Page, person: Person): Promise<void> {
   await page.getByLabel('Email').fill(person.email);
   await page.getByLabel('Password', { exact: true }).fill(person.password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 /** Holds requests matching `method` and a URL ending until `release` is called. */

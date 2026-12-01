@@ -120,7 +120,7 @@ test('SEG-005 another tenant cannot open a project’s audiences or journeys', a
     await page.goto(path);
     // The shell itself sends an inaccessible project back to the selector.
     await expect(page).toHaveURL(/\/projects$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page.getByText('SEG-005 private audience')).toHaveCount(0);
     await expect(page.getByText('SEG-005 private journey')).toHaveCount(0);
   }
@@ -265,7 +265,7 @@ test('SEG-022 creating a live event audience counts, saves and opens it', async 
   await expect(toast).toContainText('Recent buyers');
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments/[0-9a-f-]{36}$`));
   await expect(page.getByRole('heading', { name: 'Recent buyers', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 
   const id = new URL(page.url()).pathname.split('/').pop()!;
   expect(await segmentRow(id)).toMatchObject({ name: 'Recent buyers', status: 'active', evaluation_mode: 'live' });
@@ -394,7 +394,7 @@ test('SEG-065 changing a materialised audience’s rules clears its membership',
   await page.locator('input[type="number"][max="365"]').fill('14');
   const [patch] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/segments/${segment.id}`)),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.request().postDataJSON().definition.children[0].withinDays).toBe(14);
   // The saved row as the update wrote it, before any refresh run could stamp it again.
@@ -475,7 +475,7 @@ test('SEG-069 definitions the editor cannot show are read-only', async ({ page, 
     await expect(audienceName(page)).toBeDisabled();
     await expect(audienceName(page)).toHaveValue(segment.name);
     await expect(audienceDescription(page)).toHaveValue(`${segment.name} description`);
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
     await expect(countFigure(page)).toHaveText('…');
     await expect(countCaption(page)).toHaveText('counting…');
     // Past the editor's 600 ms debounce: a preview would have gone by now.
@@ -592,7 +592,7 @@ test('SEG-090 owner, admin and member can all manage audiences', async ({ browse
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 
       await audienceName(page).fill(`${name} edited`);
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect(toastTitled(page, 'Audience saved')).toBeVisible();
 
       await openAudiences(page, pid);
@@ -706,7 +706,7 @@ test('SEG-094 view-as cannot create, edit, preview or delete audiences', async (
   await page.goto(`/projects/${pid}/segments/${vip.id}`);
   await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
   await audienceName(page).fill('VIP changed');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Could not save').last()).toContainText(READ_ONLY);
 
   // Delete.

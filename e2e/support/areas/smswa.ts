@@ -701,7 +701,7 @@ export async function traitSegment(as: Caller, projectId: string, value: string,
 /** Opens the SMS composer and waits for the project's SMS settings to have loaded. */
 export async function openSmsComposer(page: Page, projectId: string, sender = DEFAULT_SENDER): Promise<void> {
   await page.goto(`/projects/${projectId}/sms/new`);
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
   await expect(card(page, 'Preview').getByText(`From ${sender}. Tokens are filled in per person.`, { exact: true })).toBeVisible();
 }
 
