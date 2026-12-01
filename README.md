@@ -6,8 +6,8 @@
 
 ### The open-source OneSignal alternative
 
-Push notifications and in-app messages, plus email, SMS and WhatsApp through your own provider.<br>
-Use our cloud, or self-host for free.
+iOS, Android and web push and in-app messages, plus email, SMS and WhatsApp through your own provider.<br>
+Use Chumbaq Cloud, free up to 2,500 monthly active users, or self-host for free.
 
 [**Website**](https://chumbaq.com) ·
 [**Docs**](https://chumbaq.com/docs) ·
@@ -28,8 +28,8 @@ Use our cloud, or self-host for free.
 - **Open source, all of it.** The API, the worker, the dashboard and the admin app are in this
   repo under AGPL-3.0. What we run on our cloud is what you can run on your own server.
 - **Your own providers.** Push goes out through your own Firebase and APNs credentials, and
-  email, SMS and WhatsApp through your own provider account. No campaign is sent from shared
-  infrastructure.
+  email, SMS and WhatsApp through your own provider account. No campaign goes out through a
+  shared sending account.
 - **Cloud or self-hosted.** [Chumbaq Cloud](https://app.chumbaq.com/register) is free up to
   2,500 monthly active users. Self-hosting is free, and the server setup and update scripts
   are in this repo.
@@ -53,7 +53,8 @@ Use our cloud, or self-host for free.
 
 > [!NOTE]
 > Android and web push can be sent from the dashboard today. iOS push (APNs) is built, but has
-> not yet been verified on a real iPhone.
+> not yet been verified on a real iPhone. Email, SMS and WhatsApp are built, but have not yet
+> been tested through a real provider account.
 
 ## SDKs
 
@@ -135,9 +136,11 @@ npm run test:e2e          # Playwright, see e2e/README.md
 
 ## Self-hosting
 
-`scripts/deploy-setup.sh` sets up an Ubuntu 22.04+ server (Postgres, Redis, nginx, PM2,
-certbot) and `scripts/deploy-update.sh` updates it. Read the top of each script for the
-settings; set `APP_SERVER_NAME` and `ADMIN_SERVER_NAME` to your own hosts. The
+You need an Ubuntu 22.04+ server (x86_64 or arm64) and a domain pointing at it.
+`scripts/deploy-setup.sh` sets the server up and `scripts/deploy-update.sh` updates it. The
+setup script installs Node, Postgres, Redis, nginx, PM2 and certbot directly on the server,
+not in containers. Read the top of each script for the settings; set `APP_SERVER_NAME` and
+`ADMIN_SERVER_NAME` to your own hosts. The
 [self-hosting guide](https://chumbaq.com/docs/self-host) walks through it.
 
 Billing is optional and off by default: with it off there are no plans, no plan limits and
