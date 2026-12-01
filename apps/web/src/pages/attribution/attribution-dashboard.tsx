@@ -81,7 +81,7 @@ export default function AttributionDashboardPage() {
         </Select>
 
         <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-          <TabsList>
+          <TabsList switcher>
             {DATE_RANGES.map((r, i) => (
               <TabsTrigger key={r.label} value={String(i)}>
                 {r.label}

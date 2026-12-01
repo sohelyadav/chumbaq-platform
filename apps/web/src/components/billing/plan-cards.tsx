@@ -28,7 +28,7 @@ export function IntervalToggle({
 }) {
   return (
     <Tabs value={value} onValueChange={(v) => onChange(v as BillingInterval)}>
-      <TabsList aria-label="Billing period">
+      <TabsList switcher aria-label="Billing period">
         <TabsTrigger value="monthly">Monthly</TabsTrigger>
         <TabsTrigger value="yearly">Yearly</TabsTrigger>
       </TabsList>

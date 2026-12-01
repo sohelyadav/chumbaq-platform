@@ -62,7 +62,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
   return (
     <>
       <Tabs value={filter} onValueChange={setFilter}>
-        <TabsList>
+        <TabsList switcher>
           <TabsTrigger value="all">All</TabsTrigger>
           <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
           <TabsTrigger value="sent">Sent</TabsTrigger>

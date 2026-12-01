@@ -236,7 +236,7 @@ export default function LinkDetailPage() {
                 <CardTitle>Click trends</CardTitle>
                 <CardAction>
                   <Tabs value={String(clickRangeIdx)} onValueChange={(v) => setClickRangeIdx(Number(v))}>
-                    <TabsList>
+                    <TabsList switcher>
                       {clickRanges.map((r, i) => (
                         <TabsTrigger key={r.label} value={String(i)}>
                           {r.label}

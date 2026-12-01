@@ -39,19 +39,26 @@ const tabsListVariants = cva(
   }
 )
 
+// A list with `switcher` changes the view of what is already on the page and owns no TabsContent,
+// so its triggers must not point at a panel that is never rendered.
+const SwitcherContext = React.createContext(false)
+
 function TabsList({
   className,
   variant = "default",
+  switcher = false,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.List> &
-  VariantProps<typeof tabsListVariants>) {
+  VariantProps<typeof tabsListVariants> & { switcher?: boolean }) {
   return (
-    <TabsPrimitive.List
-      data-slot="tabs-list"
-      data-variant={variant}
-      className={cn(tabsListVariants({ variant }), className)}
-      {...props}
-    />
+    <SwitcherContext.Provider value={switcher}>
+      <TabsPrimitive.List
+        data-slot="tabs-list"
+        data-variant={variant}
+        className={cn(tabsListVariants({ variant }), className)}
+        {...props}
+      />
+    </SwitcherContext.Provider>
   )
 }
 
@@ -59,6 +66,7 @@ function TabsTrigger({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger>) {
+  const switcher = React.useContext(SwitcherContext)
   return (
     <TabsPrimitive.Trigger
       data-slot="tabs-trigger"
@@ -70,6 +78,7 @@ function TabsTrigger({
         className
       )}
       {...props}
+      {...(switcher && { "aria-controls": undefined })}
     />
   )
 }

@@ -46,7 +46,7 @@ export function ClicksChart({ linkId, hideFilters, rangeIdx: externalIdx, onRang
     <div className="flex h-full flex-col">
       {!hideFilters && (
         <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))} className="mb-4 shrink-0">
-          <TabsList>
+          <TabsList switcher>
             {ranges.map((r, i) => (
               <TabsTrigger key={r.label} value={String(i)}>
                 {r.label}

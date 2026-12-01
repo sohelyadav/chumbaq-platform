@@ -238,7 +238,7 @@ export default function MixpanelCohortDetailPage() {
             value={resolvedFilter}
             onValueChange={(f) => { setResolvedFilter(f as ResolvedFilter); setPage(1); }}
           >
-            <TabsList>
+            <TabsList switcher>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="resolved">Resolved</TabsTrigger>
               <TabsTrigger value="unresolved">Unresolved</TabsTrigger>

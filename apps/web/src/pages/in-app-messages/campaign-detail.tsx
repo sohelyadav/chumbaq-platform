@@ -214,7 +214,7 @@ export default function CampaignDetailPage() {
               <CardTitle>Performance over time</CardTitle>
               <CardAction>
                 <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-                  <TabsList>
+                  <TabsList switcher>
                     {RANGES.map((r, i) => (
                       <TabsTrigger key={r.label} value={String(i)}>
                         {r.label}

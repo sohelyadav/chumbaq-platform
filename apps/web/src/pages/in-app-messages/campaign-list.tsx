@@ -169,7 +169,7 @@ export default function InAppMessagesCampaignListPage() {
           value={statusFilter ?? 'all'}
           onValueChange={(v) => setStatusFilter(v === 'all' ? undefined : (v as MessageStatus))}
         >
-          <TabsList>
+          <TabsList switcher>
             {statusFilters.map((f) => (
               <TabsTrigger key={f.label} value={f.value ?? 'all'}>
                 {f.label}

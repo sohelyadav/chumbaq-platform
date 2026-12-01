@@ -512,7 +512,7 @@ function ExpandableBannerRow({
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium">Performance</p>
                   <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-                    <TabsList>
+                    <TabsList switcher>
                       {RANGES.map((r, i) => (
                         <TabsTrigger key={r.label} value={String(i)}>
                           {r.label}

@@ -99,7 +99,7 @@ export default function ProjectPushNotificationsPage() {
           )}
 
           <Tabs value={filter} onValueChange={setFilter}>
-            <TabsList>
+            <TabsList switcher>
               <TabsTrigger value="all">All</TabsTrigger>
               <TabsTrigger value="scheduled">Scheduled</TabsTrigger>
               <TabsTrigger value="sent">Sent</TabsTrigger>

@@ -149,7 +149,7 @@ export default function ItemReportPage() {
           <CardDescription>Aggregate traffic for the entire widget</CardDescription>
           <CardAction>
             <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-              <TabsList>
+              <TabsList switcher>
                 {RANGES.map((r, i) => (
                   <TabsTrigger key={r.label} value={String(i)}>
                     {r.label}

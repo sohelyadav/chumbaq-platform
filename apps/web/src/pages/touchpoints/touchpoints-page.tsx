@@ -163,7 +163,7 @@ export default function TouchpointsPage() {
         description="Touchpoint volume by channel"
         actions={
           <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
-            <TabsList>
+            <TabsList switcher>
               {DATE_RANGES.map((r, i) => (
                 <TabsTrigger key={r.label} value={String(i)}>
                   {r.label}

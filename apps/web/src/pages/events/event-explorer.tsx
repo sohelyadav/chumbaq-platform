@@ -85,7 +85,7 @@ export default function EventExplorerPage() {
           </SelectContent>
         </Select>
         <Tabs value={String(rangeIdx)} onValueChange={(v) => { setRangeIdx(Number(v)); setPage(1); }}>
-          <TabsList>
+          <TabsList switcher>
             {ranges.map((r, i) => (
               <TabsTrigger key={r.label} value={String(i)}>
                 {r.label}

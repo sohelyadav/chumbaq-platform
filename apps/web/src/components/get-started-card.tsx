@@ -140,7 +140,7 @@ export function GetStartedCard({ projectId }: { projectId: string }) {
 
   const platformTabs = (
     <Tabs value={platform} onValueChange={(value) => setPlatform(value as SdkPlatform)}>
-      <TabsList>
+      <TabsList switcher>
         {SDK_PLATFORMS.map((p) => (
           <TabsTrigger key={p} value={p}>
             {SDK_PLATFORM_LABELS[p]}
