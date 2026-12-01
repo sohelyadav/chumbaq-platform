@@ -21,7 +21,8 @@ export function TableCard({ title, description, actions, footer, children }: Tab
         </CardHeader>
       )}
       {children}
-      {footer && <div className="border-t px-6 py-3">{footer}</div>}
+      {/* empty:hidden: a Pagination with one page renders nothing, and leaves no bordered strip. */}
+      {footer && <div className="border-t px-6 py-3 empty:hidden">{footer}</div>}
     </Card>
   );
 }

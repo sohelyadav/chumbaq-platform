@@ -92,8 +92,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
               .filter((i) => !i.permission || can(project, i.permission))
               .map((i) => ({
                 title: i.title,
-                // The cohorts list is the section's front page; its setup page is `mixpanel`.
-                url: [base, i.path === "mixpanel" ? "mixpanel/cohorts" : i.path].filter(Boolean).join("/"),
+                url: [base, i.href ?? i.path].filter(Boolean).join("/"),
                 icon: ICONS[i.path],
                 active: current?.path === i.path,
               }))}

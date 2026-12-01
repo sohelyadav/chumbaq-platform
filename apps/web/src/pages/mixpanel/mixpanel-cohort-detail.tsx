@@ -245,7 +245,7 @@ export default function MixpanelCohortDetailPage() {
             </TabsList>
           </Tabs>
         }
-        footer={meta && meta.total > 50 && <Pagination page={meta.page} pageSize={50} total={meta.total} onPageChange={setPage} />}
+        footer={meta && <Pagination page={meta.page} pageSize={50} total={meta.total} onPageChange={setPage} />}
       >
         {membersLoading ? (
           <TableLoading columns={4} />

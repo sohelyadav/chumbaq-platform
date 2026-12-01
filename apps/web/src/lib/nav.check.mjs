@@ -57,6 +57,8 @@ const items = NAV_GROUPS.flatMap((g) => g.items);
 const paths = items.map((i) => i.path);
 check('no two items share a path', new Set(paths).size === paths.length);
 check('exactly one item is exact', items.filter((i) => i.exact).length === 1);
+check("Mixpanel's link goes to the cohorts list", sectionFor('/projects/p1/mixpanel')?.href === 'mixpanel/cohorts');
+check('every href starts inside its own section', items.every((i) => !i.href || sectionFor('/projects/p1/' + i.href) === i));
 
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);

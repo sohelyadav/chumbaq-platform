@@ -1,7 +1,10 @@
 import type { ProjectPermission } from '@chumbaq/shared';
 
-/** `path` is relative to `/projects/:projectId`; '' is the dashboard. */
-export type NavItem = { title: string; path: string; exact?: boolean; permission?: ProjectPermission };
+/**
+ * `path` is relative to `/projects/:projectId`; '' is the dashboard. Every page under `path` belongs to the item;
+ * `href` is where its link goes when that is not `path` itself.
+ */
+export type NavItem = { title: string; path: string; href?: string; exact?: boolean; permission?: ProjectPermission };
 export type NavGroup = { label?: string; items: NavItem[] };
 
 export const NAV_GROUPS: NavGroup[] = [
@@ -48,8 +51,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Project',
     items: [
-      // Its sidebar link goes to `mixpanel/cohorts`, but the setup page at `mixpanel` belongs to it too.
-      { title: 'Mixpanel cohorts', path: 'mixpanel' },
+      // The cohorts list is the front page; the setup page at `mixpanel` belongs to it too.
+      { title: 'Mixpanel cohorts', path: 'mixpanel', href: 'mixpanel/cohorts' },
       { title: 'API keys', path: 'api-keys' },
       { title: 'Webhooks', path: 'webhooks' },
       { title: 'Members', path: 'team' },

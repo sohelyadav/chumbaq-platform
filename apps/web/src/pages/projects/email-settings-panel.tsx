@@ -26,10 +26,7 @@ import {
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
 import { Tip } from '@/components/tip';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { errorMessage } from '@/lib/api-error';
 
 const PROVIDER_LABEL: Record<EmailProviderName, string> = {
   ses: 'Amazon SES',
@@ -79,7 +76,7 @@ function SenderCard({ projectId }: { projectId: string }) {
       });
       toast({ title: 'Sender saved' });
     } catch (err) {
-      toast({ title: 'Could not save', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -230,7 +227,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       setResend({ apiKey: '', webhookSecret: '' });
       setBrevoKey('');
     } catch (err) {
-      toast({ title: 'Could not connect', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not connect', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -250,7 +247,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       await rotateToken.mutateAsync();
       toast({ title: 'Webhook URL replaced', description: 'Give your provider the new URL.' });
     } catch (err) {
-      toast({ title: 'Could not replace the URL', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not replace the URL', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -486,7 +483,7 @@ function TestSendCard({ projectId }: { projectId: string }) {
         }),
       );
     } catch (err) {
-      setResult({ delivered: false, error: errorText(err) });
+      setResult({ delivered: false, error: errorMessage(err) });
     }
   };
 

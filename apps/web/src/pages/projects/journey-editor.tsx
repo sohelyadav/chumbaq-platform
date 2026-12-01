@@ -36,6 +36,7 @@ import { useSegments, type Segment } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
 import { countSegments } from '@/lib/sms-segments';
 import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 /**
  * A step as edited in the form.
@@ -465,16 +466,6 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The API's 400 body carries the real reason a save was refused, and
- * `class-validator` sends it as an array rather than a string. */
-function describeError(err: unknown): string {
-  const message = (err as { response?: { data?: { message?: unknown } } })
-    ?.response?.data?.message;
-  if (typeof message === 'string') return message;
-  if (Array.isArray(message)) return message.join(' ');
-  return 'Unknown error';
-}
-
 /** An icon-only button that says what it does. */
 function IconAction({
   label, disabled, onClick, children,
@@ -703,7 +694,7 @@ export default function JourneyEditorPage() {
     } catch (err) {
       toast({
         title: 'Could not save journey',
-        description: describeError(err),
+        description: errorMessage(err),
         variant: 'destructive',
       });
     }
@@ -719,7 +710,7 @@ export default function JourneyEditorPage() {
     } catch (err) {
       toast({
         title: 'Could not pause journey',
-        description: describeError(err),
+        description: errorMessage(err),
         variant: 'destructive',
       });
     }

@@ -23,10 +23,7 @@ import {
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
 import { Tip } from '@/components/tip';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { errorMessage } from '@/lib/api-error';
 
 function copy(text: string) {
   navigator.clipboard.writeText(text);
@@ -86,7 +83,7 @@ function PolicyCard({ projectId }: { projectId: string }) {
     try {
       await update.mutateAsync({ requireOptIn: value });
     } catch (err) {
-      toast({ title: 'Could not save', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -147,7 +144,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
         Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${tab}.`))),
       );
     } catch (err) {
-      toast({ title: 'Could not connect', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not connect', description: errorMessage(err), variant: 'destructive' });
     }
   };
 

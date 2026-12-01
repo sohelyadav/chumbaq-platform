@@ -19,10 +19,7 @@ import {
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
 import { Tip } from '@/components/tip';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { errorMessage } from '@/lib/api-error';
 
 /** Same rule as the API: a number, a Messaging Service SID, or a sender ID. */
 const SENDER_PATTERN =
@@ -62,7 +59,7 @@ function SenderCard({ projectId }: { projectId: string }) {
       });
       toast({ title: 'Sender saved' });
     } catch (err) {
-      toast({ title: 'Could not save', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -172,7 +169,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       toast({ title: 'Twilio connected' });
       setTwilio({ accountSid: '', authToken: '' });
     } catch (err) {
-      toast({ title: 'Could not connect', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not connect', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -282,7 +279,7 @@ function TestSendCard({ projectId }: { projectId: string }) {
         }),
       );
     } catch (err) {
-      setResult({ delivered: false, error: errorText(err) });
+      setResult({ delivered: false, error: errorMessage(err) });
     }
   };
 
