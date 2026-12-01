@@ -734,8 +734,8 @@ test('INAPP-238 multi-item detail with tabs', async ({ page }) => {
   await expect(itemTitlesShown(page)).toHaveText(['Slide A', 'Slide B', 'Slide C']);
 
   const card = widgetItemCard(page, 'Slide C');
-  await expect(card.getByRole('button', { name: 'Move up' })).toBeEnabled();
-  await expect(card.getByRole('button', { name: 'Move down' })).toBeDisabled();
+  await expect(card.getByRole('button', { name: /^Move .+ up$/ })).toBeEnabled();
+  await expect(card.getByRole('button', { name: /^Move .+ down$/ })).toBeDisabled();
   await expect(card.locator('svg.lucide-grip-vertical')).toBeVisible();
   await expect(card.locator('img')).toHaveAttribute('src', 'https://example.com/c.png');
   await expect(card.getByText('https://example.com/c', { exact: true })).toBeVisible();
@@ -886,16 +886,16 @@ test('INAPP-246 move items up and down', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   await expect(itemTitlesShown(page)).toHaveText(['Item A', 'Item B', 'Item C']);
-  await expect(widgetItemCard(page, 'Item A').getByRole('button', { name: 'Move up' })).toBeDisabled();
-  await expect(widgetItemCard(page, 'Item C').getByRole('button', { name: 'Move down' })).toBeDisabled();
-  await expect(widgetItemCard(page, 'Item B').getByRole('button', { name: 'Move up' })).toBeEnabled();
-  await expect(widgetItemCard(page, 'Item B').getByRole('button', { name: 'Move down' })).toBeEnabled();
+  await expect(widgetItemCard(page, 'Item A').getByRole('button', { name: /^Move .+ up$/ })).toBeDisabled();
+  await expect(widgetItemCard(page, 'Item C').getByRole('button', { name: /^Move .+ down$/ })).toBeDisabled();
+  await expect(widgetItemCard(page, 'Item B').getByRole('button', { name: /^Move .+ up$/ })).toBeEnabled();
+  await expect(widgetItemCard(page, 'Item B').getByRole('button', { name: /^Move .+ down$/ })).toBeEnabled();
   const reorderPath = `/api/banner-categories/${widget.id}/banners/reorder`;
   const sortOf = (json: { items: Array<{ id: string; sortOrder: number }> }) =>
     Object.fromEntries(json.items.map((i) => [i.id, i.sortOrder]));
 
   let sent = apiResponse(page, 'PATCH', reorderPath);
-  await widgetItemCard(page, 'Item A').getByRole('button', { name: 'Move down' }).click();
+  await widgetItemCard(page, 'Item A').getByRole('button', { name: /^Move .+ down$/ }).click();
   let response = await sent;
   expect(response.status()).toBe(200);
   expect(response.request().postDataJSON().items).toHaveLength(3);
@@ -903,7 +903,7 @@ test('INAPP-246 move items up and down', async ({ page }) => {
   await expect(itemTitlesShown(page)).toHaveText(['Item B', 'Item A', 'Item C']);
 
   sent = apiResponse(page, 'PATCH', reorderPath);
-  await widgetItemCard(page, 'Item C').getByRole('button', { name: 'Move up' }).click();
+  await widgetItemCard(page, 'Item C').getByRole('button', { name: /^Move .+ up$/ }).click();
   response = await sent;
   expect(response.status()).toBe(200);
   expect(sortOf(response.request().postDataJSON())).toEqual({ [b]: 0, [a]: 2, [c]: 1 });
@@ -1341,7 +1341,7 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
     await expect(itemTitlesShown(page)).toHaveText([`${label} one`, `${label} two`]);
 
     const reordered = apiResponse(page, 'PATCH', `/api/banner-categories/${id}/banners/reorder`);
-    await widgetItemCard(page, `${label} one`).getByRole('button', { name: 'Move down' }).click();
+    await widgetItemCard(page, `${label} one`).getByRole('button', { name: /^Move .+ down$/ }).click();
     expect((await reordered).status(), label).toBe(200);
     await expect(itemTitlesShown(page)).toHaveText([`${label} two`, `${label} one`]);
 

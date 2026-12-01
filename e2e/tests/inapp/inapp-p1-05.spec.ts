@@ -651,11 +651,11 @@ test('INAPP-322 a new item collides on sort order after a delete', async ({ page
   const reorderPath = `/api/banner-categories/${widget.id}/banners/reorder`;
   const sortOf = (json: { items: Array<{ id: string; sortOrder: number }> }) => Object.fromEntries(json.items.map((i) => [i.id, i.sortOrder]));
   let sent = apiResponse(page, 'PATCH', reorderPath);
-  await widgetItemCard(page, 'Item D').getByRole('button', { name: 'Move down' }).click();
+  await widgetItemCard(page, 'Item D').getByRole('button', { name: /^Move .+ down$/ }).click();
   expect(sortOf((await sent).request().postDataJSON())).toEqual({ [a]: 0, [d]: 2, [c]: 2 });
   await expect(itemTitlesShown(page)).toHaveText(['Item A', 'Item D', 'Item C']);
   sent = apiResponse(page, 'PATCH', reorderPath);
-  await widgetItemCard(page, 'Item C').getByRole('button', { name: 'Move up' }).click();
+  await widgetItemCard(page, 'Item C').getByRole('button', { name: /^Move .+ up$/ }).click();
   expect(sortOf((await sent).request().postDataJSON())).toEqual({ [a]: 0, [d]: 2, [c]: 2 });
   await expect(itemTitlesShown(page)).toHaveText(['Item A', 'Item D', 'Item C']);
   expect((await widgetItemRows(widget.id)).map((r) => [r.title, r.sort_order])).toEqual(
@@ -787,7 +787,7 @@ test('INAPP-327 item toggle, delete and reorder failures are silent', async ({ p
   await expect(switchA).toBeChecked();
   await switchA.click();
   await expect.poll(() => failed.length).toBe(1);
-  await widgetItemCard(page, 'Item A').getByRole('button', { name: 'Move down' }).click();
+  await widgetItemCard(page, 'Item A').getByRole('button', { name: /^Move .+ down$/ }).click();
   await expect.poll(() => failed.length).toBe(2);
   await pickRowAction(widgetItemCard(page, 'Item B'), 'Delete');
   await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();

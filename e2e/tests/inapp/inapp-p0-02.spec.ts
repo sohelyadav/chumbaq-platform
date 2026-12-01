@@ -768,7 +768,7 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await clearToasts(page);
 
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}/banners/reorder`);
-  await itemA.getByRole('button', { name: 'Move down' }).click();
+  await itemA.getByRole('button', { name: /^Move .+ down$/ }).click();
   await refused(await answered, null);
   await clearToasts(page);
 
