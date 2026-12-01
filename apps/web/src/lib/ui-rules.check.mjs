@@ -1,9 +1,7 @@
 /**
- * Counts banned UI patterns per file and compares them with `ui-rules.baseline.json`.
- * A count may fall below its baseline (lower it with --write-baseline) but never rise.
+ * Counts banned UI patterns per file and fails on any hit that EXEMPT does not cover.
  *
- *     node src/lib/ui-rules.check.mjs                   # check
- *     node src/lib/ui-rules.check.mjs --write-baseline  # record the current, smaller counts
+ *     node src/lib/ui-rules.check.mjs
  */
 import fs from 'fs';
 import path from 'path';
@@ -11,7 +9,6 @@ import { fileURLToPath } from 'url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(here, '..');
-const baselinePath = path.join(here, 'ui-rules.baseline.json');
 
 const COLOURS =
   'red|green|blue|yellow|amber|emerald|orange|purple|pink|gray|slate|zinc|neutral|indigo|violet|sky|teal|rose|cyan|lime|fuchsia|stone';
@@ -142,39 +139,10 @@ for (const file of Object.keys(counts).sort()) {
   }
 }
 
-const baselineExists = fs.existsSync(baselinePath);
-const baseline = baselineExists ? JSON.parse(fs.readFileSync(baselinePath, 'utf8')) : {};
-const limit = (file, rule) => baseline[file]?.[rule] ?? 0;
-
-if (process.argv.includes('--write-baseline')) {
-  const rises = [];
-  if (baselineExists) {
-    for (const [file, rules] of Object.entries(current)) {
-      for (const [rule, n] of Object.entries(rules)) {
-        if (n > limit(file, rule)) rises.push(`${file} ${rule} ${n} > ${limit(file, rule)}`);
-      }
-    }
-  }
-  if (rises.length) {
-    console.log('Refusing to write the baseline: counts would rise.');
-    rises.forEach((r) => console.log(`  FAIL  ${r}`));
-    process.exit(1);
-  }
-  fs.writeFileSync(baselinePath, JSON.stringify(current, null, 2) + '\n');
-  console.log(`Wrote ${path.relative(process.cwd(), baselinePath)}`);
-}
-
-const after = process.argv.includes('--write-baseline') ? current : baseline;
 const failures = [];
 for (const [file, rules] of Object.entries(current)) {
   for (const [rule, n] of Object.entries(rules)) {
-    const max = after[file]?.[rule] ?? 0;
-    if (n > max) failures.push({ file, rule, n, max, lines: counts[file][rule].lines });
-  }
-}
-for (const file of Object.keys(after)) {
-  if (!fs.existsSync(path.join(src, file))) {
-    failures.push({ message: `${file} is in the baseline but no longer exists: run --write-baseline` });
+    failures.push({ file, rule, n, lines: counts[file][rule].lines });
   }
 }
 
@@ -186,8 +154,7 @@ for (const rule of RULES) {
   console.log(`  ${bad ? 'FAIL' : 'ok  '}  ${rule}: ${n}`);
 }
 for (const f of failures) {
-  if (f.message) console.log(`  FAIL  ${f.message}`);
-  else console.log(`  FAIL  ${f.file} ${f.rule} ${f.n} > ${f.max}${f.lines.length && f.lines[0] ? `\n          lines ${f.lines.join(', ')}` : ''}`);
+  console.log(`  FAIL  ${f.file} ${f.rule} ${f.n}${f.lines.length && f.lines[0] ? `\n          lines ${f.lines.join(', ')}` : ''}`);
 }
-console.log(failures.length ? `\n${failures.length} failing` : `\n${RULES.length} rules within baseline (${total} counted)`);
+console.log(failures.length ? `\n${failures.length} failing` : `\n${RULES.length} rules, no hits`);
 process.exit(failures.length ? 1 : 0);
