@@ -24,14 +24,9 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [opts, setOpts] = useState<ConfirmOptions | null>(null);
   const [open, setOpen] = useState(false);
   const resolver = useRef<((ok: boolean) => void) | null>(null);
-  const returnTo = useRef<HTMLElement | null>(null);
 
   const confirm = useCallback<Confirm>((next) => {
     resolver.current?.(false); // a second request settles the first as cancelled
-    // A row menu closes (and its item goes) before the dialog does, so focus returns to the menu's trigger.
-    const active = document.activeElement as HTMLElement | null;
-    const menuOwner = active?.closest('[role="menu"]')?.getAttribute('aria-labelledby');
-    returnTo.current = (menuOwner && document.getElementById(menuOwner)) || active;
     setOpts(next);
     setOpen(true);
     return new Promise<boolean>((resolve) => {
@@ -49,16 +44,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
     <ConfirmContext.Provider value={confirm}>
       {children}
       <AlertDialog open={open} onOpenChange={(open) => !open && settle(false)}>
-        <AlertDialogContent
-          {...(opts?.description ? {} : { 'aria-describedby': undefined })}
-          onCloseAutoFocus={(event) => {
-            const target = returnTo.current;
-            if (target?.isConnected) {
-              event.preventDefault();
-              target.focus();
-            }
-          }}
-        >
+        <AlertDialogContent {...(opts?.description ? {} : { 'aria-describedby': undefined })}>
           <AlertDialogHeader>
             <AlertDialogTitle>{opts?.title}</AlertDialogTitle>
             {opts?.description && <AlertDialogDescription>{opts.description}</AlertDialogDescription>}
