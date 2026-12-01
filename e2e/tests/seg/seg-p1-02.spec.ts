@@ -199,7 +199,7 @@ test('SEG-063 a saved audience loads into the editor as saved', async ({ page, c
   // A count is fetched for exactly the stored definition.
   const response = await counted;
   expect(response.request().postDataJSON().definition).toEqual(definition);
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
 
   // Saved again untouched, the editor writes back exactly the stored definition, so
   // the fixture is one the editor itself produces.

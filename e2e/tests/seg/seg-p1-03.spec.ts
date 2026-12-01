@@ -844,14 +844,14 @@ test('SEG-188 a late count never overwrites a newer one', async ({ page, clientI
   const firstSent = page.waitForRequest((r) => isPreview(r.url(), r.method()) && r.postDataJSON().definition.children[0].withinDays === 30);
   await choose(eventSelect(page), 'purchase');
   await firstSent;
-  await expect(countFigure(page)).toHaveText('…');
-  await expect(countCaption(page)).toHaveText('counting…');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Counting who matches…');
 
   const second = page.waitForResponse((r) => isPreview(r.url(), r.request().method()) && r.request().postDataJSON().definition.children[0].withinDays === 31);
   await ruleCards(page).first().locator('input[type="number"]').nth(1).fill('31');
   await second;
   await expect(countFigure(page)).toHaveText('2');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('people match.');
 
   const first = page.waitForResponse((r) => isPreview(r.url(), r.request().method()) && r.request().postDataJSON().definition.children[0].withinDays === 30);
   release();
@@ -859,7 +859,7 @@ test('SEG-188 a late count never overwrites a newer one', async ({ page, clientI
   // Two frames for React to commit anything the late answer would have set.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(countFigure(page)).toHaveText('2');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('people match.');
   expect(calls).toBe(2);
 });
 

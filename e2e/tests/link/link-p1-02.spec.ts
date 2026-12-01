@@ -228,7 +228,7 @@ test('LINK-092 QR code dialog shows a scannable code for the short link', async 
   await expect(dialog.locator('div.animate-pulse')).toHaveCount(0);
 });
 
-test('LINK-094 Devices & Browsers breakdown', async ({ page, clientIp }) => {
+test('LINK-094 Devices & browsers breakdown', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/devices', shortCode: uniqueCode('devices') });
   // Two iPhones, a Pixel, a Windows PC, and a client whose user agent names no OS or browser.
@@ -287,7 +287,7 @@ test('LINK-100 Referrers table', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'Referrers & Conversions' }).click();
+  await page.getByRole('tab', { name: 'Referrers & conversions' }).click();
   const referrers = card(page, 'Referrers');
   await expect(referrers.getByText('Where people are finding your link', { exact: true })).toBeVisible();
   await expect(referrers.getByRole('columnheader')).toHaveText(['Referrer', 'Clicks', 'Share']);
@@ -312,7 +312,7 @@ test('LINK-101 referrer with HTML is shown as text', async ({ page, clientIp }) 
   });
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'Referrers & Conversions' }).click();
+  await page.getByRole('tab', { name: 'Referrers & conversions' }).click();
   const referrers = card(page, 'Referrers');
   const cell = referrers.locator('tbody').getByRole('row').first().getByRole('cell').first();
   await expect(cell).toHaveText(referer);
@@ -337,7 +337,7 @@ test('LINK-103 conversion funnel', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openDetail(page, project.id, link.id);
-  await page.getByRole('tab', { name: 'Referrers & Conversions' }).click();
+  await page.getByRole('tab', { name: 'Referrers & conversions' }).click();
   const funnel = card(page, 'Conversion funnel');
   await expect(funnel.getByText('From click to install to conversion', { exact: true })).toBeVisible();
   const rate = (label: string) => funnel.getByText(label, { exact: true }).locator('xpath=..');
@@ -403,7 +403,7 @@ test('LINK-110 detail page in view-as is readable', async ({ browser, baseURL, c
   await viewAs.getByRole('tab', { name: 'Geography' }).click();
   await expect(viewAs.getByRole('table').locator('tbody').getByRole('row').first()).toContainText('Maharashtra');
 
-  await viewAs.getByRole('tab', { name: 'Referrers & Conversions' }).click();
+  await viewAs.getByRole('tab', { name: 'Referrers & conversions' }).click();
   await expect(card(viewAs, 'Referrers').locator('tbody').getByRole('row').first()).toContainText('https://ref.example.com/p');
   await expect(card(viewAs, 'Conversion funnel').getByText('Install rate', { exact: true })).toBeVisible();
 

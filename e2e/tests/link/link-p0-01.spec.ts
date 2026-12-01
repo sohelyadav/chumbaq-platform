@@ -515,7 +515,7 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   await page.getByRole('row', { name: /Launch/ }).getByRole('link', { name: /Launch/ }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
 
-  await expect(page.getByRole('tablist').first().getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & Conversions', 'A/B testing']);
+  await expect(page.getByRole('tablist').first().getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & conversions', 'A/B testing']);
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   await expect(linkActionsButton(page)).toBeVisible();
   for (const tile of ['Total clicks', 'Unique visitors', 'Store redirects', 'Installs', 'Conversion']) {
@@ -537,7 +537,7 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   const tags = page.locator('[data-slot="badge"][data-variant="secondary"]');
   await expect(tags.filter({ hasText: /^a$/ })).toBeVisible();
   await expect(tags.filter({ hasText: /^b$/ })).toBeVisible();
-  await expect(page.getByText('Devices & Browsers', { exact: true })).toBeVisible();
+  await expect(page.getByText('Devices & browsers', { exact: true })).toBeVisible();
 });
 
 test('LINK-084 unknown, foreign or malformed link id shows "Link not found"', async ({ page, clientIp }) => {

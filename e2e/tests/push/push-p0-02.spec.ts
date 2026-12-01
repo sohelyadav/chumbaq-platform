@@ -736,7 +736,7 @@ test('PUSH-244 view-as is read-only across push', async ({ page, browser, baseUR
   await expect(statusValue(page, 'Service account')).toHaveText(HIDDEN);
   const guardrails = card(page, 'Delivery guardrails');
   await field(guardrails, 'Maximum campaigns per device, per day').getByRole('spinbutton').fill('7');
-  await expectReadOnlyToast(page, () => guardrails.getByRole('button', { name: 'Save', exact: true }).click());
+  await expectReadOnlyToast(page, () => guardrails.getByRole('button', { name: 'Save changes', exact: true }).click());
   await expect(toastTitled(page, 'Could not save')).toContainText(READ_ONLY);
 
   const channels = card(page, 'Delivery channels');

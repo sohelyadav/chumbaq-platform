@@ -168,7 +168,7 @@ test('PUSH-033 member sees no credential forms and read-only guardrails', async 
   const inputs = guardrails.locator('input');
   await expect(inputs).toHaveCount(4);
   for (let i = 0; i < 4; i++) await expect(inputs.nth(i)).toBeDisabled();
-  await expect(guardrails.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await expect(guardrails.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0);
 
   await expect(card(page, 'Reachability')).toBeVisible();
   await expect(card(page, 'Test send')).toBeVisible();
@@ -331,7 +331,7 @@ test('PUSH-070 guardrails: member and view-as refusals', async ({ page, browser,
   const cap = field(guardrails, 'Maximum campaigns per device, per day').getByRole('spinbutton');
   await expect(cap).toHaveValue('2');
   await cap.fill('5');
-  await guardrails.getByRole('button', { name: 'Save', exact: true }).click();
+  await guardrails.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Read-only session')).toContainText(READ_ONLY);
   await expect(toastTitled(page, 'Could not save')).toContainText(READ_ONLY);
 

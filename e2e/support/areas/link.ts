@@ -655,7 +655,7 @@ export function statTile(page: Page, label: string) {
   return page.locator('main [data-slot="card"]').filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) });
 }
 
-/** The rows of one bar list of the Devices & Browsers card ("Operating system", "Browser"). */
+/** The rows of one bar list of the Devices & browsers card ("Operating system", "Browser"). */
 export function barListRows(page: Page, heading: string) {
   return page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('div.space-y-3 > div');
 }

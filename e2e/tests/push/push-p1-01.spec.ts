@@ -93,7 +93,7 @@ function guardrailInputs(page: Page) {
     quietStart: field(guardrails, 'Quiet hours').locator('input[type="time"]').nth(0),
     quietEnd: field(guardrails, 'Quiet hours').locator('input[type="time"]').nth(1),
     maxSends: field(guardrails, 'Maximum sends per minute').getByRole('spinbutton'),
-    save: guardrails.getByRole('button', { name: 'Save', exact: true }),
+    save: guardrails.getByRole('button', { name: 'Save changes', exact: true }),
     clear: guardrails.getByRole('button', { name: 'Clear', exact: true }),
   };
 }
@@ -632,7 +632,7 @@ test('PUSH-060 save guardrails', async ({ page }) => {
   expect((await requested).postDataJSON()).toEqual({ projectId: p.project.id, ...policy });
   expect((await answered).status()).toBe(201);
   await expect(toastTitled(page, 'Guardrails saved')).toContainText('Delivery limits for this project have been updated.');
-  await expect(g.save).toHaveText('Save');
+  await expect(g.save).toHaveText('Save changes');
 
   expect(dataOf(await call('GET', CONFIG_STATUS(p.project.id), p.owner))).toMatchObject(policy);
   const logged = await activityRows(p.project.id, 'channel.settings_changed');

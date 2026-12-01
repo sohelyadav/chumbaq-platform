@@ -393,7 +393,7 @@ test('ANLY-026 the range only changes Click trends', async ({ page }) => {
     await expect(statValue(page, 'Total clicks')).toHaveText('5');
     await expect(statValue(page, 'Unique visitors')).toHaveText('5');
     await expect.poll(() => bodyRows(cardTitled(page, 'Geographic distribution'))).toEqual([['IndiaIN', '5', '100.0%']]);
-    await expect(cardTitled(page, 'Devices & Browsers').locator('.recharts-legend-item-text')).toHaveText(['Desktop']);
+    await expect(cardTitled(page, 'Devices & browsers').locator('.recharts-legend-item-text')).toHaveText(['Desktop']);
     await expect.poll(() => barRows(page, 'Operating system')).toEqual([['Mac OS', '5 (100%)']]);
     await expect.poll(() => barRows(page, 'Browser')).toEqual([['Chrome', '5 (100%)']]);
     await expect(cardTitled(page, 'Top referrers').getByText('No referrer data')).toBeVisible();
@@ -422,7 +422,7 @@ test('ANLY-026 the range only changes Click trends', async ({ page }) => {
   expect(requested).toEqual([`/api/projects/${p.project.id}/analytics/timeseries`, `/api/projects/${p.project.id}/analytics/timeseries`]);
 });
 
-test('ANLY-029 Devices & Browsers breakdown', async ({ page }) => {
+test('ANLY-029 Devices & browsers breakdown', async ({ page }) => {
   const p = await sdkProject('anly029');
   const link = await seedLink(p.owner, p.project.id, 'anly029');
   await clickTimes(link, 3, { userAgent: DESKTOP_UA });
@@ -450,7 +450,7 @@ test('ANLY-029 Devices & Browsers breakdown', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/analytics`);
-  const card = cardTitled(page, 'Devices & Browsers');
+  const card = cardTitled(page, 'Devices & browsers');
   await expect(card.locator('.recharts-legend-item-text')).toHaveText(['Desktop', 'Mobile']);
   expect(await barRows(page, 'Operating system')).toEqual([
     ['Mac OS', '3 (50%)'],

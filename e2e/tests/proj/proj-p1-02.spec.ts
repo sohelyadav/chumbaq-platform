@@ -263,7 +263,7 @@ test('PROJ-077 edit the app-link fields', async ({ page, clientIp }) => {
     'App Store ID': '123',
     'Package name': 'com.example.app',
     'Play Store URL': 'https://play.google.com/store/apps/details?id=com.example.app',
-    'SHA-256 Fingerprints': 'AA:BB',
+    'SHA-256 fingerprints': 'AA:BB',
   };
 
   await signIn(page, owner);
@@ -640,7 +640,7 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
     ['App Store ID', fields.iosAppStoreId],
     ['Package name', fields.androidPackageName],
     ['Play Store URL', fields.androidPlayStoreUrl],
-    ['SHA-256 Fingerprints', fields.androidSha256Fingerprints],
+    ['SHA-256 fingerprints', fields.androidSha256Fingerprints],
   ]) {
     await expect(settingsInput(page, label), label).toHaveValue(value);
   }

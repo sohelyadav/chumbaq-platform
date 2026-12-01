@@ -488,9 +488,9 @@ export function localDay(days: number, hour = 12): Date {
   return new Date(at.getFullYear(), at.getMonth(), at.getDate(), hour, 0, 0);
 }
 
-/** The bars under a heading in Devices & Browsers ("Operating system", "Browser") as [name, "count (pct%)"]. */
+/** The bars under a heading in Devices & browsers ("Operating system", "Browser") as [name, "count (pct%)"]. */
 export async function barRows(page: Page, heading: string): Promise<string[][]> {
-  const list = cardTitled(page, 'Devices & Browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
+  const list = cardTitled(page, 'Devices & browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
   return list.locator(':scope > div').evaluateAll((rows) =>
     rows.map((row) => {
       const [name, count, share] = Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim());

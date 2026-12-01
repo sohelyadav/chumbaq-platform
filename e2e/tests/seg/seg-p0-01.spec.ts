@@ -242,7 +242,7 @@ test('SEG-022 creating a live event audience counts, saves and opens it', async 
   await choose(page.getByRole('combobox').filter({ hasText: 'choose an event' }), 'purchase');
   expect(await (await counted).json()).toEqual({ data: { count: 1 } });
   await expect(countFigure(page)).toHaveText('1');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('person matches.');
 
   const [request] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === `/api/projects/${pid}/segments`),
@@ -476,8 +476,8 @@ test('SEG-069 definitions the editor cannot show are read-only', async ({ page, 
     await expect(audienceName(page)).toHaveValue(segment.name);
     await expect(audienceDescription(page)).toHaveValue(`${segment.name} description`);
     await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
-    await expect(countFigure(page)).toHaveText('…');
-    await expect(countCaption(page)).toHaveText('counting…');
+    await expect(countFigure(page)).toHaveCount(0);
+    await expect(countCaption(page)).toHaveText('Counting who matches…');
     // Past the editor's 600 ms debounce: a preview would have gone by now.
     await page.waitForTimeout(1200);
   }
@@ -586,7 +586,7 @@ test('SEG-090 owner, admin and member can all manage audiences', async ({ browse
       const counted = previewResponse(page);
       await choose(page.getByRole('combobox').filter({ hasText: 'choose an event' }), 'purchase');
       expect((await counted).status()).toBe(201);
-      await expect(countCaption(page)).toHaveText('people match');
+      await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
       await page.getByRole('button', { name: 'Create audience' }).click();
       await expect(toastTitled(page, 'Audience created')).toBeVisible();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
@@ -674,8 +674,8 @@ test('SEG-093 view-as can read audiences', async ({ page, browser, baseURL, clie
   await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
   await expect(audienceName(page)).toHaveValue('VIP');
   await expect(audienceDescription(page)).toHaveValue('Known countries');
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('could not count');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Could not count who matches.');
   await expect(page.locator('[data-slot="alert"]', { hasText: READ_ONLY })).toBeVisible();
   const toast = toastTitled(page, 'Read-only session');
   await expect(toast.first()).toBeVisible();

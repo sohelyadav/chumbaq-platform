@@ -449,7 +449,7 @@ test('SEG-019 create page defaults', async ({ page, clientIp }) => {
   await expect(header.getByText('the following', { exact: true })).toBeVisible();
   await expect(ruleCounter(page)).toHaveText('1 of 50 rules');
   await expect(problemLine(page)).toHaveText('Rule 1: choose an event.');
-  await expect(countFigure(page)).toHaveText('—');
+  await expect(countFigure(page)).toHaveCount(0);
   await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const kept = cardTitled(page, 'How it is kept up to date');
@@ -490,8 +490,8 @@ test('SEG-025 a failed preview shows "could not count"', async ({ page, clientIp
   const failed = previewResponse(page);
   await choose(eventSelect(page), 'purchase');
   expect((await failed).status()).toBe(500);
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('could not count');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Could not count who matches.');
   await expect(problemLine(page)).toHaveText('Internal server error');
   await expect(page.getByRole('button', { name: 'Create audience' })).toBeEnabled();
 
@@ -500,7 +500,7 @@ test('SEG-025 a failed preview shows "could not count"', async ({ page, clientIp
   await ruleCards(page).first().locator('input[type="number"]').nth(1).fill('29');
   expect((await counted).ok()).toBe(true);
   await expect(countFigure(page)).toHaveText('1');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('person matches.');
   await expect(problemLine(page)).toHaveCount(0);
 });
 
@@ -557,7 +557,7 @@ test('SEG-029 the time window must be 1 to 365 whole days', async ({ page, clien
   for (const bad of ['0', '366', '1.5', '', '-3']) {
     await days.fill(bad);
     await expect(problemLine(page), `days "${bad}"`).toHaveText(WINDOW);
-    await expect(countFigure(page)).toHaveText('—');
+    await expect(countFigure(page)).toHaveCount(0);
     await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
   }
   await page.waitForTimeout(1200);
@@ -570,7 +570,7 @@ test('SEG-029 the time window must be 1 to 365 whole days', async ({ page, clien
     await expect(problemLine(page)).toHaveCount(0);
     expect((await counted).ok()).toBe(true);
     await expect(countFigure(page)).toHaveText(people);
-    await expect(countCaption(page)).toHaveText('people match');
+    await expect(countCaption(page)).toHaveText(people === '1' ? 'person matches.' : 'people match.');
   }
 });
 
@@ -586,7 +586,7 @@ test('SEG-030 the number of times must be a whole number, zero or more', async (
   for (const bad of ['-1', '1.5']) {
     await count.fill(bad);
     await expect(problemLine(page), `count "${bad}"`).toHaveText(TIMES);
-    await expect(countFigure(page)).toHaveText('—');
+    await expect(countFigure(page)).toHaveCount(0);
   }
 
   const zero = previewResponse(page, (d) => d.children[0].count === 0);
@@ -747,7 +747,7 @@ test('SEG-037 a boolean field shows "Yes" but is unfinished until a value is pic
   // the rule holds no value.
   await expect(value).toHaveText('Yes');
   await expect(problemLine(page)).toHaveText('Rule 1: give a value to compare against.');
-  await expect(countFigure(page)).toHaveText('—');
+  await expect(countFigure(page)).toHaveCount(0);
   await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const no = previewResponse(page, (d) => d.children[0].value === false);
@@ -1010,13 +1010,13 @@ test('SEG-053 the rule limit of 50', async ({ page, clientIp }) => {
   }
   await expect(ruleCounter(page)).toHaveText('50 of 50 rules');
   await expect(problemLine(page)).toHaveCount(0);
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
 
   const LIMIT = 'This audience has 51 rules. The limit is 50 — try splitting it into two audiences.';
   await add.click();
   await expect(ruleCounter(page)).toHaveText('51 of 50 rules');
   await expect(problemLine(page)).toHaveText(LIMIT);
-  await expect(countFigure(page)).toHaveText('—');
+  await expect(countFigure(page)).toHaveCount(0);
   await expect(add).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Event', exact: true })).toBeEnabled();
 

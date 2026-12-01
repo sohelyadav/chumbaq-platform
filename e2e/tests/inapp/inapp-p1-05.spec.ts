@@ -196,7 +196,7 @@ test('INAPP-297 image story saves a CTA with no click URL', async ({ page }) => 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await expect(page.getByRole('heading', { level: 1, name: 'New story', exact: true })).toBeVisible();
-  const create = page.getByRole('button', { name: 'Create', exact: true });
+  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
   await page.getByLabel('Name').fill('CTA only');
   await page.getByLabel('Image URL').fill('https://example.com/s.png');
   await page.getByLabel('CTA text').fill('Shop Now');
@@ -686,7 +686,7 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
   await expect(picker(dialog, 'End date')).toHaveText('Select end');
 
   const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${items[0].id}`);
-  await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   const response = await patched;
   expect(response.status()).toBe(200);
   const sent = response.request().postDataJSON();
@@ -708,7 +708,7 @@ test('INAPP-323 item edit: clearing CTA or dates keeps the old values', async ({
   await dialogField(storyDialog, 'Click URL *').fill('');
   await dialogField(storyDialog, 'CTA text (optional)').fill('');
   const storyPatched = apiResponse(page, 'PATCH', `/api/in-app-banners/${stories.items[0].id}`);
-  await storyDialog.getByRole('button', { name: 'Save', exact: true }).click();
+  await storyDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
   const storyResponse = await storyPatched;
   expect(storyResponse.status()).toBe(200);
   expect(storyResponse.request().postDataJSON()).not.toHaveProperty('clickUrl');
@@ -731,7 +731,7 @@ test('INAPP-324 item edit: clearing one UTM value removes it, clearing all keeps
     await expect(dialogField(dialog, 'Source')).toHaveValue('app');
     for (const label of clear) await dialogField(dialog, label).fill('');
     const patched = apiResponse(page, 'PATCH', `/api/in-app-banners/${id}`);
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save changes', exact: true }).click();
     const response = await patched;
     expect(response.status()).toBe(200);
     await expect(dialog).toHaveCount(0);

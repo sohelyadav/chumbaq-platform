@@ -134,7 +134,7 @@ test('PROJ-069 settings page loads the project for an owner', async ({ page, cli
   await expect(android).toContainText('Configure Android app settings for deep linking');
   await expect(settingsInput(page, 'Package name')).toHaveValue(fields.androidPackageName);
   await expect(settingsInput(page, 'Play Store URL')).toHaveValue(fields.androidPlayStoreUrl);
-  await expect(settingsInput(page, 'SHA-256 Fingerprints')).toHaveValue(fields.androidSha256Fingerprints);
+  await expect(settingsInput(page, 'SHA-256 fingerprints')).toHaveValue(fields.androidSha256Fingerprints);
   await expect(android).toContainText('Used for Android App Links verification (assetlinks.json)');
 
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled();
