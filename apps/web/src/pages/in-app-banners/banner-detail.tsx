@@ -39,6 +39,7 @@ import { useConfirm } from '@/components/confirm';
 import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import { humanise } from '@/lib/labels';
 import { sectionFor } from '@/lib/nav';
+import { Tip } from '@/components/tip';
 
 // A live item needs no badge in a list; scheduled and expired ones do.
 function ScheduleBadge({ status }: { status: string }) {
@@ -373,11 +374,13 @@ export default function BannerCategoryDetailPage() {
               </SelectContent>
             </Select>
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={`Actions for ${category.name}`}>
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
+              <Tip label={`Actions for ${category.name}`}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={`Actions for ${category.name}`}>
+                    <MoreVertical />
+                  </Button>
+                </DropdownMenuTrigger>
+              </Tip>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={copyWidgetId}>
                   <Copy /> Copy ID
@@ -530,11 +533,13 @@ export default function BannerCategoryDetailPage() {
                             </TableCell>
                             <TableCell>
                               <DropdownMenu>
-                                <DropdownMenuTrigger asChild>
-                                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${banner.title}`}>
-                                    <MoreVertical />
-                                  </Button>
-                                </DropdownMenuTrigger>
+                                <Tip label={`Actions for ${banner.title}`}>
+                                  <DropdownMenuTrigger asChild>
+                                    <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${banner.title}`}>
+                                      <MoreVertical />
+                                    </Button>
+                                  </DropdownMenuTrigger>
+                                </Tip>
                                 <DropdownMenuContent align="end">
                                   <DropdownMenuItem asChild>
                                     <Link to={`/projects/${projectId}/widgets/${type}/${categoryId}/items/${banner.id}/report`}>
@@ -696,11 +701,13 @@ function SingleBannerView({
           <div className="flex shrink-0 items-start gap-2">
             <Switch aria-label={`Show ${banner.title}`} checked={banner.isActive} onCheckedChange={onToggleActive} />
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${banner.title}`}>
-                  <MoreVertical />
-                </Button>
-              </DropdownMenuTrigger>
+              <Tip label={`Actions for ${banner.title}`}>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${banner.title}`}>
+                    <MoreVertical />
+                  </Button>
+                </DropdownMenuTrigger>
+              </Tip>
               <DropdownMenuContent align="end">
                 <DropdownMenuItem onClick={onEdit}>
                   <Pencil /> Edit

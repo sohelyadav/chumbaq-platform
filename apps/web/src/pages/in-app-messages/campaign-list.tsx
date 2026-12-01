@@ -31,6 +31,7 @@ import { QueryError } from '@/components/query-error';
 import { StatLoading, TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { formatNumber, formatPercent } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   modal: { label: 'Modal', icon: MessageSquare },
@@ -252,11 +253,13 @@ export default function InAppMessagesCampaignListPage() {
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label={`Actions for ${msg.name}`}>
-                            <MoreVertical />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <Tip label={`Actions for ${msg.name}`}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={`Actions for ${msg.name}`}>
+                              <MoreVertical />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </Tip>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => navigate(`/projects/${projectId}/in-app-messages/${msg.id}/edit`)}>
                             Edit

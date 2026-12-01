@@ -35,6 +35,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { PageLoading, StatLoading } from '@/components/loading';
 import { formatDate, formatDay, formatNumber, formatPercent } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
   modal: { label: 'Modal', icon: MessageSquare },
@@ -157,11 +158,13 @@ export default function CampaignDetailPage() {
         }
         actions={
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${message.name}`}>
-                <MoreVertical />
-              </Button>
-            </DropdownMenuTrigger>
+            <Tip label={`Actions for ${message.name}`}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${message.name}`}>
+                  <MoreVertical />
+                </Button>
+              </DropdownMenuTrigger>
+            </Tip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => setShowTrigger(true)}>
                 <Send /> Trigger now

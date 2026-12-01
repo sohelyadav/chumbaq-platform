@@ -40,6 +40,7 @@ import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 interface PushTemplatesPanelProps {
   projectId: string;
@@ -457,11 +458,13 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Actions for ${template.name}`}>
-                          <MoreVertical />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <Tip label={`Actions for ${template.name}`}>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" aria-label={`Actions for ${template.name}`}>
+                            <MoreVertical />
+                          </Button>
+                        </DropdownMenuTrigger>
+                      </Tip>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem onClick={() => openEdit(template)}>
                           <Pencil className="size-4" /> Edit
@@ -620,14 +623,17 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                                 onChange={(e) => updateDataPair(index, { value: e.target.value })}
                                 placeholder="Value"
                               />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeDataPair(index)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              <Tip label={`Remove data row ${index + 1}`}>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Remove data row ${index + 1}`}
+                                  onClick={() => removeDataPair(index)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </Tip>
                             </div>
                             {isDuplicate && (
                               <p className="text-xs text-destructive">
@@ -759,14 +765,17 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                         <div key={translation.lang} className="space-y-3 rounded-lg border p-3">
                           <div className="flex items-center justify-between gap-2">
                             <Badge variant="secondary">{translation.lang}</Badge>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeTranslation(index)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            <Tip label={`Remove ${translation.lang} translation`}>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove ${translation.lang} translation`}
+                                onClick={() => removeTranslation(index)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </Tip>
                           </div>
                           <div className="space-y-2">
                             <Label className="text-xs font-normal text-muted-foreground">Title</Label>

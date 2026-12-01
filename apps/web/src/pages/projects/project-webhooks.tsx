@@ -29,6 +29,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { formatDate } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const EVENT_TYPES = ['click', 'conversion', 'install'];
 
@@ -188,11 +189,13 @@ export default function ProjectWebhooksPage() {
                   <TableCell>
                     {manages && (
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" aria-label={`Actions for ${shownValue(wh.url, project)}`}>
-                            <MoreVertical />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <Tip label={`Actions for ${shownValue(wh.url, project)}`}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={`Actions for ${shownValue(wh.url, project)}`}>
+                              <MoreVertical />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </Tip>
                         <DropdownMenuContent align="end">
                           <DropdownMenuItem onClick={() => setRotating(wh)}>
                             <RotateCw className="size-4" /> Rotate secret
@@ -277,14 +280,16 @@ export default function ProjectWebhooksPage() {
           {revealed && (
             <div className="flex items-center gap-2">
               <code className="flex-1 p-3 bg-muted rounded text-sm font-mono break-all select-all">{revealed.secret}</code>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Copy signing secret"
-                onClick={() => handleCopy(revealed.secret)}
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              <Tip label="Copy signing secret">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Copy signing secret"
+                  onClick={() => handleCopy(revealed.secret)}
+                >
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </Tip>
             </div>
           )}
           <DialogFooter>

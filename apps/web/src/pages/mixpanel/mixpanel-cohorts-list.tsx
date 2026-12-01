@@ -31,6 +31,7 @@ import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { useConfirm } from '@/components/confirm';
 import { formatDateTime, formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 function CohortRow({
   cohort,
@@ -86,11 +87,13 @@ function CohortRow({
       <TableCell className="text-sm text-muted-foreground">{formatDateTime(cohort.lastSyncedAt)}</TableCell>
       <TableCell>
         <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" aria-label={`Actions for ${cohort.name}`}>
-              <MoreVertical />
-            </Button>
-          </DropdownMenuTrigger>
+          <Tip label={`Actions for ${cohort.name}`}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" aria-label={`Actions for ${cohort.name}`}>
+                <MoreVertical />
+              </Button>
+            </DropdownMenuTrigger>
+          </Tip>
           <DropdownMenuContent align="end">
             <DropdownMenuItem
               onClick={handleSync}

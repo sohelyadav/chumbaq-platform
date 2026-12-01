@@ -28,6 +28,7 @@ import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { errorMessage } from '@/lib/api-error';
 import { formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 /** Summarises a definition in one line, without pretending to be the editor. */
 function ruleSummary(segment: Segment): string {
@@ -194,11 +195,13 @@ export default function SegmentsListPage() {
                   </TableCell>
                   <TableCell>
                     <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" aria-label={`Actions for ${segment.name}`}>
-                          <MoreVertical />
-                        </Button>
-                      </DropdownMenuTrigger>
+                      <Tip label={`Actions for ${segment.name}`}>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" aria-label={`Actions for ${segment.name}`}>
+                            <MoreVertical />
+                          </Button>
+                        </DropdownMenuTrigger>
+                      </Tip>
                       <DropdownMenuContent align="end">
                         <DropdownMenuItem asChild>
                           <Link to={`/projects/${projectId}/segments/${segment.id}`}>Edit</Link>

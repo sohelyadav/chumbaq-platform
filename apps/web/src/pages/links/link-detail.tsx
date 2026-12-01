@@ -33,6 +33,7 @@ import { EmptyState } from '@/components/empty-state';
 import { QueryError } from '@/components/query-error';
 import { PageLoading, StatLoading } from '@/components/loading';
 import { formatDate, formatNumber, formatPercent } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 function linkStatus(link: { isActive: boolean; expiresAt: string | null }) {
   if (!link.isActive) return 'inactive';
@@ -158,11 +159,13 @@ export default function LinkDetailPage() {
         badge={<StatusBadge kind="link" status={linkStatus(link)} />}
         actions={
           <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${name}`}>
-                <MoreVertical />
-              </Button>
-            </DropdownMenuTrigger>
+            <Tip label={`Actions for ${name}`}>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="icon" aria-label={`Actions for ${name}`}>
+                  <MoreVertical />
+                </Button>
+              </DropdownMenuTrigger>
+            </Tip>
             <DropdownMenuContent align="end">
               <DropdownMenuItem asChild>
                 <Link to={`/projects/${projectId}/links/${linkId}/edit`}>

@@ -60,6 +60,7 @@ import {
 import { usePushTemplates, type PushTemplate } from '@/hooks/use-push-templates';
 import { useSegments } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
+import { Tip } from '@/components/tip';
 
 /** One experiment arm as edited in the form — always strings, trimmed and
  * turned into `undefined`/numbers only when building the send payload. */
@@ -206,14 +207,17 @@ function TranslationsEditor({
             <div key={translation.lang} className="space-y-3 rounded-lg border p-4">
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="secondary">{translation.lang}</Badge>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onRemove(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <Tip label={`Remove ${translation.lang} translation`}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${translation.lang} translation`}
+                    onClick={() => onRemove(index)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </Tip>
               </div>
               <div className="space-y-2">
                 <Label>Title</Label>
@@ -2249,15 +2253,18 @@ export default function PushCampaignComposerPage() {
                             {variantRecipients[index] === 1 ? 'person' : 'people'}
                           </span>
                         )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeVariant(index)}
-                          disabled={variants.length <= 2}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Tip label={`Remove variant ${index + 1}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove variant ${index + 1}`}
+                            onClick={() => removeVariant(index)}
+                            disabled={variants.length <= 2}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </Tip>
                       </div>
                     </div>
 
@@ -2431,14 +2438,17 @@ export default function PushCampaignComposerPage() {
                 <div key={index} className="space-y-3 rounded-lg border p-4">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">Button {index + 1}</Badge>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeAction(index)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <Tip label={`Remove action ${index + 1}`}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove action ${index + 1}`}
+                        onClick={() => removeAction(index)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </Tip>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
@@ -2581,35 +2591,41 @@ export default function PushCampaignComposerPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="secondary">Slide {index + 1}</Badge>
                       <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Move slide ${index + 1} earlier`}
-                          disabled={index === 0}
-                          onClick={() => moveSlide(index, -1)}
-                        >
-                          <ArrowUp className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Move slide ${index + 1} later`}
-                          disabled={index === carousel.length - 1}
-                          onClick={() => moveSlide(index, 1)}
-                        >
-                          <ArrowDown className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove slide ${index + 1}`}
-                          onClick={() => removeSlide(index)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Tip label={`Move slide ${index + 1} earlier`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Move slide ${index + 1} earlier`}
+                            disabled={index === 0}
+                            onClick={() => moveSlide(index, -1)}
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </Button>
+                        </Tip>
+                        <Tip label={`Move slide ${index + 1} later`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Move slide ${index + 1} later`}
+                            disabled={index === carousel.length - 1}
+                            onClick={() => moveSlide(index, 1)}
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </Button>
+                        </Tip>
+                        <Tip label={`Remove slide ${index + 1}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove slide ${index + 1}`}
+                            onClick={() => removeSlide(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </Tip>
                       </div>
                     </div>
 

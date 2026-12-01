@@ -54,6 +54,7 @@ import {
   seatLabel,
   seatRefusalStands,
 } from '@/lib/project-role';
+import { Tip } from '@/components/tip';
 
 const SEAT_LIMIT_MESSAGE = 'Your plan has no free seats. Upgrade to invite teammates.';
 
@@ -382,11 +383,13 @@ export default function ProjectMembersPage() {
                         <TableCell>
                           {mayChange && (
                             <DropdownMenu>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" aria-label={`Actions for ${invitation.email}`}>
-                                  <MoreVertical />
-                                </Button>
-                              </DropdownMenuTrigger>
+                              <Tip label={`Actions for ${invitation.email}`}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" aria-label={`Actions for ${invitation.email}`}>
+                                    <MoreVertical />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                              </Tip>
                               <DropdownMenuContent align="end">
                                 <DropdownMenuItem
                                   disabled={resendInvitation.isPending}
@@ -485,14 +488,16 @@ export default function ProjectMembersPage() {
               <code className="flex-1 select-all break-all rounded bg-muted p-3 font-mono text-sm">
                 {created.inviteUrl}
               </code>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Copy invite link"
-                onClick={() => void handleCopy(created.inviteUrl)}
-              >
-                {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-              </Button>
+              <Tip label="Copy invite link">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Copy invite link"
+                  onClick={() => void handleCopy(created.inviteUrl)}
+                >
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                </Button>
+              </Tip>
             </div>
           )}
           <p className="text-xs text-muted-foreground">

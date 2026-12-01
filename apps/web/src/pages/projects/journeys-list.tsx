@@ -35,6 +35,7 @@ import { QueryError } from '@/components/query-error';
 import { TableLoading } from '@/components/loading';
 import { errorMessage } from '@/lib/api-error';
 import { formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const EDIT_BLOCKED = 'Pause this journey first. People are partway through its steps, so editing an active journey is not allowed.';
 const DELETE_BLOCKED = 'Pause this journey first. An active journey cannot be deleted while people are moving through it.';
@@ -217,11 +218,13 @@ export default function JourneysListPage() {
                         </TableCell>
                         <TableCell className="text-right">
                           <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" aria-label={`Actions for ${journey.name}`}>
-                                <MoreVertical />
-                              </Button>
-                            </DropdownMenuTrigger>
+                            <Tip label={`Actions for ${journey.name}`}>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" aria-label={`Actions for ${journey.name}`}>
+                                  <MoreVertical />
+                                </Button>
+                              </DropdownMenuTrigger>
+                            </Tip>
                             <DropdownMenuContent align="end" className="w-72!">
                               {isActive ? (
                                 <DropdownMenuItem onClick={() => setPending({ journey, action: 'pause' })}>

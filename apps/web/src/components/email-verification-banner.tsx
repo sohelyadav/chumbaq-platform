@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { apiPost } from '@/lib/api';
 import { getImpersonation } from '@/lib/auth';
 import { shouldShowVerificationBanner } from '@/lib/account-links';
+import { Tip } from '@/components/tip';
 
 const dismissedKey = (userId: string) => `chumbaq_verify_banner_dismissed:${userId}`;
 
@@ -65,9 +66,11 @@ export function EmailVerificationBanner() {
       <Button type="button" variant="outline" size="sm" onClick={resend} disabled={sending}>
         {sending ? 'Sending...' : 'Resend email'}
       </Button>
-      <Button type="button" variant="ghost" size="icon-sm" onClick={dismiss} aria-label="Dismiss">
-        <X className="size-4" />
-      </Button>
+      <Tip label="Dismiss">
+        <Button type="button" variant="ghost" size="icon-sm" onClick={dismiss} aria-label="Dismiss">
+          <X className="size-4" />
+        </Button>
+      </Tip>
     </div>
   );
 }
