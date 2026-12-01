@@ -14,7 +14,7 @@ export function AccountPageShell({
 }) {
   useDocumentTitle(title);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background p-4">
       <Logo />
       <Card className="w-full max-w-md">
         <CardHeader className="text-center">
@@ -23,6 +23,6 @@ export function AccountPageShell({
         </CardHeader>
         <CardContent className="space-y-4">{children}</CardContent>
       </Card>
-    </div>
+    </main>
   );
 }

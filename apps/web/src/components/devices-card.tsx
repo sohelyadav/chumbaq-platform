@@ -74,7 +74,7 @@ export function DevicesCard() {
             {sessions.map((session) => (
               <li key={session.id} className="flex items-center justify-between gap-4 p-3">
                 <div className="min-w-0">
-                  <p className="flex items-center gap-2 truncate font-medium">
+                  <p className="flex flex-wrap items-center gap-x-2 font-medium wrap-break-word">
                     {session.device ?? 'Unknown device'}
                     {session.current && <Badge variant="secondary">This device</Badge>}
                   </p>
@@ -88,6 +88,7 @@ export function DevicesCard() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="shrink-0"
                     disabled={signOutOne.isPending}
                     aria-label={`Sign out ${session.device ?? 'unknown device'}`}
                     onClick={() => signOutOne.mutate(session.id)}

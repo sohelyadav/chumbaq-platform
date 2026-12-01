@@ -44,7 +44,7 @@ function CopyableId({ label, value }: { label: string; value: string }) {
           <p className="truncate font-mono text-xs">{value}</p>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button onClick={handleCopy} aria-label={`Copy ${label}`} className="shrink-0 rounded p-0.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
+              <button onClick={handleCopy} aria-label={`Copy ${label}`} className="-my-1 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground transition-colors">
                 {copied ? <Check className="h-3 w-3 text-success" /> : <Copy className="h-3 w-3" />}
               </button>
             </TooltipTrigger>
@@ -516,7 +516,7 @@ export default function UserMemberDetailPage() {
           )}
         </aside>
 
-        <main className="min-w-0 space-y-4">
+        <div className="min-w-0 space-y-4">
           <Card>
             <CardHeader>
               <CardTitle>Events</CardTitle>
@@ -594,7 +594,7 @@ export default function UserMemberDetailPage() {
               )}
             </CardContent>
           </Card>
-        </main>
+        </div>
       </div>
     </Page>
   );

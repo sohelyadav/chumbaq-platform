@@ -129,7 +129,7 @@ export default function MixpanelConfigurePage() {
                 />
                 <button
                   type="button"
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-muted-foreground hover:text-foreground"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-1.5 text-xs text-muted-foreground hover:text-foreground"
                   onClick={() => setShowPassword((v) => !v)}
                 >
                   {showPassword ? 'Hide' : 'Show'}
