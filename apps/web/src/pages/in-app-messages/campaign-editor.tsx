@@ -740,7 +740,7 @@ export default function CampaignEditorPage() {
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="col-span-2 space-y-2">
+                    <div className="space-y-2 sm:col-span-2">
                       <Label>Image URL</Label>
                       <Input
                         value={form.imageUrl}

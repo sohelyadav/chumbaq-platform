@@ -2438,12 +2438,12 @@ export default function PushCampaignComposerPage() {
                 <div key={index} className="space-y-3 rounded-lg border p-4">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">Button {index + 1}</Badge>
-                    <Tip label={`Remove action ${index + 1}`}>
+                    <Tip label={`Remove button ${index + 1}`}>
                       <Button
                         type="button"
                         variant="ghost"
                         size="icon"
-                        aria-label={`Remove action ${index + 1}`}
+                        aria-label={`Remove button ${index + 1}`}
                         onClick={() => removeAction(index)}
                       >
                         <Trash2 className="h-4 w-4" />

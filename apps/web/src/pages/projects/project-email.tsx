@@ -255,7 +255,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
                     <TableCell className="text-right">
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <Button size="icon" variant="ghost" onClick={() => lift(row.address)} aria-label="Resubscribe">
+                          <Button size="icon" variant="ghost" onClick={() => lift(row.address)} aria-label={`Resubscribe ${row.address}`}>
                             <Trash2 />
                           </Button>
                         </TooltipTrigger>

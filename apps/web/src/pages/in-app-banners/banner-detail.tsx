@@ -474,7 +474,7 @@ export default function BannerCategoryDetailPage() {
                               <div className="flex flex-col items-center gap-0.5">
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="icon-xs" disabled={index === 0} onClick={() => handleMove(index, 'up')} aria-label="Move up">
+                                    <Button variant="ghost" size="icon-xs" disabled={index === 0} onClick={() => handleMove(index, 'up')} aria-label={`Move ${banner.title} up`}>
                                       <ChevronUp />
                                     </Button>
                                   </TooltipTrigger>
@@ -485,7 +485,7 @@ export default function BannerCategoryDetailPage() {
                                 </div>
                                 <Tooltip>
                                   <TooltipTrigger asChild>
-                                    <Button variant="ghost" size="icon-xs" disabled={index === sortedBanners.length - 1} onClick={() => handleMove(index, 'down')} aria-label="Move down">
+                                    <Button variant="ghost" size="icon-xs" disabled={index === sortedBanners.length - 1} onClick={() => handleMove(index, 'down')} aria-label={`Move ${banner.title} down`}>
                                       <ChevronDown />
                                     </Button>
                                   </TooltipTrigger>

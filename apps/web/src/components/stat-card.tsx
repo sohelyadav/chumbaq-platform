@@ -25,11 +25,8 @@ export function StatCard({
           <p className="truncate text-sm text-muted-foreground">{label}</p>
           {Icon && <Icon className="size-4 shrink-0 text-muted-foreground" />}
         </div>
-        {/* Shrinks on a phone so a long amount fits a half-width tile; the full value stays in the tooltip title. */}
-        <div
-          className="truncate text-xl font-semibold tabular-nums sm:text-2xl"
-          title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}
-        >
+        {/* Smaller and allowed to wrap on a phone, so a long amount stays readable in a half-width tile. */}
+        <div className="text-xl leading-tight font-semibold tabular-nums break-words sm:text-2xl sm:leading-normal">
           {value}
         </div>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
