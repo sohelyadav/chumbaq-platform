@@ -177,7 +177,7 @@ export default function ProjectApiKeysPage() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Key name</Label>
-                <Input
+                <Input aria-label="Key name"
                   value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   placeholder="e.g., Production API Key"
@@ -256,7 +256,7 @@ function IdentitySecretCard() {
           hash are refused. Keep this secret on your server, never in your app.
         </p>
         <div className="flex items-center gap-2">
-          <Input readOnly value={shown && data ? data.secret : '•'.repeat(32)} className="font-mono" />
+          <Input aria-label="Identity secret" readOnly value={shown && data ? data.secret : '•'.repeat(32)} className="font-mono" />
           <Button type="button" variant="outline" size="sm" onClick={() => setShown(!shown)}>
             {shown ? 'Hide' : 'Show'}
           </Button>

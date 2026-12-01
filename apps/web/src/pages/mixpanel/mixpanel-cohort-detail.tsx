@@ -182,7 +182,7 @@ export default function MixpanelCohortDetailPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Title</Label>
-                <Input
+                <Input aria-label="Title"
                   placeholder="Notification title"
                   {...register('title', { required: 'Title is required' })}
                 />
@@ -192,7 +192,7 @@ export default function MixpanelCohortDetailPage() {
               </div>
               <div className="space-y-2">
                 <Label>Body</Label>
-                <Input
+                <Input aria-label="Body"
                   placeholder="Notification body"
                   {...register('body', { required: 'Body is required' })}
                 />
@@ -203,7 +203,7 @@ export default function MixpanelCohortDetailPage() {
             </div>
             <div className="space-y-2">
               <Label>Deep link URL (optional)</Label>
-              <Input placeholder="myapp://screen/path" {...register('deepLinkUrl')} />
+              <Input aria-label="Deep link URL (optional)" placeholder="myapp://screen/path" {...register('deepLinkUrl')} />
             </div>
             <div className="space-y-2">
               <Label>Platforms</Label>

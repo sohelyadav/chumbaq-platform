@@ -521,7 +521,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
 
                       <div className="space-y-2">
                         <Label>App secret</Label>
-                        <Input
+                        <Input aria-label="App secret"
                           type="password"
                           autoComplete="off"
                           placeholder={miPushConfigured ? '••••••••••••' : 'From the Xiaomi developer console'}
@@ -541,7 +541,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
 
                       <div className="space-y-2">
                         <Label>Package name</Label>
-                        <Input
+                        <Input aria-label="Package name"
                           placeholder="com.example.app"
                           value={miPushPackageName}
                           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -562,7 +562,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                           value={miPushRegion}
                           onValueChange={(v) => setMiPushRegion(v as MiPushRegion)}
                         >
-                          <SelectTrigger className="max-w-[16rem]">
+                          <SelectTrigger aria-label="Region" className="max-w-[16rem]">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -634,7 +634,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             <fieldset disabled={!manages} className="space-y-6">
             <div className="space-y-2">
               <Label>Maximum campaigns per device, per day</Label>
-              <Input
+              <Input aria-label="Maximum campaigns per device, per day"
                 type="number"
                 min={1}
                 max={50}
@@ -662,7 +662,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             <div className="space-y-2">
               <Label>Quiet hours</Label>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
+                <Input aria-label="Quiet hours start"
                   type="time"
                   className="max-w-[10rem]"
                   value={quietStartValue}
@@ -672,7 +672,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   }}
                 />
                 <span className="text-sm text-muted-foreground">to</span>
-                <Input
+                <Input aria-label="Quiet hours end"
                   type="time"
                   className="max-w-[10rem]"
                   value={quietEndValue}
@@ -712,7 +712,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
 
             <div className="space-y-2">
               <Label>Maximum sends per minute</Label>
-              <Input
+              <Input aria-label="Maximum sends per minute"
                 type="number"
                 min={1}
                 className="max-w-[10rem]"
@@ -886,7 +886,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>Service account JSON</Label>
-            <Textarea
+            <Textarea aria-label="Service account JSON"
               value={fcmJson}
               onChange={(e) => {
                 setFcmJson(e.target.value);

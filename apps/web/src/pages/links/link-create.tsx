@@ -205,26 +205,26 @@ export default function LinkCreatePage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>iOS deep link URL</Label>
-                      <Input placeholder="myapp://path" {...register('iosUrl')} />
+                      <Input aria-label="iOS deep link URL" placeholder="myapp://path" {...register('iosUrl')} />
                       {errors.iosUrl && <p className="text-xs text-destructive">{errors.iosUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label>Android deep link URL</Label>
-                      <Input placeholder="myapp://path" {...register('androidUrl')} />
+                      <Input aria-label="Android deep link URL" placeholder="myapp://path" {...register('androidUrl')} />
                       {errors.androidUrl && <p className="text-xs text-destructive">{errors.androidUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
                       <Label>iOS fallback URL</Label>
-                      <Input placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
+                      <Input aria-label="iOS fallback URL" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
                       <Label>Android fallback URL</Label>
-                      <Input placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
+                      <Input aria-label="Android fallback URL" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Deep link parameters (JSON)</Label>
-                    <Textarea
+                    <Textarea aria-label="Deep link parameters (JSON)"
                       placeholder='{"screen": "product", "id": "123"}'
                       rows={4}
                       className="font-mono text-sm"
@@ -327,15 +327,15 @@ export default function LinkCreatePage() {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label>OG title</Label>
-                    <Input placeholder="Preview title" {...register('ogTitle')} />
+                    <Input aria-label="OG title" placeholder="Preview title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
                     <Label>OG description</Label>
-                    <Textarea placeholder="Preview description" rows={3} {...register('ogDescription')} />
+                    <Textarea aria-label="OG description" placeholder="Preview description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
                     <Label>OG image URL</Label>
-                    <Input placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
+                    <Input aria-label="OG image URL" placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
                     {errors.ogImageUrl && (
                       <p className="text-xs text-destructive">{errors.ogImageUrl.message}</p>
                     )}
@@ -390,7 +390,7 @@ export default function LinkCreatePage() {
                     name="isActive"
                     control={control}
                     render={({ field }) => (
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch aria-label="Active" checked={field.value} onCheckedChange={field.onChange} />
                     )}
                   />
                 </div>

@@ -500,7 +500,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Name *</Label>
-              <Input
+              <Input aria-label="Name"
                 value={form.name}
                 onChange={(e) => {
                   setForm({ ...form, name: e.target.value });
@@ -518,7 +518,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="space-y-2">
               <Label>Description</Label>
-              <Textarea
+              <Textarea aria-label="Description"
                 value={form.description ?? ''}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="What this template is for, and when to use it"
@@ -528,7 +528,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="space-y-2">
               <Label>Title *</Label>
-              <Input
+              <Input aria-label="Title"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Notification title"
@@ -537,7 +537,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="space-y-2">
               <Label>Body</Label>
-              <Textarea
+              <Textarea aria-label="Body"
                 value={form.body ?? ''}
                 onChange={(e) => setForm({ ...form, body: e.target.value })}
                 placeholder="Notification body"
@@ -547,7 +547,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="space-y-2">
               <Label>Image URL</Label>
-              <Input
+              <Input aria-label="Image URL"
                 value={form.imageUrl ?? ''}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                 placeholder="https://…"
@@ -556,7 +556,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="space-y-2">
               <Label>Deep link URL</Label>
-              <Input
+              <Input aria-label="Deep link URL"
                 value={form.deepLinkUrl ?? ''}
                 onChange={(e) => setForm({ ...form, deepLinkUrl: e.target.value })}
                 placeholder="Where a tap should land"
@@ -570,7 +570,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                   Data-only push — no notification is shown to the recipient.
                 </p>
               </div>
-              <Switch
+              <Switch aria-label="Silent"
                 checked={form.silent}
                 onCheckedChange={(checked) => setForm({ ...form, silent: checked })}
               />
@@ -612,13 +612,13 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                         return (
                           <div key={index} className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <Input
+                              <Input aria-label={`Key ${index + 1}`}
                                 value={pair.key}
                                 onChange={(e) => updateDataPair(index, { key: e.target.value })}
                                 placeholder="Key"
                                 className={isDuplicate ? 'border-destructive' : ''}
                               />
-                              <Input
+                              <Input aria-label={`Value ${index + 1}`}
                                 value={pair.value}
                                 onChange={(e) => updateDataPair(index, { value: e.target.value })}
                                 placeholder="Value"
@@ -666,7 +666,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                           setDeliveryForm({ ...deliveryForm, priority: v as DeliveryOptionsForm['priority'] })
                         }
                       >
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger aria-label="Priority"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="default">Provider default</SelectItem>
                           <SelectItem value="high">High — deliver promptly</SelectItem>
@@ -678,7 +678,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       <Label className="text-xs font-normal text-muted-foreground">
                         Time to live (seconds)
                       </Label>
-                      <Input
+                      <Input aria-label="Time to live (seconds)"
                         type="number"
                         min={0}
                         value={deliveryForm.ttlSeconds}
@@ -688,7 +688,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-normal text-muted-foreground">Collapse key</Label>
-                      <Input
+                      <Input aria-label="Collapse key"
                         value={deliveryForm.collapseKey}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, collapseKey: e.target.value })}
                         placeholder="e.g. order-updates"
@@ -700,7 +700,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       <Label className="text-xs font-normal text-muted-foreground">
                         Android notification channel
                       </Label>
-                      <Input
+                      <Input aria-label="Android notification channel"
                         value={deliveryForm.androidChannelId}
                         onChange={(e) =>
                           setDeliveryForm({ ...deliveryForm, androidChannelId: e.target.value })
@@ -710,7 +710,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-normal text-muted-foreground">Android sound</Label>
-                      <Input
+                      <Input aria-label="Android sound"
                         value={deliveryForm.androidSound}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, androidSound: e.target.value })}
                         placeholder="e.g. default"
@@ -718,7 +718,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-normal text-muted-foreground">iOS sound</Label>
-                      <Input
+                      <Input aria-label="iOS sound"
                         value={deliveryForm.iosSound}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, iosSound: e.target.value })}
                         placeholder="e.g. default"
@@ -726,7 +726,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                     </div>
                     <div className="space-y-2">
                       <Label className="text-xs font-normal text-muted-foreground">iOS badge</Label>
-                      <Input
+                      <Input aria-label="iOS badge"
                         type="number"
                         min={0}
                         value={deliveryForm.iosBadge}
@@ -736,7 +736,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                     </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label className="text-xs font-normal text-muted-foreground">iOS thread id</Label>
-                      <Input
+                      <Input aria-label="iOS thread id"
                         value={deliveryForm.iosThreadId}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, iosThreadId: e.target.value })}
                         placeholder="Groups related notifications"
@@ -779,7 +779,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                           </div>
                           <div className="space-y-2">
                             <Label className="text-xs font-normal text-muted-foreground">Title</Label>
-                            <Input
+                            <Input aria-label="Title"
                               value={translation.title}
                               onChange={(e) => updateTranslation(index, { title: e.target.value })}
                               placeholder="Leave blank to use the title above"
@@ -787,7 +787,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                           </div>
                           <div className="space-y-2">
                             <Label className="text-xs font-normal text-muted-foreground">Body</Label>
-                            <Textarea
+                            <Textarea aria-label="Body"
                               value={translation.body}
                               onChange={(e) => updateTranslation(index, { body: e.target.value })}
                               placeholder="Leave blank to use the body above"
@@ -802,7 +802,7 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                   <div className="flex items-end gap-2">
                     <div className="flex-1 space-y-2">
                       <Label className="text-xs font-normal text-muted-foreground">Language tag</Label>
-                      <Input
+                      <Input aria-label="Language tag"
                         value={newLang}
                         onChange={(e) => {
                           setNewLang(e.target.value);

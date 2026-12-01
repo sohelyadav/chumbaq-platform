@@ -258,7 +258,7 @@ export default function SmsCampaignComposerPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={audience} onValueChange={(v) => setAudience(v as 'project' | 'segment')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Send to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone</SelectItem>
                   <SelectItem value="segment">An audience</SelectItem>
@@ -268,7 +268,7 @@ export default function SmsCampaignComposerPage() {
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                  <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -284,7 +284,7 @@ export default function SmsCampaignComposerPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Schedule for later</Label>
-                <Switch checked={later} onCheckedChange={setLater} />
+                <Switch aria-label="Schedule for later" checked={later} onCheckedChange={setLater} />
               </div>
               {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
@@ -295,10 +295,10 @@ export default function SmsCampaignComposerPage() {
                     complaints, and some countries forbid them.
                   </p>
                 </div>
-                <Switch checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch aria-label="Deliver in each recipient's timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
-                <Input type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
+                <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
               )}
             </CardContent>
           </Card>
@@ -313,7 +313,7 @@ export default function SmsCampaignComposerPage() {
                     arm, with an optional hold-out to measure lift.
                   </CardDescription>
                 </div>
-                <Switch checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-label="A/B test" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -323,7 +323,7 @@ export default function SmsCampaignComposerPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Arm {variant.key}</span>
                       <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={`Weight for arm ${variant.key}`}
                           type="number"
                           min={0}
                           max={100}
@@ -349,7 +349,7 @@ export default function SmsCampaignComposerPage() {
                         )}
                       </div>
                     </div>
-                    <Textarea
+                    <Textarea aria-label={`Text for arm ${variant.key}`}
                       rows={3}
                       maxLength={MAX_LENGTH}
                       placeholder="Text for this arm"
@@ -369,7 +369,7 @@ export default function SmsCampaignComposerPage() {
                 )}
                 <div className="flex items-center gap-2">
                   <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input
+                  <Input aria-label="Hold back as control"
                     type="number"
                     min={0}
                     max={50}
@@ -404,7 +404,7 @@ export default function SmsCampaignComposerPage() {
                 )}
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Send a test to +…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                <Input aria-label="Send a test to" placeholder="Send a test to +…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                 <Button
                   variant="outline"
                   onClick={sendTest}

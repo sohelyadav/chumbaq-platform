@@ -108,7 +108,7 @@ function ValueInput({
   if (kind === 'boolean') {
     return (
       <Select value={value || 'true'} onValueChange={onChange}>
-        <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Value" className="w-[120px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="true">Yes</SelectItem>
           <SelectItem value="false">No</SelectItem>
@@ -132,7 +132,7 @@ function ValueInput({
   }
 
   return (
-    <Input
+    <Input aria-label="Value"
       className="w-[200px]"
       type={kind === 'number' ? 'number' : 'text'}
       value={value}
@@ -154,7 +154,7 @@ function PropertyFilterRow({
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">where</span>
-      <Input
+      <Input aria-label="Property"
         className="w-[160px]"
         value={filter.property}
         onChange={(e) => onChange({ ...filter, property: e.target.value })}
@@ -164,7 +164,7 @@ function PropertyFilterRow({
         value={filter.op}
         onValueChange={(op) => onChange({ ...filter, op: op as SegmentAttributeOp })}
       >
-        <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="Operator" className="w-[150px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'exists', 'not_exists'] as SegmentAttributeOp[]).map((op) => (
             <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -210,7 +210,7 @@ function EventRow({
             value={rule.eventName}
             onValueChange={(eventName) => onChange({ ...rule, eventName })}
           >
-            <SelectTrigger className="w-[230px]">
+            <SelectTrigger aria-label="Event" className="w-[230px]">
               <SelectValue placeholder="choose an event" />
             </SelectTrigger>
             <SelectContent>
@@ -244,7 +244,7 @@ function EventRow({
             onChange({ ...rule, occurrence: occurrence as SegmentOccurrence })
           }
         >
-          <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Occurrence" className="w-[130px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.keys(OCCURRENCE_LABELS) as SegmentOccurrence[]).map((o) => (
               <SelectItem key={o} value={o}>{OCCURRENCE_LABELS[o]}</SelectItem>
@@ -256,7 +256,7 @@ function EventRow({
             mean, and an editable box would invite a contradiction. */}
         {!never && (
           <>
-            <Input
+            <Input aria-label="Count"
               className="w-[80px]" type="number" min={0} value={rule.count}
               onChange={(e) => onChange({ ...rule, count: e.target.value })}
             />
@@ -267,7 +267,7 @@ function EventRow({
         )}
 
         <span className="text-muted-foreground">in the last</span>
-        <Input
+        <Input aria-label="Days"
           className="w-[80px]" type="number" min={1} max={MAX_WITHIN_DAYS}
           value={rule.withinDays}
           onChange={(e) => onChange({ ...rule, withinDays: e.target.value })}
@@ -344,7 +344,7 @@ function AttributeRow({
             )
           }
         >
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Attribute" className="w-[190px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {ATTRIBUTE_FIELDS.map((f) => (
               <SelectItem key={f.field} value={f.field}>{f.label}</SelectItem>
@@ -354,7 +354,7 @@ function AttributeRow({
         </Select>
 
         {isCustom && (
-          <Input
+          <Input aria-label="Trait name"
             className="w-[170px]"
             value={rule.field.slice('traits.'.length)}
             onChange={(e) => onChange({ ...rule, field: `traits.${e.target.value}` })}
@@ -366,7 +366,7 @@ function AttributeRow({
           value={rule.op}
           onValueChange={(op) => onChange({ ...rule, op: op as SegmentAttributeOp })}
         >
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label="Operator" className="w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {allowed.map((op) => (
               <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -408,7 +408,7 @@ function GroupRow({
               onChange({ ...rule, operator: operator as 'and' | 'or' })
             }
           >
-            <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label="Match" className="w-[110px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="or">any of</SelectItem>
               <SelectItem value="and">all of</SelectItem>
@@ -689,7 +689,7 @@ export default function SegmentEditorPage() {
           <CardContent className="space-y-4">
             <div className="space-y-2">
               <Label>Name</Label>
-              <Input
+              <Input aria-label="Name"
                 value={name} maxLength={255}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Lapsed high-value buyers"
@@ -697,7 +697,7 @@ export default function SegmentEditorPage() {
             </div>
             <div className="space-y-2">
               <Label>Description</Label>
-              <Textarea
+              <Textarea aria-label="Description"
                 value={description} rows={2}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Who this is, and why you would message them."
@@ -715,7 +715,7 @@ export default function SegmentEditorPage() {
                 value={matchAll ? 'and' : 'or'}
                 onValueChange={(v) => setMatchAll(v === 'and')}
               >
-                <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Match" className="w-[110px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="and">all of</SelectItem>
                   <SelectItem value="or">any of</SelectItem>
@@ -801,7 +801,7 @@ export default function SegmentEditorPage() {
                   value={evaluationMode}
                   onValueChange={(v) => setEvaluationMode(v as SegmentEvaluationMode)}
                 >
-                  <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Evaluation" className="w-[180px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="live">Live</SelectItem>
                     <SelectItem value="materialized">Materialised</SelectItem>
@@ -813,7 +813,7 @@ export default function SegmentEditorPage() {
                 <div className="space-y-2">
                   <Label>Refresh every</Label>
                   <div className="flex items-center gap-2">
-                    <Input
+                    <Input aria-label="Refresh every"
                       className="w-[100px]" type="number"
                       min={MIN_REFRESH_MINUTES} max={MAX_REFRESH_MINUTES}
                       value={refreshMinutes}
@@ -830,7 +830,7 @@ export default function SegmentEditorPage() {
                   value={activate ? 'active' : 'draft'}
                   onValueChange={(v) => setActivate(v === 'active')}
                 >
-                  <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Status" className="w-[150px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>

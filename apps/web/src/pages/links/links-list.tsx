@@ -54,7 +54,7 @@ export default function LinksListPage() {
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search links"
             placeholder="Search links..."
             value={search}
             onChange={(e) => {
@@ -64,7 +64,7 @@ export default function LinksListPage() {
             className="pl-9"
           />
         </div>
-        <Input
+        <Input aria-label="Filter by tags"
           placeholder="Filter by tags (comma-separated)"
           value={tagFilter}
           onChange={(e) => {

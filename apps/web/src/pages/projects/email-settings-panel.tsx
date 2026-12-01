@@ -148,7 +148,7 @@ function SenderCard({ projectId }: { projectId: string }) {
               if you have people in the EU or India.
             </p>
           </div>
-          <Switch
+          <Switch aria-label="Only email people who opted in"
             checked={form.requireOptIn}
             onCheckedChange={(requireOptIn) => setForm({ ...form, requireOptIn })}
           />
@@ -503,7 +503,7 @@ function TestSendCard({ projectId }: { projectId: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <Input type="email" placeholder="you@yourapp.com" value={to} onChange={(e) => setTo(e.target.value)} />
+        <Input aria-label="Send a test to" type="email" placeholder="you@yourapp.com" value={to} onChange={(e) => setTo(e.target.value)} />
         <Button onClick={send} disabled={testSend.isPending || !to.includes('@')}>
           {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
           Send test

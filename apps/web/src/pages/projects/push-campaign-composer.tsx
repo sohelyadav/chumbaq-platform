@@ -221,7 +221,7 @@ function TranslationsEditor({
               </div>
               <div className="space-y-2">
                 <Label>Title</Label>
-                <Input
+                <Input aria-label="Title"
                   value={translation.title}
                   maxLength={255}
                   onChange={(e) => onChange(index, { title: e.target.value })}
@@ -230,7 +230,7 @@ function TranslationsEditor({
               </div>
               <div className="space-y-2">
                 <Label>Body</Label>
-                <Textarea
+                <Textarea aria-label="Body"
                   value={translation.body}
                   onChange={(e) => onChange(index, { body: e.target.value })}
                   placeholder={bodyPlaceholder}
@@ -246,7 +246,7 @@ function TranslationsEditor({
       <div className="flex items-end gap-2">
         <div className="flex-1 space-y-2">
           <Label>Language tag</Label>
-          <Input
+          <Input aria-label="Language tag"
             value={newLang}
             maxLength={35}
             onChange={(e) => onNewLangChange(e.target.value)}
@@ -1571,7 +1571,7 @@ export default function PushCampaignComposerPage() {
                 value={audience}
                 onValueChange={(v) => setAudience(v as typeof audience)}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Send to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone in this project</SelectItem>
                   <SelectItem
@@ -1595,7 +1595,7 @@ export default function PushCampaignComposerPage() {
               <div className="space-y-2">
                 <Label>Audience</Label>
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                  <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -1631,7 +1631,7 @@ export default function PushCampaignComposerPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Search</Label>
-                  <Input
+                  <Input aria-label="Search"
                     value={deviceSearch}
                     onChange={(e) => setDeviceSearch(e.target.value)}
                     placeholder="Name, email or distinct id"
@@ -1646,7 +1646,7 @@ export default function PushCampaignComposerPage() {
                       you ask for them.
                     </p>
                   </div>
-                  <Switch checked={showUnreachable} onCheckedChange={setShowUnreachable} />
+                  <Switch aria-label="Show unreachable" checked={showUnreachable} onCheckedChange={setShowUnreachable} />
                 </div>
               </div>
 
@@ -1984,13 +1984,13 @@ export default function PushCampaignComposerPage() {
                 actually moved the needle.
               </p>
             </div>
-            <Switch checked={experimentMode} onCheckedChange={handleExperimentToggle} />
+            <Switch aria-label="A/B experiment" checked={experimentMode} onCheckedChange={handleExperimentToggle} />
           </div>
 
           {experimentMode ? (
             <div className="space-y-2">
               <Label>Campaign name *</Label>
-              <Input
+              <Input aria-label="Campaign name"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Weekend sale headline test"
@@ -2010,7 +2010,7 @@ export default function PushCampaignComposerPage() {
                   notification at all, so title, body and image are not sent.
                 </p>
               </div>
-              <Switch checked={silent} onCheckedChange={setSilent} />
+              <Switch aria-label="Silent push" checked={silent} onCheckedChange={setSilent} />
             </div>
           )}
 
@@ -2027,7 +2027,7 @@ export default function PushCampaignComposerPage() {
             <>
               <div className="space-y-2">
                 <Label>Default body</Label>
-                <Textarea
+                <Textarea aria-label="Default body"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Used by any variant that leaves its own body blank"
@@ -2037,7 +2037,7 @@ export default function PushCampaignComposerPage() {
               </div>
               <div className="space-y-2">
                 <Label>Default image URL</Label>
-                <Input
+                <Input aria-label="Default image URL"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="Used by any variant that leaves its own image blank"
@@ -2057,7 +2057,7 @@ export default function PushCampaignComposerPage() {
               <>
                 <div className="space-y-2">
                   <Label>Title *</Label>
-                  <Input
+                  <Input aria-label="Title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Your order has shipped"
@@ -2066,7 +2066,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Body</Label>
-                  <Textarea
+                  <Textarea aria-label="Body"
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Supporting line shown under the title"
@@ -2076,7 +2076,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Image URL</Label>
-                  <Input
+                  <Input aria-label="Image URL"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="https://example.com/banner.png"
@@ -2169,7 +2169,7 @@ export default function PushCampaignComposerPage() {
             <Label className="flex items-center gap-2">
               <Link2 className="h-4 w-4" /> {experimentMode ? 'Default deep link' : 'Deep link'}
             </Label>
-            <Input
+            <Input aria-label={experimentMode ? 'Default deep link' : 'Deep link'}
               value={deepLinkUrl}
               onChange={(e) => setDeepLinkUrl(e.target.value)}
               placeholder={
@@ -2205,7 +2205,7 @@ export default function PushCampaignComposerPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Input
+                    <Input aria-label="Control group"
                       type="number"
                       min={0}
                       max={50}
@@ -2271,7 +2271,7 @@ export default function PushCampaignComposerPage() {
                     <div className="grid gap-4 sm:grid-cols-[6rem_1fr_7rem]">
                       <div className="space-y-2">
                         <Label>Key</Label>
-                        <Input
+                        <Input aria-label="Key"
                           value={variant.key}
                           maxLength={16}
                           onChange={(e) => updateVariant(index, { key: e.target.value })}
@@ -2279,7 +2279,7 @@ export default function PushCampaignComposerPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Title *</Label>
-                        <Input
+                        <Input aria-label="Title"
                           value={variant.title}
                           maxLength={255}
                           onChange={(e) => updateVariant(index, { title: e.target.value })}
@@ -2289,7 +2289,7 @@ export default function PushCampaignComposerPage() {
                       <div className="space-y-2">
                         <Label>Weight</Label>
                         <div className="flex items-center gap-1">
-                          <Input
+                          <Input aria-label="Weight"
                             type="number"
                             min={0}
                             max={100}
@@ -2305,7 +2305,7 @@ export default function PushCampaignComposerPage() {
 
                     <div className="space-y-2">
                       <Label>Body</Label>
-                      <Textarea
+                      <Textarea aria-label="Body"
                         value={variant.body}
                         onChange={(e) => updateVariant(index, { body: e.target.value })}
                         placeholder="Leave blank to use the default body above"
@@ -2316,7 +2316,7 @@ export default function PushCampaignComposerPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <Label>Image URL</Label>
-                        <Input
+                        <Input aria-label="Image URL"
                           value={variant.imageUrl}
                           onChange={(e) => updateVariant(index, { imageUrl: e.target.value })}
                           placeholder="Leave blank to use the default image above"
@@ -2324,7 +2324,7 @@ export default function PushCampaignComposerPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Deep link</Label>
-                        <Input
+                        <Input aria-label="Deep link"
                           value={variant.deepLinkUrl}
                           onChange={(e) => updateVariant(index, { deepLinkUrl: e.target.value })}
                           placeholder="Leave blank to use the default deep link above"
@@ -2454,7 +2454,7 @@ export default function PushCampaignComposerPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>Id *</Label>
-                      <Input
+                      <Input aria-label="Id"
                         value={action.id}
                         maxLength={64}
                         onChange={(e) => updateAction(index, { id: e.target.value })}
@@ -2463,7 +2463,7 @@ export default function PushCampaignComposerPage() {
                     </div>
                     <div className="space-y-2">
                       <Label>Title *</Label>
-                      <Input
+                      <Input aria-label="Title"
                         value={action.title}
                         maxLength={64}
                         onChange={(e) => updateAction(index, { title: e.target.value })}
@@ -2474,7 +2474,7 @@ export default function PushCampaignComposerPage() {
 
                   <div className="space-y-2">
                     <Label>Deep link</Label>
-                    <Input
+                    <Input aria-label="Deep link"
                       value={action.deepLinkUrl}
                       onChange={(e) => updateAction(index, { deepLinkUrl: e.target.value })}
                       placeholder="Leave blank to use the campaign's deep link above"
@@ -2500,7 +2500,7 @@ export default function PushCampaignComposerPage() {
 
               <div className="space-y-2">
                 <Label>iOS category</Label>
-                <Input
+                <Input aria-label="iOS category"
                   value={iosCategory}
                   maxLength={64}
                   onChange={(e) => setIosCategory(e.target.value)}
@@ -2631,7 +2631,7 @@ export default function PushCampaignComposerPage() {
 
                     <div className="space-y-2">
                       <Label>Image URL *</Label>
-                      <Input
+                      <Input aria-label="Image URL"
                         value={slide.imageUrl}
                         onChange={(e) => updateSlide(index, { imageUrl: e.target.value })}
                         placeholder="https://example.com/slide.png"
@@ -2641,7 +2641,7 @@ export default function PushCampaignComposerPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <Label>Caption</Label>
-                        <Input
+                        <Input aria-label="Caption"
                           value={slide.caption}
                           maxLength={255}
                           onChange={(e) => updateSlide(index, { caption: e.target.value })}
@@ -2650,7 +2650,7 @@ export default function PushCampaignComposerPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Deep link</Label>
-                        <Input
+                        <Input aria-label="Deep link"
                           value={slide.deepLinkUrl}
                           onChange={(e) => updateSlide(index, { deepLinkUrl: e.target.value })}
                           placeholder="Leave blank to use the campaign's deep link"
@@ -2704,7 +2704,7 @@ export default function PushCampaignComposerPage() {
                     value={timerKind}
                     onValueChange={(v) => setTimerKind(v as TimerKind)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Countdown type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2739,7 +2739,7 @@ export default function PushCampaignComposerPage() {
                   <div className="space-y-2">
                     <Label>Ends after each send</Label>
                     <div className="flex gap-2">
-                      <Input
+                      <Input aria-label="Ends after each send"
                         type="number"
                         min={0}
                         step="any"
@@ -2752,7 +2752,7 @@ export default function PushCampaignComposerPage() {
                         value={timerDurationUnit}
                         onValueChange={(v) => setTimerDurationUnit(v as TimerDurationUnit)}
                       >
-                        <SelectTrigger className="w-28">
+                        <SelectTrigger aria-label="Countdown unit" className="w-28">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2774,7 +2774,7 @@ export default function PushCampaignComposerPage() {
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
                         <Label>Title once it has ended</Label>
-                        <Input
+                        <Input aria-label="Title once it has ended"
                           value={timerExpiredTitle}
                           maxLength={255}
                           onChange={(e) => setTimerExpiredTitle(e.target.value)}
@@ -2783,7 +2783,7 @@ export default function PushCampaignComposerPage() {
                       </div>
                       <div className="space-y-2">
                         <Label>Body once it has ended</Label>
-                        <Textarea
+                        <Textarea aria-label="Body once it has ended"
                           value={timerExpiredBody}
                           onChange={(e) => setTimerExpiredBody(e.target.value)}
                           placeholder="Leave blank to keep the body above"
@@ -2893,7 +2893,7 @@ export default function PushCampaignComposerPage() {
                     value={priority}
                     onValueChange={(v) => setPriority(v as typeof priority)}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Priority"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="default">Provider default</SelectItem>
                       <SelectItem value="high">High — deliver promptly</SelectItem>
@@ -2903,7 +2903,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Time to live (seconds)</Label>
-                  <Input
+                  <Input aria-label="Time to live (seconds)"
                     type="number"
                     min={0}
                     value={ttlSeconds}
@@ -2913,7 +2913,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Collapse key</Label>
-                  <Input
+                  <Input aria-label="Collapse key"
                     value={collapseKey}
                     onChange={(e) => setCollapseKey(e.target.value)}
                     placeholder="e.g. order-updates"
@@ -2931,7 +2931,7 @@ export default function PushCampaignComposerPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <Label>Android notification channel</Label>
-                  <Input
+                  <Input aria-label="Android notification channel"
                     value={androidChannelId}
                     onChange={(e) => setAndroidChannelId(e.target.value)}
                     placeholder="e.g. promotions"
@@ -2943,7 +2943,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Android sound</Label>
-                  <Input
+                  <Input aria-label="Android sound"
                     value={androidSound}
                     onChange={(e) => setAndroidSound(e.target.value)}
                     placeholder="e.g. default"
@@ -2951,7 +2951,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>iOS sound</Label>
-                  <Input
+                  <Input aria-label="iOS sound"
                     value={iosSound}
                     onChange={(e) => setIosSound(e.target.value)}
                     placeholder="e.g. default"
@@ -2959,7 +2959,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>iOS badge</Label>
-                  <Input
+                  <Input aria-label="iOS badge"
                     type="number"
                     min={0}
                     value={iosBadge}
@@ -2969,7 +2969,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>iOS thread id</Label>
-                  <Input
+                  <Input aria-label="iOS thread id"
                     value={iosThreadId}
                     onChange={(e) => setIosThreadId(e.target.value)}
                     placeholder="Groups related notifications"
@@ -3009,7 +3009,7 @@ export default function PushCampaignComposerPage() {
                 </p>
               )}
             </div>
-            <Switch
+            <Switch aria-label="Deliver in each recipient's local time"
               checked={localDelivery}
               disabled={sendTimeOptimised}
               onCheckedChange={setLocalTimeDelivery}
@@ -3025,7 +3025,7 @@ export default function PushCampaignComposerPage() {
                 for everyone.
               </p>
             </div>
-            <Switch
+            <Switch aria-label="Optimise send time per recipient"
               checked={sendTimeOptimised}
               onCheckedChange={handleSendTimeOptimisedToggle}
             />
@@ -3052,7 +3052,7 @@ export default function PushCampaignComposerPage() {
           ) : localDelivery ? (
             <div className="space-y-2">
               <Label>Local time</Label>
-              <Input
+              <Input aria-label="Local time"
                 type="time"
                 className="max-w-[10rem]"
                 value={localSendTime}
@@ -3079,7 +3079,7 @@ export default function PushCampaignComposerPage() {
                 sent on its own.
               </p>
             </div>
-            <Switch checked={recurring} onCheckedChange={setRecurring} />
+            <Switch aria-label="Repeat" checked={recurring} onCheckedChange={setRecurring} />
           </div>
 
           {recurring && (
@@ -3091,7 +3091,7 @@ export default function PushCampaignComposerPage() {
                     value={recurrenceFrequency}
                     onValueChange={(v) => setRecurrenceFrequency(v as RecurrenceFrequency)}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Frequency"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="daily">Daily</SelectItem>
                       <SelectItem value="weekly">Weekly</SelectItem>
@@ -3102,7 +3102,7 @@ export default function PushCampaignComposerPage() {
                 <div className="space-y-2">
                   <Label>Repeat every</Label>
                   <div className="flex items-center gap-2">
-                    <Input
+                    <Input aria-label="Repeat every"
                       type="number"
                       min={1}
                       max={52}
@@ -3116,7 +3116,7 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>At</Label>
-                  <Input
+                  <Input aria-label="At"
                     type="time"
                     value={recurrenceAtTime}
                     onChange={(e) => setRecurrenceAtTime(e.target.value)}
@@ -3154,7 +3154,7 @@ export default function PushCampaignComposerPage() {
                 <div className="space-y-2">
                   <Label>Timezone</Label>
                   <Select value={recurrenceTimezone} onValueChange={setRecurrenceTimezone}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Timezone"><SelectValue /></SelectTrigger>
                     <SelectContent className="max-h-72">
                       {TIMEZONES.map((tz) => (
                         <SelectItem key={tz} value={tz}>{tz}</SelectItem>

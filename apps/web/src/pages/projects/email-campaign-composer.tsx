@@ -251,7 +251,7 @@ export default function EmailCampaignComposerPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={audience} onValueChange={(v) => setAudience(v as 'project' | 'segment')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Send to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone</SelectItem>
                   <SelectItem value="segment">An audience</SelectItem>
@@ -261,7 +261,7 @@ export default function EmailCampaignComposerPage() {
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                  <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -277,7 +277,7 @@ export default function EmailCampaignComposerPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Schedule for later</Label>
-                <Switch checked={later} onCheckedChange={setLater} />
+                <Switch aria-label="Schedule for later" checked={later} onCheckedChange={setLater} />
               </div>
               {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
@@ -285,10 +285,10 @@ export default function EmailCampaignComposerPage() {
                   <Label>Deliver in each recipient's timezone</Label>
                   <p className="text-xs text-muted-foreground">At this local time, one wave per timezone.</p>
                 </div>
-                <Switch checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch aria-label="Deliver in each recipient's timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
-                <Input type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
+                <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
               )}
             </CardContent>
           </Card>
@@ -303,7 +303,7 @@ export default function EmailCampaignComposerPage() {
                     conversions attributed to each arm.
                   </CardDescription>
                 </div>
-                <Switch checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-label="A/B test" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -313,7 +313,7 @@ export default function EmailCampaignComposerPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Arm {variant.key}</span>
                       <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={`Weight for arm ${variant.key}`}
                           type="number"
                           min={0}
                           max={100}
@@ -339,12 +339,12 @@ export default function EmailCampaignComposerPage() {
                         )}
                       </div>
                     </div>
-                    <Input
+                    <Input aria-label={`Subject for arm ${variant.key}`}
                       placeholder="Subject for this arm"
                       value={variant.title}
                       onChange={(e) => setVariant(index, { title: e.target.value })}
                     />
-                    <Textarea
+                    <Textarea aria-label={`HTML for arm ${variant.key}`}
                       rows={3}
                       className="font-mono text-xs"
                       placeholder="HTML for this arm (optional, defaults to the message HTML)"
@@ -363,7 +363,7 @@ export default function EmailCampaignComposerPage() {
                 )}
                 <div className="flex items-center gap-2">
                   <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input
+                  <Input aria-label="Hold back as control"
                     type="number"
                     min={0}
                     max={50}
@@ -397,7 +397,7 @@ export default function EmailCampaignComposerPage() {
                 className="h-[480px] w-full rounded-md border bg-white"
               />
               <div className="flex gap-2">
-                <Input type="email" placeholder="Send a test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                <Input aria-label="Send a test to" type="email" placeholder="Send a test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                 <Button
                   variant="outline"
                   onClick={sendTest}

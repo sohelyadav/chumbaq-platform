@@ -445,7 +445,7 @@ export default function LinkDetailPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Variant name</Label>
-              <Input
+              <Input aria-label="Variant name"
                 value={variantForm.name}
                 onChange={(e) => setVariantForm({ ...variantForm, name: e.target.value })}
                 placeholder="e.g., Variant B"
@@ -453,7 +453,7 @@ export default function LinkDetailPage() {
             </div>
             <div className="space-y-2">
               <Label>Destination URL</Label>
-              <Input
+              <Input aria-label="Destination URL"
                 value={variantForm.longUrl}
                 onChange={(e) => setVariantForm({ ...variantForm, longUrl: e.target.value })}
                 placeholder="https://example.com/page-b"
@@ -461,7 +461,7 @@ export default function LinkDetailPage() {
             </div>
             <div className="space-y-2">
               <Label>Traffic weight (%)</Label>
-              <Input
+              <Input aria-label="Traffic weight (%)"
                 type="number"
                 min={0}
                 max={100}

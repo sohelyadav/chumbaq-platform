@@ -210,7 +210,7 @@ export default function ProjectSelectorPage() {
             <div className="space-y-4 py-4">
               <div className="space-y-2">
                 <Label>Project name</Label>
-                <Input placeholder="My App" {...register('name')} />
+                <Input aria-label="Project name" placeholder="My App" {...register('name')} />
                 {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">

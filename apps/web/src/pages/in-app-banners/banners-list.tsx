@@ -272,7 +272,7 @@ export default function BannerCategoriesListPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Name *</Label>
-              <Input
+              <Input aria-label="Name"
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder={isSingleLayout ? 'e.g. Summer Sale Banner' : `e.g. Homepage ${widgetType.label.slice(0, -1).toLowerCase()}`}
@@ -282,12 +282,12 @@ export default function BannerCategoriesListPage() {
             <>
                 <div className="space-y-2">
                   <Label>Description</Label>
-                  <Input value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional description" />
+                  <Input aria-label="Description" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Optional description" />
                 </div>
                 <div className="space-y-2">
                   <Label>Aspect ratio</Label>
                   <Select value={form.aspectRatio} onValueChange={(v: string) => setForm({ ...form, aspectRatio: v })}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {ASPECT_RATIOS.map((r) => (
                         <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -297,19 +297,19 @@ export default function BannerCategoriesListPage() {
                 </div>
                 <div className="space-y-2">
                   <Label>Heading</Label>
-                  <Input value={form.heading} onChange={(e) => setForm({ ...form, heading: e.target.value })} placeholder="Optional heading above widget" />
+                  <Input aria-label="Heading" value={form.heading} onChange={(e) => setForm({ ...form, heading: e.target.value })} placeholder="Optional heading above widget" />
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Background color</Label>
                     <div className="flex gap-2">
-                      <Input type="color" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
-                      <Input value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} />
+                      <Input aria-label="Background color" type="color" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
+                      <Input aria-label="Background hex code" value={form.backgroundColor} onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })} />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Padding (px)</Label>
-                    <Input type="number" value={form.padding} onChange={(e) => setForm({ ...form, padding: e.target.value })} />
+                    <Input aria-label="Padding (px)" type="number" value={form.padding} onChange={(e) => setForm({ ...form, padding: e.target.value })} />
                   </div>
                 </div>
 
@@ -318,17 +318,17 @@ export default function BannerCategoriesListPage() {
                     <p className="text-sm font-medium">Carousel settings</p>
                     <div className="flex items-center justify-between">
                       <Label>Auto rotate</Label>
-                      <Switch checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} />
+                      <Switch aria-label="Auto rotate" checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} />
                     </div>
                     {form.autoRotate && (
                       <div className="space-y-2">
                         <Label>Rotation interval (seconds)</Label>
-                        <Input type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} />
+                        <Input aria-label="Rotation interval (seconds)" type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} />
                       </div>
                     )}
-                    <div className="flex items-center justify-between"><Label>Show dots</Label><Switch checked={form.config.showDots ?? true} onCheckedChange={(checked) => updateConfig('showDots', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label>Show arrows</Label><Switch checked={form.config.showArrows ?? true} onCheckedChange={(checked) => updateConfig('showArrows', checked)} /></div>
-                    <div className="flex items-center justify-between"><Label>Infinite loop</Label><Switch checked={form.config.infinite ?? true} onCheckedChange={(checked) => updateConfig('infinite', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show dots</Label><Switch aria-label="Show dots" checked={form.config.showDots ?? true} onCheckedChange={(checked) => updateConfig('showDots', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show arrows</Label><Switch aria-label="Show arrows" checked={form.config.showArrows ?? true} onCheckedChange={(checked) => updateConfig('showArrows', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Infinite loop</Label><Switch aria-label="Infinite loop" checked={form.config.infinite ?? true} onCheckedChange={(checked) => updateConfig('infinite', checked)} /></div>
                   </div>
                 )}
 
@@ -336,8 +336,8 @@ export default function BannerCategoriesListPage() {
                   <div className="space-y-3 rounded-lg border p-3">
                     <p className="text-sm font-medium">Grid settings</p>
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label>Columns</Label><Input type="number" value={form.config.columns ?? 2} onChange={(e) => updateConfig('columns', parseInt(e.target.value, 10) || 2)} /></div>
-                      <div className="space-y-2"><Label>Gap (px)</Label><Input type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
+                      <div className="space-y-2"><Label>Columns</Label><Input aria-label="Columns" type="number" value={form.config.columns ?? 2} onChange={(e) => updateConfig('columns', parseInt(e.target.value, 10) || 2)} /></div>
+                      <div className="space-y-2"><Label>Gap (px)</Label><Input aria-label="Gap (px)" type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
                     </div>
                   </div>
                 )}
@@ -345,24 +345,24 @@ export default function BannerCategoriesListPage() {
                 {widgetType.layout === 'stories' && (
                   <div className="space-y-3 rounded-lg border p-3">
                     <p className="text-sm font-medium">Stories settings</p>
-                    <div className="flex items-center justify-between"><Label>Auto advance</Label><Switch checked={form.config.autoAdvance ?? true} onCheckedChange={(checked) => updateConfig('autoAdvance', checked)} /></div>
-                    <div className="space-y-2"><Label>Advance interval (seconds)</Label><Input type="number" value={form.config.advanceInterval ?? 5} onChange={(e) => updateConfig('advanceInterval', parseInt(e.target.value, 10) || 5)} /></div>
-                    <div className="flex items-center justify-between"><Label>Show progress bar</Label><Switch checked={form.config.showProgressBar ?? true} onCheckedChange={(checked) => updateConfig('showProgressBar', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Auto advance</Label><Switch aria-label="Auto advance" checked={form.config.autoAdvance ?? true} onCheckedChange={(checked) => updateConfig('autoAdvance', checked)} /></div>
+                    <div className="space-y-2"><Label>Advance interval (seconds)</Label><Input aria-label="Advance interval (seconds)" type="number" value={form.config.advanceInterval ?? 5} onChange={(e) => updateConfig('advanceInterval', parseInt(e.target.value, 10) || 5)} /></div>
+                    <div className="flex items-center justify-between"><Label>Show progress bar</Label><Switch aria-label="Show progress bar" checked={form.config.showProgressBar ?? true} onCheckedChange={(checked) => updateConfig('showProgressBar', checked)} /></div>
                   </div>
                 )}
 
                 {widgetType.layout === 'swipe_strip' && (
                   <div className="space-y-3 rounded-lg border p-3">
                     <p className="text-sm font-medium">Swipe strip settings</p>
-                    <div className="flex items-center justify-between"><Label>Auto rotate</Label><Switch checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} /></div>
+                    <div className="flex items-center justify-between"><Label>Auto rotate</Label><Switch aria-label="Auto rotate" checked={form.autoRotate} onCheckedChange={(checked) => setForm({ ...form, autoRotate: checked })} /></div>
                     {form.autoRotate && (
-                      <div className="space-y-2"><Label>Rotation interval (seconds)</Label><Input type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} /></div>
+                      <div className="space-y-2"><Label>Rotation interval (seconds)</Label><Input aria-label="Rotation interval (seconds)" type="number" value={form.rotationInterval} onChange={(e) => setForm({ ...form, rotationInterval: e.target.value })} /></div>
                     )}
                     <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2"><Label>Item width (px)</Label><Input type="number" value={form.config.itemWidth ?? 120} onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)} /></div>
-                      <div className="space-y-2"><Label>Gap (px)</Label><Input type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
+                      <div className="space-y-2"><Label>Item width (px)</Label><Input aria-label="Item width (px)" type="number" value={form.config.itemWidth ?? 120} onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)} /></div>
+                      <div className="space-y-2"><Label>Gap (px)</Label><Input aria-label="Gap (px)" type="number" value={form.config.gap ?? 8} onChange={(e) => updateConfig('gap', parseInt(e.target.value, 10) || 8)} /></div>
                     </div>
-                    <div className="flex items-center justify-between"><Label>Snap to item</Label><Switch checked={form.config.snapToItem ?? true} onCheckedChange={(checked) => updateConfig('snapToItem', checked)} /></div>
+                    <div className="flex items-center justify-between"><Label>Snap to item</Label><Switch aria-label="Snap to item" checked={form.config.snapToItem ?? true} onCheckedChange={(checked) => updateConfig('snapToItem', checked)} /></div>
                   </div>
                 )}
               </>

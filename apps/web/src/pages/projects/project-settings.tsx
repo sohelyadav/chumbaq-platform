@@ -236,7 +236,7 @@ export default function ProjectSettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Project name</Label>
-                <Input {...register('name')} />
+                <Input aria-label="Project name" {...register('name')} />
                 {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">
@@ -249,7 +249,7 @@ export default function ProjectSettingsPage() {
             <DomainProof projectId={projectId as string} />
             <div className="space-y-2">
               <Label>Web fallback URL</Label>
-              <Input placeholder="https://example.com" {...register('webFallbackUrl')} />
+              <Input aria-label="Web fallback URL" placeholder="https://example.com" {...register('webFallbackUrl')} />
               {errors.webFallbackUrl && (
                 <p className="text-xs text-destructive">{errors.webFallbackUrl.message}</p>
               )}
@@ -267,21 +267,21 @@ export default function ProjectSettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Bundle ID</Label>
-                <Input placeholder="com.example.myapp" {...register('iosBundleId')} />
+                <Input aria-label="Bundle ID" placeholder="com.example.myapp" {...register('iosBundleId')} />
               </div>
               <div className="space-y-2">
                 <Label>Team ID</Label>
-                <Input placeholder="ABCDE12345" {...register('iosTeamId')} />
+                <Input aria-label="Team ID" placeholder="ABCDE12345" {...register('iosTeamId')} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>App Store URL</Label>
-                <Input placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
+                <Input aria-label="App Store URL" placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
               </div>
               <div className="space-y-2">
                 <Label>App Store ID</Label>
-                <Input placeholder="123456789" {...register('iosAppStoreId')} />
+                <Input aria-label="App Store ID" placeholder="123456789" {...register('iosAppStoreId')} />
               </div>
             </div>
           </CardContent>
@@ -297,7 +297,7 @@ export default function ProjectSettingsPage() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label>Package name</Label>
-                <Input placeholder="com.example.myapp" {...register('androidPackageName')} />
+                <Input aria-label="Package name" placeholder="com.example.myapp" {...register('androidPackageName')} />
               </div>
               <div className="space-y-2">
                 <Label>Play Store URL</Label>
@@ -309,7 +309,7 @@ export default function ProjectSettingsPage() {
             </div>
             <div className="space-y-2">
               <Label>SHA-256 fingerprints</Label>
-              <Input
+              <Input aria-label="SHA-256 fingerprints"
                 placeholder="AA:BB:CC:DD:..."
                 {...register('androidSha256Fingerprints')}
               />

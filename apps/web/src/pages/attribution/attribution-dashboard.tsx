@@ -68,7 +68,7 @@ export default function AttributionDashboardPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={model} onValueChange={(v) => setModel(v as AttributionModel)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Attribution model" className="w-[180px]">
             <SelectValue placeholder="Attribution model" />
           </SelectTrigger>
           <SelectContent>

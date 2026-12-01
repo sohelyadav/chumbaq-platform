@@ -89,7 +89,7 @@ export default function TouchpointsPage() {
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-2 mb-4">
-            <Input
+            <Input aria-label="Distinct ID"
               placeholder="Enter distinct ID..."
               value={distinctIdInput}
               onChange={(e) => setDistinctIdInput(e.target.value)}

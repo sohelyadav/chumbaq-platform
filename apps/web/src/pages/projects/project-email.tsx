@@ -200,7 +200,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
-            <Input type="email" placeholder="someone@example.com" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input aria-label="Email address to suppress" type="email" placeholder="someone@example.com" value={address} onChange={(e) => setAddress(e.target.value)} />
             <Button variant="outline" onClick={addOne} disabled={!address.includes('@') || add.isPending}>
               Suppress
             </Button>

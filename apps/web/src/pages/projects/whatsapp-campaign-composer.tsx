@@ -87,7 +87,7 @@ function TemplateEditor({
               if (template) onChange(fromTemplate(template));
             }}
           >
-            <SelectTrigger><SelectValue placeholder="Choose an approved template" /></SelectTrigger>
+            <SelectTrigger aria-label="Template"><SelectValue placeholder="Choose an approved template" /></SelectTrigger>
             <SelectContent>
               {approved.map((t) => (
                 <SelectItem key={templateKey(t)} value={templateKey(t)}>
@@ -108,7 +108,7 @@ function TemplateEditor({
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="space-y-2 sm:col-span-2">
             <Label>Template code name</Label>
-            <Input
+            <Input aria-label="Template code name"
               placeholder="order_update"
               value={value.template.id}
               onChange={(e) =>
@@ -118,7 +118,7 @@ function TemplateEditor({
           </div>
           <div className="space-y-2">
             <Label>Language</Label>
-            <Input
+            <Input aria-label="Language"
               placeholder="en"
               value={value.template.language}
               onChange={(e) => onChange({ ...value, template: { ...value.template, language: e.target.value } })}
@@ -126,7 +126,7 @@ function TemplateEditor({
           </div>
           <div className="space-y-2">
             <Label>Number of values</Label>
-            <Input
+            <Input aria-label="Number of values"
               type="number"
               min={0}
               max={20}
@@ -146,7 +146,7 @@ function TemplateEditor({
       {selected?.header?.format === 'TEXT' && selected.header.paramCount > 0 && (
         <div className="space-y-2">
           <Label>Header value</Label>
-          <Input value={value.headerText ?? ''} onChange={(e) => onChange({ ...value, headerText: e.target.value })} />
+          <Input aria-label="Header value" value={value.headerText ?? ''} onChange={(e) => onChange({ ...value, headerText: e.target.value })} />
         </div>
       )}
       {(selected
@@ -157,7 +157,7 @@ function TemplateEditor({
             Header {selected?.header ? selected.header.format.toLowerCase() : 'media'} URL
             {!selected && ' (only if the template has a media header)'}
           </Label>
-          <Input
+          <Input aria-label={`Header ${selected?.header ? selected.header.format.toLowerCase() : 'media'} URL`}
             placeholder="https://cdn.yourapp.com/banner.jpg"
             value={value.headerMediaUrl ?? ''}
             onChange={(e) => onChange({ ...value, headerMediaUrl: e.target.value })}
@@ -170,7 +170,7 @@ function TemplateEditor({
           <Label>
             {value.template.paramNames?.[index] ? `{{${value.template.paramNames[index]}}}` : `{{${index + 1}}}`}
           </Label>
-          <Input
+          <Input aria-label={`Value for ${value.template.paramNames?.[index] ?? index + 1}`}
             placeholder="{{firstName|there}}"
             value={param}
             onChange={(e) => setParam(index, e.target.value)}
@@ -181,7 +181,7 @@ function TemplateEditor({
       {(value.buttonParams ?? []).map((param, index) => (
         <div key={`b${index}`} className="space-y-1">
           <Label>Link button {index + 1}: end of the URL</Label>
-          <Input
+          <Input aria-label={`Link button ${index + 1}: end of the URL`}
             placeholder="summer-sale"
             value={param}
             onChange={(e) =>
@@ -395,7 +395,7 @@ export default function WhatsAppCampaignComposerPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={audience} onValueChange={(v) => setAudience(v as 'project' | 'segment')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Send to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone</SelectItem>
                   <SelectItem value="segment">An audience</SelectItem>
@@ -405,7 +405,7 @@ export default function WhatsAppCampaignComposerPage() {
                 <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
               ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                  <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
@@ -421,7 +421,7 @@ export default function WhatsAppCampaignComposerPage() {
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <Label>Schedule for later</Label>
-                <Switch checked={later} onCheckedChange={setLater} />
+                <Switch aria-label="Schedule for later" checked={later} onCheckedChange={setLater} />
               </div>
               {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
@@ -429,10 +429,10 @@ export default function WhatsAppCampaignComposerPage() {
                   <Label>Deliver in each recipient's timezone</Label>
                   <p className="text-xs text-muted-foreground">At this local time, one wave per timezone.</p>
                 </div>
-                <Switch checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch aria-label="Deliver in each recipient's timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
-                <Input type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
+                <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
               )}
             </CardContent>
           </Card>
@@ -444,7 +444,7 @@ export default function WhatsAppCampaignComposerPage() {
                   <CardTitle>A/B test</CardTitle>
                   <CardDescription>Compare templates or values. Scored on reads and attributed conversions.</CardDescription>
                 </div>
-                <Switch checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-label="A/B test" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -454,7 +454,7 @@ export default function WhatsAppCampaignComposerPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Arm {arm.key}</span>
                       <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={`Weight for arm ${arm.key}`}
                           type="number"
                           min={0}
                           max={100}
@@ -501,7 +501,7 @@ export default function WhatsAppCampaignComposerPage() {
                 )}
                 <div className="flex items-center gap-2">
                   <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input
+                  <Input aria-label="Hold back as control"
                     type="number"
                     min={0}
                     max={50}
@@ -543,7 +543,7 @@ export default function WhatsAppCampaignComposerPage() {
                 )}
               </div>
               <div className="flex gap-2">
-                <Input placeholder="Send a test to +…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                <Input aria-label="Send a test to" placeholder="Send a test to +…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                 <Button
                   variant="outline"
                   onClick={sendTest}

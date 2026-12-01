@@ -585,16 +585,16 @@ export default function BannerCategoryDetailPage() {
           <div className="space-y-4">
             <div className="space-y-2">
               <Label>Name</Label>
-              <Input value={settingsForm.name || ''} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} />
+              <Input aria-label="Name" value={settingsForm.name || ''} onChange={(e) => setSettingsForm({ ...settingsForm, name: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label>Description</Label>
-              <Input value={settingsForm.description || ''} onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })} />
+              <Input aria-label="Description" value={settingsForm.description || ''} onChange={(e) => setSettingsForm({ ...settingsForm, description: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label>Aspect ratio</Label>
               <Select value={settingsForm.aspectRatio || '16:9'} onValueChange={(v: string) => setSettingsForm({ ...settingsForm, aspectRatio: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {ASPECT_RATIOS.map((r) => (
                     <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -604,31 +604,31 @@ export default function BannerCategoryDetailPage() {
             </div>
             <div className="space-y-2">
               <Label>Heading</Label>
-              <Input value={settingsForm.heading || ''} onChange={(e) => setSettingsForm({ ...settingsForm, heading: e.target.value })} />
+              <Input aria-label="Heading" value={settingsForm.heading || ''} onChange={(e) => setSettingsForm({ ...settingsForm, heading: e.target.value })} />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Background color</Label>
                 <div className="flex gap-2">
-                  <Input type="color" value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
-                  <Input value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} />
+                  <Input aria-label="Background color" type="color" value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} className="w-12 h-9 p-1" />
+                  <Input aria-label="Background hex code" value={settingsForm.backgroundColor || '#ffffff'} onChange={(e) => setSettingsForm({ ...settingsForm, backgroundColor: e.target.value })} />
                 </div>
               </div>
               <div className="space-y-2">
                 <Label>Padding (px)</Label>
-                <Input type="number" value={settingsForm.padding ?? 0} onChange={(e) => setSettingsForm({ ...settingsForm, padding: parseInt(e.target.value, 10) || 0 })} />
+                <Input aria-label="Padding (px)" type="number" value={settingsForm.padding ?? 0} onChange={(e) => setSettingsForm({ ...settingsForm, padding: parseInt(e.target.value, 10) || 0 })} />
               </div>
             </div>
             {!isSingleLayout && (
               <>
                 <div className="flex items-center justify-between">
                   <Label>Auto rotate</Label>
-                  <Switch checked={settingsForm.autoRotate ?? true} onCheckedChange={(checked) => setSettingsForm({ ...settingsForm, autoRotate: checked })} />
+                  <Switch aria-label="Auto rotate" checked={settingsForm.autoRotate ?? true} onCheckedChange={(checked) => setSettingsForm({ ...settingsForm, autoRotate: checked })} />
                 </div>
                 {settingsForm.autoRotate && (
                   <div className="space-y-2">
                     <Label>Rotation interval (seconds)</Label>
-                    <Input type="number" value={settingsForm.rotationInterval ?? 5} onChange={(e) => setSettingsForm({ ...settingsForm, rotationInterval: parseInt(e.target.value, 10) || 5 })} />
+                    <Input aria-label="Rotation interval (seconds)" type="number" value={settingsForm.rotationInterval ?? 5} onChange={(e) => setSettingsForm({ ...settingsForm, rotationInterval: parseInt(e.target.value, 10) || 5 })} />
                   </div>
                 )}
               </>
@@ -821,7 +821,7 @@ function BannerFormDialog({
                   <>
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Image URL <span className="text-destructive">*</span></Label>
-                      <Input
+                      <Input aria-label="Image URL"
                         value={form.imageUrl}
                         onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }}
                         placeholder="https://example.com/story.jpg"
@@ -833,7 +833,7 @@ function BannerFormDialog({
                   <>
                     <div className="space-y-2">
                       <Label className="text-sm font-medium">Story text <span className="text-destructive">*</span></Label>
-                      <Textarea
+                      <Textarea aria-label="Story text"
                         value={form.storyText}
                         onChange={(e) => setForm({ ...form, storyText: e.target.value })}
                         placeholder="What's your story?"
@@ -844,15 +844,15 @@ function BannerFormDialog({
                       <div className="space-y-2">
                         <Label className="text-xs text-muted-foreground">Background color</Label>
                         <div className="flex gap-2">
-                          <Input type="color" value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
-                          <Input value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="flex-1" />
+                          <Input aria-label="Background color" type="color" value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
+                          <Input aria-label="Background hex code" value={form.storyBgColor} onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })} className="flex-1" />
                         </div>
                       </div>
                       <div className="space-y-2">
                         <Label className="text-xs text-muted-foreground">Text color</Label>
                         <div className="flex gap-2">
-                          <Input type="color" value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
-                          <Input value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="flex-1" />
+                          <Input aria-label="Text color" type="color" value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="w-10 h-9 p-1 cursor-pointer" />
+                          <Input aria-label="Text hex code" value={form.storyTextColor} onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })} className="flex-1" />
                         </div>
                       </div>
                     </div>
@@ -861,7 +861,7 @@ function BannerFormDialog({
 
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">CTA text <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                  <Input
+                  <Input aria-label="CTA text"
                     value={form.ctaText}
                     onChange={(e) => setForm({ ...form, ctaText: e.target.value })}
                     placeholder="e.g. Shop Now"
@@ -870,7 +870,7 @@ function BannerFormDialog({
                 {form.ctaText && (
                   <div className="space-y-2">
                     <Label className="text-sm font-medium">Click URL <span className="text-destructive">*</span></Label>
-                    <Input
+                    <Input aria-label="Click URL"
                       value={form.clickUrl}
                       onChange={(e) => setForm({ ...form, clickUrl: e.target.value })}
                       placeholder="https://example.com/offer"
@@ -879,7 +879,7 @@ function BannerFormDialog({
                 )}
                 <div className="space-y-2">
                   <Label className="text-sm font-medium">Duration <span className="font-normal text-muted-foreground">(seconds, optional)</span></Label>
-                  <Input
+                  <Input aria-label="Duration"
                     type="number"
                     min="1"
                     value={form.duration}
@@ -914,19 +914,19 @@ function BannerFormDialog({
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-medium">Title <span className="text-destructive">*</span></Label>
-                    <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Summer Sale Banner" />
+                    <Input aria-label="Title" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="e.g. Summer Sale Banner" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-medium">Image URL <span className="text-destructive">*</span></Label>
-                    <Input value={form.imageUrl} onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }} placeholder="https://example.com/banner.jpg" />
+                    <Input aria-label="Image URL" value={form.imageUrl} onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }} placeholder="https://example.com/banner.jpg" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-medium">Click URL <span className="text-destructive">*</span></Label>
-                    <Input value={form.clickUrl} onChange={(e) => setForm({ ...form, clickUrl: e.target.value })} placeholder="https://example.com/offer" />
+                    <Input aria-label="Click URL" value={form.clickUrl} onChange={(e) => setForm({ ...form, clickUrl: e.target.value })} placeholder="https://example.com/offer" />
                   </div>
                   <div className="space-y-2 md:col-span-2">
                     <Label className="text-sm font-medium">CTA text</Label>
-                    <Input value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.target.value })} placeholder="e.g. Shop Now (optional)" />
+                    <Input aria-label="CTA text" value={form.ctaText} onChange={(e) => setForm({ ...form, ctaText: e.target.value })} placeholder="e.g. Shop Now (optional)" />
                   </div>
                   <div className="space-y-2">
                     <Label className="text-sm font-medium">Start date</Label>
@@ -946,23 +946,23 @@ function BannerFormDialog({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Source</Label>
-                  <Input value={form.utmSource} onChange={(e) => setForm({ ...form, utmSource: e.target.value })} placeholder="e.g. google" />
+                  <Input aria-label="Source" value={form.utmSource} onChange={(e) => setForm({ ...form, utmSource: e.target.value })} placeholder="e.g. google" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Medium</Label>
-                  <Input value={form.utmMedium} onChange={(e) => setForm({ ...form, utmMedium: e.target.value })} placeholder="e.g. cpc" />
+                  <Input aria-label="Medium" value={form.utmMedium} onChange={(e) => setForm({ ...form, utmMedium: e.target.value })} placeholder="e.g. cpc" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Campaign</Label>
-                  <Input value={form.utmCampaign} onChange={(e) => setForm({ ...form, utmCampaign: e.target.value })} placeholder="e.g. summer_sale" />
+                  <Input aria-label="Campaign" value={form.utmCampaign} onChange={(e) => setForm({ ...form, utmCampaign: e.target.value })} placeholder="e.g. summer_sale" />
                 </div>
                 <div className="space-y-1.5">
                   <Label className="text-xs text-muted-foreground">Content</Label>
-                  <Input value={form.utmContent} onChange={(e) => setForm({ ...form, utmContent: e.target.value })} placeholder="e.g. banner_v2" />
+                  <Input aria-label="Content" value={form.utmContent} onChange={(e) => setForm({ ...form, utmContent: e.target.value })} placeholder="e.g. banner_v2" />
                 </div>
                 <div className="space-y-1.5 md:col-span-2">
                   <Label className="text-xs text-muted-foreground">Term</Label>
-                  <Input value={form.utmTerm} onChange={(e) => setForm({ ...form, utmTerm: e.target.value })} placeholder="e.g. running+shoes" />
+                  <Input aria-label="Term" value={form.utmTerm} onChange={(e) => setForm({ ...form, utmTerm: e.target.value })} placeholder="e.g. running+shoes" />
                 </div>
               </div>
             </div>

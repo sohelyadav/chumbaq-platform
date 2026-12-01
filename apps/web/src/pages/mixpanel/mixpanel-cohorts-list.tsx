@@ -166,7 +166,7 @@ export default function MixpanelCohortsListPage() {
               onValueChange={setSelectedCohortId}
               disabled={availableLoading}
             >
-              <SelectTrigger className="w-72">
+              <SelectTrigger aria-label="Mixpanel cohort" className="w-72">
                 <SelectValue placeholder={availableLoading ? 'Loading...' : 'Select a cohort'} />
               </SelectTrigger>
               <SelectContent>

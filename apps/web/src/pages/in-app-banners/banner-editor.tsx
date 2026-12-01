@@ -394,7 +394,7 @@ export default function BannerEditorPage() {
                   value={form.aspectRatio}
                   onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {ASPECT_RATIOS.map((r) => (
                       <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -608,7 +608,7 @@ export default function BannerEditorPage() {
                       onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
                       className="h-9 w-12 cursor-pointer p-1"
                     />
-                    <Input
+                    <Input aria-label="Background hex code"
                       value={form.backgroundColor}
                       onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
                       placeholder="#ffffff"
@@ -690,7 +690,7 @@ export default function BannerEditorPage() {
                         onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })}
                         className="h-9 w-12 cursor-pointer p-1"
                       />
-                      <Input
+                      <Input aria-label="Background hex code"
                         value={form.storyBgColor}
                         onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })}
                         placeholder="#6366f1"
@@ -709,7 +709,7 @@ export default function BannerEditorPage() {
                         onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })}
                         className="h-9 w-12 cursor-pointer p-1"
                       />
-                      <Input
+                      <Input aria-label="Text hex code"
                         value={form.storyTextColor}
                         onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })}
                         placeholder="#ffffff"
@@ -834,7 +834,7 @@ export default function BannerEditorPage() {
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -942,7 +942,7 @@ export default function BannerEditorPage() {
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger aria-label="Aspect ratio"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>

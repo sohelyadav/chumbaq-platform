@@ -72,7 +72,7 @@ export default function EventExplorerPage() {
 
       <div className="flex flex-wrap items-center gap-3">
         <Select value={eventFilter} onValueChange={(v) => { setEventFilter(v === 'all' ? '' : v); setPage(1); }}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Filter by event" className="w-[180px]">
             <SelectValue placeholder="All events" />
           </SelectTrigger>
           <SelectContent>

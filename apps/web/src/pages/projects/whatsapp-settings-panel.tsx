@@ -110,7 +110,7 @@ function PolicyCard({ projectId }: { projectId: string }) {
               other way and everyone you message has given it.
             </p>
           </div>
-          <Switch checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
+          <Switch aria-label="Only message people who opted in to WhatsApp" checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
         </div>
       </CardContent>
     </Card>

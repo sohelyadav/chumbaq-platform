@@ -189,7 +189,7 @@ function SuppressionList({ projectId }: { projectId: string }) {
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
-            <Input placeholder="+14155550123" value={address} onChange={(e) => setAddress(e.target.value)} />
+            <Input aria-label="Phone number to suppress" placeholder="+14155550123" value={address} onChange={(e) => setAddress(e.target.value)} />
             <Button variant="outline" onClick={addOne} disabled={!address.trim().startsWith('+') || add.isPending}>
               Suppress
             </Button>

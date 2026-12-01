@@ -69,7 +69,7 @@ export default function UsersListPage() {
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
+          <Input aria-label="Search people"
             placeholder="Search by name, email, or ID..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
@@ -77,7 +77,7 @@ export default function UsersListPage() {
           />
         </div>
         <Select value={status} onValueChange={(v) => { setStatus(v === 'all' ? '' : v); setPage(1); }}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger aria-label="Status" className="w-[140px]">
             <SelectValue placeholder="All statuses" />
           </SelectTrigger>
           <SelectContent>
@@ -87,7 +87,7 @@ export default function UsersListPage() {
           </SelectContent>
         </Select>
         <Select value={pushFilter} onValueChange={(v) => { setPushFilter(v === 'all' ? '' : v); setPage(1); }}>
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger aria-label="Push" className="w-[160px]">
             <SelectValue placeholder="Push status" />
           </SelectTrigger>
           <SelectContent>
@@ -97,7 +97,7 @@ export default function UsersListPage() {
           </SelectContent>
         </Select>
         <Select value={platformFilter} onValueChange={(v) => { setPlatformFilter(v === 'all' ? '' : v); setPage(1); }}>
-          <SelectTrigger className="w-[140px]">
+          <SelectTrigger aria-label="Platform" className="w-[140px]">
             <SelectValue placeholder="Platform" />
           </SelectTrigger>
           <SelectContent>

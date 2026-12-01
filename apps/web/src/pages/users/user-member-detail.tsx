@@ -467,7 +467,7 @@ export default function UserMemberDetailPage() {
             <CardContent>
               <div className="relative mb-2.5">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
+                <Input aria-label="Search properties"
                   placeholder="Search properties"
                   value={propSearch}
                   onChange={(e) => setPropSearch(e.target.value)}

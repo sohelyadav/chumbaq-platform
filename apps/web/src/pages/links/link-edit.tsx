@@ -195,16 +195,16 @@ export default function LinkEditPage() {
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label>Destination URL</Label>
-                  <Input placeholder="https://example.com/page" {...register('longUrl')} />
+                  <Input aria-label="Destination URL" placeholder="https://example.com/page" {...register('longUrl')} />
                   {errors.longUrl && <p className="text-xs text-destructive">{errors.longUrl.message}</p>}
                 </div>
                 <div className="space-y-2">
                   <Label>Title</Label>
-                  <Input placeholder="My awesome link" {...register('title')} />
+                  <Input aria-label="Title" placeholder="My awesome link" {...register('title')} />
                 </div>
                 <div className="space-y-2">
                   <Label>Tags (comma-separated)</Label>
-                  <Input placeholder="marketing, summer-campaign" {...register('tags')} />
+                  <Input aria-label="Tags (comma-separated)" placeholder="marketing, summer-campaign" {...register('tags')} />
                 </div>
               </CardContent>
             </Card>
@@ -220,24 +220,24 @@ export default function LinkEditPage() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Label>iOS deep link URL</Label>
-                      <Input placeholder="myapp://path" {...register('iosUrl')} />
+                      <Input aria-label="iOS deep link URL" placeholder="myapp://path" {...register('iosUrl')} />
                     </div>
                     <div className="space-y-2">
                       <Label>Android deep link URL</Label>
-                      <Input placeholder="myapp://path" {...register('androidUrl')} />
+                      <Input aria-label="Android deep link URL" placeholder="myapp://path" {...register('androidUrl')} />
                     </div>
                     <div className="space-y-2">
                       <Label>iOS fallback URL</Label>
-                      <Input placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
+                      <Input aria-label="iOS fallback URL" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
                       <Label>Android fallback URL</Label>
-                      <Input placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
+                      <Input aria-label="Android fallback URL" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
                     <Label>Deep link parameters (JSON)</Label>
-                    <Textarea rows={4} className="font-mono text-sm" {...register('deepLinkParams')} />
+                    <Textarea aria-label="Deep link parameters (JSON)" rows={4} className="font-mono text-sm" {...register('deepLinkParams')} />
                   </div>
                 </CardContent>
               </Card>
@@ -335,15 +335,15 @@ export default function LinkEditPage() {
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
                     <Label>OG title</Label>
-                    <Input {...register('ogTitle')} />
+                    <Input aria-label="OG title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
                     <Label>OG description</Label>
-                    <Textarea rows={3} {...register('ogDescription')} />
+                    <Textarea aria-label="OG description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
                     <Label>OG image URL</Label>
-                    <Input {...register('ogImageUrl')} />
+                    <Input aria-label="OG image URL" {...register('ogImageUrl')} />
                   </div>
                 </CardContent>
               </Card>
@@ -395,7 +395,7 @@ export default function LinkEditPage() {
                     name="isActive"
                     control={control}
                     render={({ field }) => (
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch aria-label="Active" checked={field.value} onCheckedChange={field.onChange} />
                     )}
                   />
                 </div>
