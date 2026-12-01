@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { Upload, FileText, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -20,7 +20,6 @@ export default function LinkBulkImportPage() {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [result, setResult] = useState<BulkResult | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleUpload = async () => {
     if (!file || !projectId) return;
@@ -51,15 +50,11 @@ export default function LinkBulkImportPage() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>CSV file</Label>
-            <div
-              className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:bg-muted/50 transition"
-              onClick={() => fileInputRef.current?.click()}
-            >
+            <label className="block cursor-pointer rounded-lg border-2 border-dashed p-8 text-center transition hover:bg-muted/50 has-[:focus-visible]:border-ring has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
               <input
-                ref={fileInputRef}
                 type="file"
                 accept=".csv"
-                className="hidden"
+                className="sr-only"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
               />
               {file ? (
@@ -75,7 +70,7 @@ export default function LinkBulkImportPage() {
                   <p className="text-xs text-muted-foreground mt-1">Required columns: longUrl. Optional: title, tags, iosUrl, androidUrl, ogTitle, ogDescription</p>
                 </div>
               )}
-            </div>
+            </label>
           </div>
 
           <Button onClick={handleUpload} disabled={!file || !projectId || isUploading}>

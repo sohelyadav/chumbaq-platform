@@ -739,7 +739,7 @@ export default function CampaignEditorPage() {
                       className="resize-none"
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="col-span-2 space-y-2">
                       <Label>Image URL</Label>
                       <Input
@@ -776,7 +776,7 @@ export default function CampaignEditorPage() {
                 <CardContent className="space-y-2">
                   {form.buttons.map((btn, i) => (
                     <div key={btn.id} className="flex items-start gap-2 rounded-md border bg-muted/30 p-3">
-                      <div className="grid flex-1 grid-cols-3 gap-2">
+                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
                         <Input
                           value={btn.text}
                           onChange={(e) => updateButton(i, { text: e.target.value })}
@@ -831,7 +831,7 @@ export default function CampaignEditorPage() {
                   <CardTitle>Appearance</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     {[
                       { key: 'backgroundColor', label: 'Background' },
                       { key: 'titleColor', label: 'Title' },
@@ -857,7 +857,7 @@ export default function CampaignEditorPage() {
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
                       <Label>Button color</Label>
                       <div className="flex items-center gap-2">

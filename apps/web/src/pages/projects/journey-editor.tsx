@@ -920,11 +920,11 @@ export default function JourneyEditorPage() {
               const StepIcon = STEP_ICONS[step.type];
               return (
                 <div key={step.id} className="space-y-4 rounded-lg border p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
                     <div className="flex min-w-0 items-center gap-2">
-                      <Badge variant="secondary">Step {index + 1}</Badge>
+                      <Badge variant="secondary" className="shrink-0">Step {index + 1}</Badge>
                       <StepIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-sm font-medium">
+                      <span className="min-w-0 text-sm font-medium sm:truncate">
                         {describeStep(step, segments)}
                       </span>
                     </div>
