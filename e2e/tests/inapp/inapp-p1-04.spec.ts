@@ -113,7 +113,7 @@ test('INAPP-200 new banner editor layout', async ({ page }) => {
 
   await expect(page.getByRole('heading', { level: 1, name: 'New banner', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Create banner', exact: true })).toBeDisabled();
 
   const details = cardTitled(page, 'Banner Details');
   await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
@@ -139,7 +139,7 @@ test('INAPP-201 Create is enabled only with name, image and click URL', async ({
   const p = await inAppProject('inapp-201');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners/new`);
-  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
+  const create = page.getByRole('button', { name: 'Create banner', exact: true });
 
   await expect(create).toBeDisabled();
   await page.getByLabel('Name').fill('Promo');
@@ -191,7 +191,7 @@ test('INAPP-206 custom ratio must be N:N', async ({ page }) => {
   await page.getByLabel('Name').fill('Custom ratio');
   await page.getByLabel('Image URL').fill(IMAGE);
   await page.getByLabel('Click URL').fill('https://example.com/offer');
-  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
+  const create = page.getByRole('button', { name: 'Create banner', exact: true });
   await expect(create).toBeEnabled();
 
   await chooseOption(page.getByRole('combobox'), 'Custom');
@@ -227,7 +227,7 @@ test('INAPP-208 end date before start date', async ({ page }) => {
   page.on('request', (r) => {
     if (r.method() === 'POST' && new URL(r.url()).pathname.includes('banner')) posts.push(r.url());
   });
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create banner', exact: true }).click();
   await expect(toastWithTitle(page, 'End date must be after start date')).toBeVisible();
   await expect(page).toHaveURL(/\/widgets\/banners\/new$/);
   expect(posts).toEqual([]);
@@ -238,7 +238,7 @@ test('INAPP-208 end date before start date', async ({ page }) => {
   await setPickerTime(page, page.getByRole('button', { name: /00:01/ }), '23:59');
   await setPickerTime(page, page.getByRole('button', { name: /23:59/ }).first(), '00:01');
   const created = page.waitForResponse(isItemPost);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create banner', exact: true }).click();
   expect((await created).status()).toBe(201);
   await expect(toastWithTitle(page, 'Banner created')).toBeVisible();
 });
@@ -254,7 +254,7 @@ test('INAPP-209 click URL forms', async ({ page }) => {
   const create = async (clickUrl: string) => {
     await page.getByLabel('Click URL').fill(clickUrl);
     const answered = page.waitForResponse(isItemPost);
-    await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+    await page.getByRole('button', { name: 'Create banner', exact: true }).click();
     return answered;
   };
 
@@ -290,7 +290,7 @@ test('INAPP-211 a refused banner leaves an empty category', async ({ page }) => 
   for (const attempt of [1, 2]) {
     await clearToasts(page);
     const refused = page.waitForResponse(isItemPost);
-    await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+    await page.getByRole('button', { name: 'Create banner', exact: true }).click();
     expect((await refused).status(), `attempt ${attempt}`).toBe(400);
     await expect(toastWithTitle(page, 'Could not create banner')).toBeVisible();
     await expect(page).toHaveURL(/\/widgets\/banners\/new$/);
@@ -327,7 +327,7 @@ test('INAPP-212 edit a banner', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}/edit`);
   await expect(page.getByRole('heading', { level: 1, name: 'Edit banner', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Create banner', exact: true })).toHaveCount(0);
   // Loaded from the category and its first banner.
   await expect(page.getByLabel('Image URL')).toHaveValue(IMAGE);
   await expect(page.getByLabel('Name')).toHaveValue('Summer Sale');
@@ -373,7 +373,7 @@ test('INAPP-215 new image story', async ({ page }) => {
   await page.getByLabel('CTA text').fill('Shop Now');
   await expect(clickLabel).toHaveText('Click URL');
   // The label only drops "(optional)": Create stays enabled without a click URL.
-  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
+  const create = page.getByRole('button', { name: 'Create story', exact: true });
   await expect(create).toBeEnabled();
   await page.getByLabel('Click URL').fill('https://example.com/shop');
 
@@ -415,7 +415,7 @@ test('INAPP-216 new text story', async ({ page }) => {
   await expect(preview.getByText('9:16 aspect ratio', { exact: true })).toBeVisible();
 
   const created = page.waitForResponse(isItemPost);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create story', exact: true }).click();
   expect((await created).status()).toBe(201);
   await expect(toastWithTitle(page, 'Story created')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/stories$`));
@@ -432,7 +432,7 @@ test('INAPP-217 text story validation', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await page.getByRole('button', { name: 'Text', exact: true }).click();
-  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
+  const create = page.getByRole('button', { name: 'Create story', exact: true });
   const background = dialogField(body(page), 'Background color');
 
   // 1. No story text.
@@ -467,7 +467,7 @@ test('INAPP-218 story colours are not validated', async ({ page }) => {
   await dialogField(body(page), 'Text color').fill(textColour);
 
   const created = page.waitForResponse(isItemPost);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create story', exact: true }).click();
   expect((await created).status()).toBe(201);
   await expect(toastWithTitle(page, 'Story created')).toBeVisible();
 
@@ -525,7 +525,7 @@ test('INAPP-219 new carousel editor', async ({ page }) => {
 
   await expect(cardTitled(page, 'Preview')).toHaveCount(0);
   await expect(page.getByText(/^\S+ aspect ratio$/)).toHaveCount(0);
-  await expect(page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Create carousel', exact: true })).toBeDisabled();
 });
 
 test('INAPP-224 background colour and padding validation', async ({ page }) => {
@@ -536,7 +536,7 @@ test('INAPP-224 background colour and padding validation', async ({ page }) => {
   const backgroundText = cardTitled(page, 'Carousel Details').getByPlaceholder('#ffffff');
   const create = async () => {
     const posted = apiResponse(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-    await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+    await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
     return posted;
   };
 
@@ -1320,7 +1320,7 @@ async function manageWidgets(browser: Browser, baseURL: string | undefined, p: I
     await page.goto(`/projects/${p.project.id}/widgets/carousels/new`);
     await page.getByLabel('Name').fill(name);
     const created = apiResponse(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-    await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+    await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
     expect((await created).status(), label).toBe(201);
     await expect(toastWithTitle(page, 'Carousel created')).toBeVisible();
     await page.waitForURL(new RegExp(`/widgets/carousels/[0-9a-f-]{36}$`));

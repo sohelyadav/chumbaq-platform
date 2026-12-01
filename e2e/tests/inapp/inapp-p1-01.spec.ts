@@ -430,7 +430,7 @@ test('INAPP-031 Next and Previous walk the four steps', async ({ page }) => {
   await expect(page.getByText('When to show', { exact: true })).toBeVisible();
   await expect(stepPill(page, 2, 'Trigger')).toHaveClass(FILLED);
   await next.click();
-  await expect(page.locator('#target-users-label')).toBeVisible();
+  await expect(page.locator('#target-users-label')).toHaveText('Audience');
   await next.click();
   await expect(page.getByText('Schedule window', { exact: true })).toBeVisible();
   await expect(next).toHaveCount(0);
@@ -438,7 +438,7 @@ test('INAPP-031 Next and Previous walk the four steps', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Create campaign', exact: true })).toHaveCount(1);
 
   await previous.click();
-  await expect(page.locator('#target-users-label')).toBeVisible();
+  await expect(page.locator('#target-users-label')).toHaveText('Audience');
   await previous.click();
   await expect(page.getByText('When to show', { exact: true })).toBeVisible();
   await previous.click();

@@ -171,7 +171,7 @@ test('INAPP-202 create a banner', async ({ page }) => {
   const activityBefore = (await activityRows(p.project.id)).length;
 
   const banner = page.waitForResponse(isBannerPost);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create banner', exact: true }).click();
   expect((await banner).status()).toBe(201);
   await expect(toastWithTitle(page, 'Banner created')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/banners$`));
@@ -209,7 +209,7 @@ test('INAPP-210 image URL must be http(s)', async ({ page }) => {
     await clearToasts(page);
     await page.getByLabel('Image URL').fill(imageUrl);
     const answered = page.waitForResponse(isBannerPost);
-    await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+    await page.getByRole('button', { name: 'Create banner', exact: true }).click();
     return answered;
   };
 
@@ -250,7 +250,7 @@ test('INAPP-220 create a carousel', async ({ page }) => {
   await page.getByLabel('Padding').fill('12');
 
   const created = waitFor(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
   expect((await created).status()).toBe(201);
   await expect(toastWithTitle(page, 'Carousel created')).toBeVisible();
   await page.waitForURL(new RegExp(`/projects/${p.project.id}/widgets/carousels/[0-9a-f-]{36}$`));
@@ -731,7 +731,7 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await page.goto(`/projects/${p.project.id}/widgets/carousels/new`);
   await page.getByLabel('Name').fill('VA planted');
   let answered = waitFor(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-  await page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ }).click();
+  await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
   await refused(await answered, 'Could not create slide');
   await clearToasts(page);
 

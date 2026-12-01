@@ -175,7 +175,7 @@ test('BILL-001 the Billing menu item opens the billing page from the projects sc
   await expect(page).toHaveURL(/\/account\/billing$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Billing', exact: true })).toBeVisible();
   await expect(page.getByText('Your plan, usage and invoices, for every project billed to you.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Projects', exact: true }).first()).toHaveAttribute('href', '/projects');
+  await expect(page.getByRole('link', { name: 'Projects', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toHaveAttribute('href', '/projects');
   expect((await overviewReply).status()).toBe(200);
   const invoices = await invoicesReply;
   expect(invoices.status()).toBe(200);

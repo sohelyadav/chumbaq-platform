@@ -228,7 +228,7 @@ test('SMSWA-081 choose a segment', async ({ page }) => {
   await expect(reachLine(page)).toHaveText('Nobody here can be texted (no one has opted in yet).');
   await expect(send).toBeDisabled();
 
-  // Nothing was asked between choosing "A segment" and picking one.
+  // Nothing was asked between choosing "An audience" and picking one.
   expect(previews.filter((body) => 'segmentId' in body).map((body) => body.segmentId)).toEqual([some.id, empty.id]);
   expect(previews.length).toBeGreaterThanOrEqual(3);
 });

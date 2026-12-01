@@ -207,7 +207,7 @@ export async function viewAsToken(staffToken: string, tenantId: string, ip: stri
 export function settingsInput(page: Page, label: string) {
   return page
     .locator('div.space-y-2')
-    .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}( \\(optional\\))?$`) }) })
+    .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}${label === 'Domain' ? ' \\(optional\\)' : ''}$`) }) })
     .locator('input');
 }
 

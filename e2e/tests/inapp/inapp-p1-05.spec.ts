@@ -196,7 +196,7 @@ test('INAPP-297 image story saves a CTA with no click URL', async ({ page }) => 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/stories/new`);
   await expect(page.getByRole('heading', { level: 1, name: 'New story', exact: true })).toBeVisible();
-  const create = page.getByRole('button', { name: /^Create (banner|widget|carousel|story|grid|swipe strip)$/ });
+  const create = page.getByRole('button', { name: 'Create story', exact: true });
   await page.getByLabel('Name').fill('CTA only');
   await page.getByLabel('Image URL').fill('https://example.com/s.png');
   await page.getByLabel('CTA text').fill('Shop Now');

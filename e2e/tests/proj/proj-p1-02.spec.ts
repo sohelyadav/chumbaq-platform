@@ -327,7 +327,7 @@ test('PROJ-078 settings form validation', async ({ page, clientIp }) => {
   const fieldError = (label: string) =>
     page
       .locator('div.space-y-2')
-      .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}( \\(optional\\))?$`) }) })
+      .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}${label === 'Domain' ? ' \\(optional\\)' : ''}$`) }) })
       .locator('p.text-destructive');
 
   // 1. No name.

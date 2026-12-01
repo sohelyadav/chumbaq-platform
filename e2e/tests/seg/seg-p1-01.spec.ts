@@ -409,7 +409,7 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
 
   await page.goto(`/projects/${pid}/journeys`);
   await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer exists');
-  const gone = winBack.getByText('a segment that no longer exists', { exact: true });
+  const gone = winBack.getByText('an audience that no longer exists', { exact: true });
   await expect(gone).toHaveClass(/text-destructive/);
   await gone.hover();
   await expect(page.getByRole('tooltip')).toHaveText('This audience may have been deleted');

@@ -938,8 +938,9 @@ test('PUSH-287 a failed config status is reported with a retry, not as "not conf
   for (const title of ['Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
   const credentials = card(page, 'Firebase service account (Android and web)');
   await expect(credentials).toBeVisible();
-  await expect(credentials.getByRole('button', { name: 'Save service account' })).toBeVisible();
-  await expect(credentials.getByRole('button', { name: 'Save and replace' })).toHaveCount(0);
+  // Which button the card offers follows the channels request, which succeeded: FCM is configured, so it replaces.
+  await expect(credentials.getByRole('button', { name: 'Save and replace' })).toBeVisible();
+  await expect(credentials.getByRole('button', { name: 'Save service account' })).toHaveCount(0);
 
   await openComposer(page, p.project.id);
   await expect(reachFigure(page)).toHaveText('1');
