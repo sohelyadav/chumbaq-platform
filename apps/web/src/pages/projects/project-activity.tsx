@@ -187,10 +187,10 @@ export default function ProjectActivityPage() {
           </Select>
         </div>
         <div className="space-y-1">
-          <Label htmlFor="activity-from">From</Label>
+          <Label htmlFor="activity-from" id="activity-from-label">From</Label>
           <DateTimePicker
             dateOnly
-            id="activity-from"
+            id="activity-from" labelId="activity-from-label"
             className="w-40"
             placeholder="Any date"
             value={dayToDate(filters.from)}
@@ -198,10 +198,10 @@ export default function ProjectActivityPage() {
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor="activity-to">To</Label>
+          <Label htmlFor="activity-to" id="activity-to-label">To</Label>
           <DateTimePicker
             dateOnly
-            id="activity-to"
+            id="activity-to" labelId="activity-to-label"
             className="w-40"
             placeholder="Any date"
             value={dayToDate(filters.to)}

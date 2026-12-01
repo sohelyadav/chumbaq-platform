@@ -8,17 +8,18 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Input } from '@/components/ui/input';
 import { formatDate, formatDateTime } from '@/lib/format';
 
-interface DateTimePickerProps {
+interface DateTimePickerBase {
   value: Date | undefined;
   onChange: (date: Date | undefined) => void;
   placeholder?: string;
   /** A day without a time of day; the popover then offers Clear instead. */
   dateOnly?: boolean;
-  id?: string;
-  /** The visible label's id: the trigger is then named by the label followed by the date it shows. */
-  labelId?: string;
   className?: string;
 }
+
+// A picker tied to a visible label needs the label's id too, so its name is the label followed by the date it shows.
+type DateTimePickerProps = DateTimePickerBase &
+  ({ id?: undefined; labelId?: undefined } | { id: string; labelId: string });
 
 export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time', dateOnly, id, labelId, className }: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);

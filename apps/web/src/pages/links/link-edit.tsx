@@ -400,13 +400,13 @@ export default function LinkEditPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="expiresAt">Expiration date</Label>
+                  <Label htmlFor="expiresAt" id="expiresAt-label">Expiration date</Label>
                   <Controller
                     name="expiresAt"
                     control={control}
                     render={({ field }) => (
                       <DateTimePicker
-                        id="expiresAt"
+                        id="expiresAt" labelId="expiresAt-label"
                         value={field.value ? new Date(field.value) : undefined}
                         onChange={(date) => field.onChange(date ? toLocalInput(date) : '')}
                         placeholder="No expiry"

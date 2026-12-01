@@ -1047,18 +1047,18 @@ export default function CampaignEditorPage() {
                 <CardContent>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="starts-at">Start date</Label>
+                      <Label htmlFor="starts-at" id="starts-at-label">Start date</Label>
                       <DateTimePicker
-                        id="starts-at"
+                        id="starts-at" labelId="starts-at-label"
                         value={form.startsAt ? new Date(form.startsAt) : undefined}
                         onChange={(d) => setForm({ ...form, startsAt: d ? d.toISOString() : '' })}
                         placeholder="Select start"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="ends-at">End date</Label>
+                      <Label htmlFor="ends-at" id="ends-at-label">End date</Label>
                       <DateTimePicker
-                        id="ends-at"
+                        id="ends-at" labelId="ends-at-label"
                         value={form.endsAt ? new Date(form.endsAt) : undefined}
                         onChange={(d) => setForm({ ...form, endsAt: d ? d.toISOString() : '' })}
                         placeholder="Select end"
