@@ -405,7 +405,7 @@ function getStepError(step: StepForm, index: number, steps: StepForm[]): string 
       if (step.body.length > 1600) return `${at}: a text message can be at most 1600 characters.`;
       return null;
     case 'branch':
-      if (!step.segmentId.trim()) return `${at}: a branch needs a segment.`;
+      if (!step.segmentId.trim()) return `${at}: a branch needs an audience.`;
       if (!exists(step.ifMemberId)) return `${at}: choose where the member path goes.`;
       if (!exists(step.ifNotId)) return `${at}: choose where the non-member path goes.`;
       return null;

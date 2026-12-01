@@ -53,7 +53,7 @@ export default function UsersListPage() {
       {statsLoading ? (
         <StatLoading count={6} />
       ) : statsError ? (
-        <QueryError error={statsError} onRetry={() => refetchStats()} what="user stats" />
+        <QueryError error={statsError} onRetry={() => refetchStats()} what="people stats" />
       ) : stats ? (
         <StatGrid className="lg:grid-cols-3 xl:grid-cols-6">
           <StatCard label="Total people" value={formatNumber(stats.total)} icon={Users} />
@@ -118,7 +118,7 @@ export default function UsersListPage() {
           <TableLoading columns={9} />
         ) : error ? (
           <div className="p-6">
-            <QueryError error={error} onRetry={() => refetch()} what="users" />
+            <QueryError error={error} onRetry={() => refetch()} what="people" />
           </div>
         ) : !members || members.length === 0 ? (
           <EmptyState
