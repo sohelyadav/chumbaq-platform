@@ -786,7 +786,7 @@ test('SMSWA-215 SMS campaign detail', async ({ page }) => {
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText(
     "Reported by Twilio's delivery callbacks. Texts have no opens or clicks to report.",
   );
-  await expect(engagement.locator('[data-slot="card"] p.truncate')).toHaveText(['Delivered', 'Undelivered']);
+  await expect(engagement.locator('[data-slot="stat-label"]')).toHaveText(['Delivered', 'Undelivered']);
   await expect(engagement.getByText('Click-through rate')).toHaveCount(0);
   await expect(engagement.getByText('Nothing reported yet. Twilio reports deliveries to this API, which it can only reach on a public URL.', { exact: true })).toBeVisible();
 
@@ -794,9 +794,9 @@ test('SMSWA-215 SMS campaign detail', async ({ page }) => {
   await expect(delivery.locator('[data-slot="card-description"]')).toHaveText(
     'Accepted is what Twilio took from us; Delivered above is what the carrier confirmed reached the phone.',
   );
-  const accepted = delivery.locator('[data-slot="card"]').filter({ hasText: 'Accepted by Twilio' });
-  await expect(accepted.locator('div.text-2xl')).toHaveText('3 / 4');
-  await expect(delivery.locator('[data-slot="card"]').filter({ hasText: /^\s*Failed/ }).locator('div.text-2xl')).toHaveText('1');
+  const accepted = delivery.locator('[data-stat]').filter({ hasText: 'Accepted by Twilio' });
+  await expect(accepted.locator('[data-slot="stat-value"]')).toHaveText('3 / 4');
+  await expect(delivery.locator('[data-stat]').filter({ hasText: /^\s*Failed/ }).locator('[data-slot="stat-value"]')).toHaveText('1');
   await expect(delivery.getByRole('columnheader')).toHaveText(['Number', 'Twilio error']);
   await expect(delivery.getByRole('cell').first()).toHaveText('…4155550111');
 });
@@ -833,7 +833,7 @@ test('SMSWA-216 WhatsApp campaign detail', async ({ page }) => {
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText(
     "Reported by your WhatsApp provider's webhook. Read needs the person's read receipts on.",
   );
-  await expect(engagement.locator('[data-slot="card"] p.truncate')).toHaveText(['Delivered', 'Read', 'Failed']);
+  await expect(engagement.locator('[data-slot="stat-label"]')).toHaveText(['Delivered', 'Read', 'Failed']);
   await expect(
     engagement.getByText('Nothing reported yet. Your provider reports deliveries to this API, which it can only reach on a public URL.', { exact: true }),
   ).toBeVisible();

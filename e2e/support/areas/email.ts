@@ -16,6 +16,7 @@ import { newPersonContext } from '../fixtures';
 import { stubCalls } from '../provider-stub';
 import { signSvix } from '../signing';
 import { assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the email specs (EMAIL): projects with a sender saved through the API and
@@ -685,10 +686,7 @@ export function armBox(page: Page, key: string): Locator {
 
 /** The figure of a stat tile ("Delivered", "Failed", ...) inside a card of the campaign page. */
 export function statTile(container: Locator, label: string): Locator {
-  return container
-    .locator('[data-slot="card"]')
-    .filter({ has: container.page().locator('p.truncate', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
-    .locator('div.text-2xl');
+  return hookValue(container, label);
 }
 
 /** Holds POSTs whose path ends with `suffix` until the returned function is called. */

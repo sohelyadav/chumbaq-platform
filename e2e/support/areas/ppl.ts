@@ -8,6 +8,7 @@ import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, t
 import { newPersonContext } from '../fixtures';
 import { deriveCredentialsKey } from '../signing';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the people, identity and consent specs (PPL): SDK identify with a
@@ -438,15 +439,12 @@ export async function ageDevice(id: string, age: string): Promise<void> {
 
 /** The value of one stat card on the people list, by its exact title. */
 export function statValue(page: Page, title: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate').getByText(title, { exact: true }) })
-    .locator('.text-2xl');
+  return hookValue(page, title);
 }
 
 /** The labels of the stat tiles, in page order. */
 export function statLabels(page: Page): Locator {
-  return page.locator('[data-slot="card-content"] p.truncate');
+  return page.locator('[data-slot="stat-label"]');
 }
 
 /** The people list's filter bar: the search box and the three selects, in order. */

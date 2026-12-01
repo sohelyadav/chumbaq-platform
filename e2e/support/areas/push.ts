@@ -10,6 +10,7 @@ import { newPersonContext } from '../fixtures';
 import { failStub, stubCalls } from '../provider-stub';
 import { runJobNow, type WorkerJob } from '../jobs';
 import { assertE2eDatabase, LOG_DIR, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 export { campaignRecipients } from '../seed';
 
@@ -506,10 +507,7 @@ export async function projectReach(as: Caller, projectId: string): Promise<numbe
 
 /** One figure tile of the campaign detail's Engagement or Delivery card (its value line). */
 export function figureTile(page: Page, cardTitle: string, label: string): Locator {
-  return card(page, cardTitle)
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
-    .locator('div.text-2xl');
+  return hookValue(card(page, cardTitle), label);
 }
 
 /**

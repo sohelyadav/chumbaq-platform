@@ -8,6 +8,7 @@ import { api, apiUrl, createAccount, newClientIp, type Account } from '../api';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { tokenFromLink } from '../mailbox';
 import { assertE2eDatabase, REPO_ROOT, stackEnv } from '../stack';
+import { statTile as hookTile } from '../stat-tile';
 
 /**
  * Helpers for the LINK specs: links seeded through the real API, raw requests that
@@ -652,7 +653,7 @@ export function headerBadge(page: Page) {
 
 /** One stat tile of the link detail page ("Total clicks", "Installs", ...): the card around label and value. */
 export function statTile(page: Page, label: string) {
-  return page.locator('main [data-slot="card"]').filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) });
+  return hookTile(page.locator('main'), label);
 }
 
 /** The rows of one bar list of the Devices & browsers card ("Operating system", "Browser"). */

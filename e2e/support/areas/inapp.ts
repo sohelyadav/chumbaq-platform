@@ -7,6 +7,7 @@ import { adminApi, enrolAndSignInStaff } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { newPersonContext } from '../fixtures';
 import { assertE2eDatabase, LOG_DIR, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the in-app message specs (INAPP): projects with an SDK key, messages
@@ -691,10 +692,7 @@ export async function waitForCounters(messageId: string, impressions: number, cl
 
 /** The value of one of the list's stat cards, by its label. */
 export function statValue(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('.text-2xl');
+  return hookValue(page, label);
 }
 
 /** A number field of the campaign editor by its label (labels have no htmlFor). */
@@ -775,10 +773,7 @@ export function editorPanel(page: Page): Locator {
 
 /** The value of one of the detail page's stat cards, by its label. */
 export function detailStat(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('div.text-2xl');
+  return hookValue(page, label);
 }
 
 /** A card of the detail page by its title. */
@@ -815,10 +810,7 @@ export async function waitForAllCounters(messageId: string, impressions: number,
 
 /** The value of one of an expanded widgets-list row's stat cards, by its label. */
 export function widgetRowStat(scope: Locator, label: string): Locator {
-  return scope
-    .locator('[data-slot="card"]')
-    .filter({ has: scope.page().locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('.text-2xl');
+  return hookValue(scope, label);
 }
 
 // ---- Widget editor, widget detail and item report (P1)

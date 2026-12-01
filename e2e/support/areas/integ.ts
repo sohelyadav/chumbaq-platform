@@ -8,6 +8,7 @@ import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { assertE2eDatabase, stackEnv } from '../stack';
 import { confirmDialog } from '../row-menu';
 import { shownDate } from '../format';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the INTEG specs: project API keys, the identity secret, outbound webhooks
@@ -657,8 +658,5 @@ export async function refusedAsReadOnly(page: Page, urlPart: string, method: str
 
 /** A stat card's figure on the cohort page ("Mixpanel count", "Resolved", ...). */
 export function cohortStat(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
-    .locator('div.text-2xl');
+  return hookValue(page, label);
 }

@@ -18,6 +18,7 @@ import { newPersonContext } from '../fixtures';
 import { stubCalls, type StubProvider } from '../provider-stub';
 import { hubSignature, interaktSignature, publicApiUrl, twilioSignature } from '../signing';
 import { assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the SMS and WhatsApp specs (SMSWA): projects with a sender and a seeded
@@ -954,8 +955,5 @@ export async function seedDetailRow(projectId: string, channel: 'sms' | 'whatsap
 
 /** An engagement card of the campaign detail page by its label (`Delivered`, `Read`, ...). */
 export function engagementValue(page: Page, label: string): Locator {
-  return card(page, 'Engagement')
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
-    .locator('div.text-2xl');
+  return hookValue(card(page, 'Engagement'), label);
 }

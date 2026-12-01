@@ -1,5 +1,6 @@
 import { confirmDialog, headerMenuNames, pickHeaderAction, pickRowAction, withRowMenu } from '../../support/row-menu';
 import { shownDateTime } from '../../support/format';
+import { statValue as hookStatValue } from '../../support/stat-tile';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Browser, Page } from '@playwright/test';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
@@ -1131,8 +1132,7 @@ test('INAPP-258 item report content', async ({ page }) => {
   await expect(header.getByText('Active', { exact: true })).toBeVisible();
   await expect(page.locator('main img')).toHaveAttribute('src', IMAGE);
 
-  const stat = (label: string) =>
-    page.locator('[data-slot="card"]').filter({ has: page.locator('p.truncate', { hasText: new RegExp(`^${label}$`) }) }).locator('div.text-2xl');
+  const stat = (label: string) => hookStatValue(page, label);
   await expect(stat('Impressions')).toHaveText('20');
   await expect(stat('Clicks')).toHaveText('5');
   await expect(stat('CTR')).toHaveText('25.0%');

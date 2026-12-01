@@ -8,6 +8,7 @@ import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, t
 import { newPersonContext } from '../fixtures';
 import { shownDateTime, shownDay } from '../format';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the analytics specs (ANLY): the Analytics, Attribution, Touchpoints and
@@ -379,10 +380,7 @@ export function collectDialogs(page: Page): string[] {
 
 /** The number on a stat card of the Analytics page, by its label. */
 export function statValue(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p.truncate').getByText(label, { exact: true }) })
-    .locator('.text-2xl');
+  return hookValue(page, label);
 }
 
 /** A card whose title starts with `title` (shadcn cards carry data-slot). */
