@@ -44,7 +44,7 @@ export default function DashboardPage() {
             <StatCard label="Total links" value={formatNumber(stats.totalLinks)} icon={Link2} hint="This project" />
             <StatCard label="Clicks (24h)" value={formatNumber(stats.clicks24h)} icon={MousePointerClick} hint="Last 24 hours" />
             <StatCard label="Clicks (7d)" value={formatNumber(stats.clicks7d)} icon={BarChart3} hint="Last 7 days" />
-            <StatCard label="Conversions" value={formatNumber(stats.totalConversions)} icon={FolderOpen} hint="Total conversions" />
+            <StatCard label="Conversions" value={formatNumber(stats.totalConversions)} icon={FolderOpen} hint="All time" />
           </StatGrid>
 
           <div className="grid gap-6 lg:grid-cols-2">
