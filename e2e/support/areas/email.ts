@@ -339,7 +339,7 @@ export async function openEmail(page: Page, projectId: string, tab: 'Campaigns' 
 export function card(page: Page, title: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) });
+    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) });
 }
 
 /** The composer's reach line. */

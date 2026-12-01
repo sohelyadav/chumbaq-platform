@@ -102,7 +102,7 @@ function recordPatches(page: Page, linkId: string): Request[] {
 
 /** A card of the detail page by its title. */
 function card(page: Page, title: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^${title}$`) }) });
+  return page.locator('[data-slot="card"]').filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) });
 }
 
 function textOf(rows: string[]): string[] {

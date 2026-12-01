@@ -65,6 +65,7 @@ import {
   viewAsToken,
   withDb,
   type Person,
+  activityDatePicker,
   setActivityDate,
 } from '../../support/areas/team';
 
@@ -200,8 +201,8 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
   await expect(card.locator('[data-slot="card-description"]')).toHaveText('Newest first. Dates in the filters are UTC days.');
   await expect(page.getByLabel('Person')).toHaveText('Everyone');
   await expect(page.getByLabel('Kind')).toHaveText('All kinds');
-  await expect(page.getByLabel(/^From\b/)).toHaveText('Any date');
-  await expect(page.getByLabel(/^To\b/)).toHaveText('Any date');
+  await expect(activityDatePicker(page, 'From')).toHaveText('Any date');
+  await expect(activityDatePicker(page, 'To')).toHaveText('Any date');
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
   await expect(card.getByText(EMPTY_LOG_TITLE, { exact: true })).toBeVisible();
   await expect(card.getByText(EMPTY_LOG, { exact: true })).toBeVisible();

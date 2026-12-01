@@ -620,7 +620,7 @@ test('INAPP-231 banner (single layout) detail by URL', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners/${widget.id}`);
-  await expect(page.locator('main').getByRole('link', { name: 'Banners', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Banners', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toBeVisible();
   await expect(detailBadge(page, 'Spring banner').getByText('Active', { exact: true })).toBeVisible();
   expect(await headerMenuNames(page)).toEqual(['Copy ID', 'Settings']);
   await expect(page.getByRole('combobox')).toHaveText('Active');

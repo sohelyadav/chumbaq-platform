@@ -317,7 +317,7 @@ export async function openPush(page: Page, projectId: string, tab: 'Campaigns' |
 export function card(page: Page, title: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) });
+    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) });
 }
 
 /**
@@ -795,9 +795,9 @@ export function timingLine(page: Page): Locator {
   return page.getByRole('heading', { level: 1 }).locator('xpath=../following-sibling::p[1]');
 }
 
-/** The back link above a campaign detail page's heading (named for the list it returns to). */
+/** The back link above a campaign detail page's heading: the link named for the list it returns to, with the arrow. */
 export function backArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[contains(@class, "space-y-2")][1]').locator('a').first();
+  return page.getByRole('link', { name: 'Push notifications', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') });
 }
 
 // ---- P1 chunk 4: push worker jobs on demand, channel credentials, worker log

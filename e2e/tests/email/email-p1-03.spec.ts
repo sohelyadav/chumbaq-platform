@@ -1290,3 +1290,29 @@ test('EMAIL-239 a failed audience count says so and Retry counts again', async (
   await expect(reachLine(page)).toHaveText('2 recipient(s)');
   await expect(bar.getByText('Could not count the audience.')).toHaveCount(0);
 });
+
+test('EMAIL-240 a failed count for Everyone is cleared by choosing An audience with none chosen yet', async ({ page }) => {
+  const p = await emailProject('email-240', { provider: 'brevo', requireOptIn: false });
+  await seedPeople(p, p.owner.ip, ['E1']);
+  await signIn(page, p.owner);
+  const counted: Array<Record<string, unknown>> = [];
+  await page.route('**/api/email/audience-preview', async (route) => {
+    counted.push((route.request().postDataJSON() ?? {}) as Record<string, unknown>);
+    return route.fulfill({ status: 500, json: { message: 'boom' } });
+  });
+
+  await page.goto(`/projects/${p.project.id}/email/new`);
+  const bar = page.locator('[data-slot="page-action-bar"]');
+  await expect(bar.getByText('Could not count the audience.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Retry' })).toBeVisible();
+  const before = counted.length;
+
+  // An audience with none chosen has nothing to count: the old failure and its Retry go.
+  await card(page, 'Audience').getByRole('combobox').first().click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
+  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  await expect(bar.getByText('Could not count the audience.')).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  // Nothing was counted without an audience: a count with no segment id was never sent.
+  expect(counted.slice(before)).toEqual([]);
+});
