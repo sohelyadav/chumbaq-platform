@@ -192,7 +192,7 @@ test('PUSH-165 review restates the campaign', async ({ page }) => {
   await signIn(page, p.owner);
   await composer(page, p, 3);
   await choose(page, field(page, 'Send to').getByRole('combobox'), 'An audience');
-  await choose(page, field(page, 'Audience').getByRole('combobox'), 'Pro plan 165');
+  await choose(page, page.getByRole('combobox', { name: 'Audience', exact: true }), 'Pro plan 165');
   await expect(reachFigure(page)).toHaveText('2');
 
   await toMessage(page, 'Big sale');

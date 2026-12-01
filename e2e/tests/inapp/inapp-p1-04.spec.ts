@@ -115,7 +115,7 @@ test('INAPP-200 new banner editor layout', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Create banner', exact: true })).toBeDisabled();
 
-  const details = cardTitled(page, 'Banner Details');
+  const details = cardTitled(page, 'Banner details');
   await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
   await expect(details.locator('label[for="image-url"]')).toHaveText('Image URL');
   await expect(details.locator('label[for="click-url"]')).toHaveText('Click URL');
@@ -501,7 +501,7 @@ test('INAPP-219 new carousel editor', async ({ page }) => {
   await page.getByRole('button', { name: 'New carousel', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'New carousel', exact: true })).toBeVisible();
 
-  const details = cardTitled(page, 'Carousel Details');
+  const details = cardTitled(page, 'Carousel details');
   await expect(details.locator('label[for="banner-name"]')).toHaveText('Name');
   await expect(details.locator('label[for="description"]')).toHaveText('Description (optional)');
   await expect(details.getByText('Aspect ratio', { exact: true })).toBeVisible();
@@ -533,7 +533,7 @@ test('INAPP-224 background colour and padding validation', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels/new`);
   await page.getByLabel('Name').fill('Colour carousel');
-  const backgroundText = cardTitled(page, 'Carousel Details').getByPlaceholder('#ffffff');
+  const backgroundText = cardTitled(page, 'Carousel details').getByPlaceholder('#ffffff');
   const create = async () => {
     const posted = apiResponse(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
     await page.getByRole('button', { name: 'Create carousel', exact: true }).click();

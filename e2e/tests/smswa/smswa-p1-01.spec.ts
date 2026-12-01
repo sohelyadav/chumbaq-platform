@@ -93,7 +93,7 @@ test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', asy
     'Sent is what Twilio accepted. Delivered and undelivered come from its delivery reports, which need the API to be reachable from the internet.',
   );
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first text' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
 });
 
@@ -107,7 +107,7 @@ test('SMSWA-004 ready project with no campaigns shows the create button', async 
   const newText = page.getByRole('link', { name: 'New campaign' });
   await expect(newText).toBeEnabled();
   await expect(newText).not.toHaveAttribute('disabled');
-  const create = page.getByRole('link', { name: 'Create your first text' });
+  const create = page.getByRole('link', { name: 'Create your first campaign' });
   await expect(create).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
   await create.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms/new$`));

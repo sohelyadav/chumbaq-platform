@@ -280,7 +280,7 @@ test('PUSH-101 choose a segment', async ({ page }) => {
 
   const [preview] = await Promise.all([
     page.waitForRequest((r) => r.url().endsWith('/api/push-notifications/audience-preview') && (r.postData() ?? '').includes(segmentId)),
-    choose(page, field(page, 'Audience').getByRole('combobox'), 'Pro plan'),
+    choose(page, page.getByRole('combobox', { name: 'Audience', exact: true }), 'Pro plan'),
   ]);
   expect(preview.postDataJSON()).toEqual({ projectId: p.project.id, segmentId });
   await expect(reachFigure(page)).toHaveText('2');

@@ -314,7 +314,7 @@ test('SEG-151 journey definition rules', async ({ clientIp }) => {
 
   const cases: Array<[string, Record<string, unknown>, string]> = [
     ['blank event name', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'event', eventName: ' ' } }, 'An event trigger needs an event name.'],
-    ['segment trigger without a segment', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'segment_entry' } }, 'An audience trigger needs an audience.'],
+    ['segment trigger without a segment', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'segment_entry' } }, 'A segment trigger needs a segment.'],
     ['cron trigger', { ...withSteps([{ type: 'exit' }]), trigger: { type: 'cron' } }, 'Unknown trigger type "cron".'],
     ['empty trigger', { ...withSteps([{ type: 'exit' }]), trigger: {} }, 'Unknown trigger type "undefined".'],
     ['no steps', withSteps([]), 'A journey needs at least one step.'],
@@ -948,7 +948,7 @@ test('SEG-198 audience names with markup render as text on journey surfaces', as
   await expect(selects.segment).toHaveText(MARKUP);
   expect(await selectOptions(selects.segment)).toEqual([MARKUP]);
   await expect(selects.member).toHaveText(`2. Exit the journey`);
-  expect(await selectOptions(selects.member)).toEqual([`1. If in "${MARKUP}"`, '2. Exit the journey', '3. Wait 1 hours']);
+  expect(await selectOptions(selects.member)).toEqual([`1. If in "${MARKUP}"`, '2. Exit the journey', '3. Wait 1 hour']);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(dialogs).toEqual([]);
 });

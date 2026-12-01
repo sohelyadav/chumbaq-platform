@@ -619,7 +619,7 @@ test('PROJ-059 dashboard with links, clicks and conversions', async ({ page, cli
   await expect(statCard(page, 'This project')).toHaveText(/Total links\s*6\s*This project/);
   await expect(statCard(page, 'Last 24 hours')).toHaveText(/Clicks \(24h\)\s*3\s*Last 24 hours/);
   await expect(statCard(page, 'Last 7 days')).toHaveText(/Clicks \(7d\)\s*5\s*Last 7 days/);
-  await expect(statCard(page, 'Total conversions')).toHaveText(/Conversions\s*2\s*Total conversions/);
+  await expect(statCard(page, 'All time')).toHaveText(/Conversions\s*2\s*All time/);
 
   const topLinks = page.locator('[data-slot="card"]').filter({ has: page.getByText('Top links', { exact: true }) });
   await expect(topLinks.getByRole('columnheader')).toHaveText(['Title', 'Short code', 'Clicks']);

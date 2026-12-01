@@ -696,9 +696,9 @@ test('PPL-050 Event row expands into property tabs', async ({ page, clientIp }) 
     ['nested', '{"a":1}'],
     ['platform', 'web'],
   ]);
-  await page.getByRole('tab', { name: /^Event Properties/ }).click();
-  await expect(panelRows(/^Event Properties/)).toHaveCount(3);
-  expect(await pairs(/^Event Properties/)).toEqual([
+  await page.getByRole('tab', { name: /^Event properties/ }).click();
+  await expect(panelRows(/^Event properties/)).toHaveCount(3);
+  expect(await pairs(/^Event properties/)).toEqual([
     ['sku', 'A1'],
     ['price', '10'],
     ['nested', '{"a":1}'],

@@ -245,7 +245,7 @@ test('PPL-055 HTML in traits, event names and properties renders as text', async
   await expect(page.getByRole('tab', { name: /All event properties/ })).toBeVisible();
   await expect(page.getByText('<i>p</i>', { exact: true })).toBeVisible();
   await expect(page.getByText('<a href=javascript:alert(4)>x</a>', { exact: true })).toBeVisible();
-  await page.getByRole('tab', { name: /^Event Properties/ }).click();
+  await page.getByRole('tab', { name: /^Event properties/ }).click();
   await expect(page.getByText('<a href=javascript:alert(4)>x</a>', { exact: true })).toBeVisible();
   await page.getByRole('tab', { name: /System properties/ }).click();
   const system = page.getByRole('tabpanel', { name: /System properties/ });

@@ -620,7 +620,7 @@ test('SMSWA-129 not set up: warning and no create button', async ({ page }) => {
     'Sent is what your provider accepted. Delivered, read and failed come from its webhook, which needs the API to be reachable from the internet.',
   );
   await expect(page.getByText('No WhatsApp campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first WhatsApp campaign' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
 });
 
 test('SMSWA-130 ready project with no campaigns', async ({ page }) => {
@@ -629,7 +629,7 @@ test('SMSWA-130 ready project with no campaigns', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/whatsapp`);
 
   await expect(page.getByText('No WhatsApp campaigns yet.', { exact: true })).toBeVisible();
-  const create = page.getByRole('link', { name: 'Create your first WhatsApp campaign' });
+  const create = page.getByRole('link', { name: 'Create your first campaign' });
   await expect(create).toHaveAttribute('href', `/projects/${p.project.id}/whatsapp/new`);
   // The link needs the settings to have loaded, so the warning's absence is now meaningful.
   await expect(page.getByText('WhatsApp is not set up yet. Connect a provider under Settings.')).toHaveCount(0);
@@ -778,7 +778,7 @@ test('SMSWA-138 Meta credential format refusals (offline)', async ({ page }) => 
   await page.getByLabel('Phone number ID', { exact: true }).fill(phoneNumberId);
   await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill('12345');
   await connect.click();
-  await expect(toastWith(page, 'Could not connect', 'The WhatsApp Business account ID is a long number shown under API Setup.')).toBeVisible();
+  await expect(toastWith(page, 'Could not connect', 'The WhatsApp Business Account ID is a long number shown under API Setup.')).toBeVisible();
 
   await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill(businessAccountId);
   await page.getByLabel('Access token', { exact: true }).fill('EAAG abc');

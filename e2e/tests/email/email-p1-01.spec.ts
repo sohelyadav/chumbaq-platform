@@ -113,7 +113,7 @@ test('EMAIL-003 not set up: warning card on Campaigns', async ({ page }) => {
   await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
   await expect(card(page, 'Campaigns')).toContainText(CAMPAIGNS_DESCRIPTION);
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first email' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled');
 });
 
@@ -192,7 +192,7 @@ test('EMAIL-011 configured, no campaigns: first-email call to action', async ({ 
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Campaigns');
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Create your first email' }).click();
+  await page.getByRole('link', { name: 'Create your first campaign' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
   await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
 });

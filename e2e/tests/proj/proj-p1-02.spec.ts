@@ -624,7 +624,7 @@ test('PROJ-108 view-as can read the dashboard and settings', async ({ page, brow
   await expect(statCard(page, 'This project')).toHaveText(new RegExp(`Total links\\s*${own.totalLinks}\\s*This project`));
   await expect(statCard(page, 'Last 24 hours')).toHaveText(new RegExp(`Clicks \\(24h\\)\\s*${own.clicks24h}\\s*Last 24 hours`));
   await expect(statCard(page, 'Last 7 days')).toHaveText(new RegExp(`Clicks \\(7d\\)\\s*${own.clicks7d}\\s*Last 7 days`));
-  await expect(statCard(page, 'Total conversions')).toHaveText(new RegExp(`Conversions\\s*${own.totalConversions}\\s*Total conversions`));
+  await expect(statCard(page, 'All time')).toHaveText(new RegExp(`Conversions\\s*${own.totalConversions}\\s*All time`));
 
   await expect(sidebarLink(page, 'Activity')).toHaveAttribute('href', `/projects/${project.id}/activity`);
 

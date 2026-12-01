@@ -755,7 +755,7 @@ test('PROJ-058 dashboard for an empty project', async ({ page, clientIp }) => {
   await expect(statCard(page, 'This project')).toHaveText(/^Total links\s*0\s*This project$/);
   await expect(statCard(page, 'Last 24 hours')).toHaveText(/^Clicks \(24h\)\s*0\s*Last 24 hours$/);
   await expect(statCard(page, 'Last 7 days')).toHaveText(/^Clicks \(7d\)\s*0\s*Last 7 days$/);
-  await expect(statCard(page, 'Total conversions')).toHaveText(/^Conversions\s*0\s*Total conversions$/);
+  await expect(statCard(page, 'All time')).toHaveText(/^Conversions\s*0\s*All time$/);
 
   const topLinks = cardTitled(page, 'Top links');
   await expect(topLinks.getByRole('link', { name: /View all/ })).toBeVisible();
@@ -860,7 +860,7 @@ test('PROJ-063 every role can read the dashboard stats', async ({ browser, baseU
       await expect(statCard(page, 'This project')).toHaveText(/Total links\s*2\s*This project/);
       await expect(statCard(page, 'Last 24 hours')).toHaveText(/Clicks \(24h\)\s*2\s*Last 24 hours/);
       await expect(statCard(page, 'Last 7 days')).toHaveText(/Clicks \(7d\)\s*3\s*Last 7 days/);
-      await expect(statCard(page, 'Total conversions')).toHaveText(/Conversions\s*0\s*Total conversions/);
+      await expect(statCard(page, 'All time')).toHaveText(/Conversions\s*0\s*All time/);
     } finally {
       await context.close();
     }
