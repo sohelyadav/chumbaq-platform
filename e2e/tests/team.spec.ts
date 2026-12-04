@@ -1,5 +1,5 @@
 import { createAccount, createProject } from '../support/api';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../support/fixtures';
 import { extractLink, waitForMail } from '../support/mailbox';
 
 /**
@@ -45,21 +45,20 @@ test('owner invites a member, who accepts, sees no owner-only pages, and is remo
   await matePage.getByRole('link', { name: 'Sign in' }).click();
   await matePage.getByLabel('Email').fill(mate.email);
   await matePage.getByLabel('Password', { exact: true }).fill(mate.password);
-  await matePage.getByRole('button', { name: 'Login', exact: true }).click();
+  await matePage.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(matePage.getByText(`Join ${project.name}`)).toBeVisible();
   await expect(matePage.getByText('Omar Owner invited you to join as a member.')).toBeVisible();
   await matePage.getByRole('button', { name: 'Accept invite' }).click();
   await expect(matePage).toHaveURL(new RegExp(`/projects/${project.id}$`));
 
   // As a member: no keys, no inviting, no activity log.
-  await openSidebarGroup(matePage, 'Configure');
   await expect(sidebarLink(matePage, 'Members')).toBeVisible();
   await expect(sidebarLink(matePage, 'Activity')).toHaveCount(0);
-  await sidebarLink(matePage, 'API Keys').click();
+  await sidebarLink(matePage, 'API keys').click();
   await expect(
     matePage.getByText('Only owners and admins can see and manage API keys. Ask one of them for the key your app needs.'),
   ).toBeVisible();
-  await expect(matePage.getByRole('button', { name: 'Create Key' })).toHaveCount(0);
+  await expect(matePage.getByRole('button', { name: 'New key' })).toHaveCount(0);
   await sidebarLink(matePage, 'Members').click();
   await expect(matePage.getByRole('row', { name: new RegExp(`${mate.email}`) })).toContainText('Member');
   await expect(matePage.getByRole('button', { name: 'Send invite' })).toHaveCount(0);
@@ -81,6 +80,6 @@ test('owner invites a member, who accepts, sees no owner-only pages, and is remo
 
   // Teammate: the project is no longer theirs.
   await matePage.goto('/projects');
-  await expect(matePage.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(matePage.getByText('No projects yet', { exact: true })).toBeVisible();
   await mateContext.close();
 });

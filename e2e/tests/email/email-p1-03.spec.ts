@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { apiUrl, newClientIp, uniqueEmail } from '../../support/api';
 import { fakeSvixSecret, seedEmailCredentials } from '../../support/channels';
@@ -95,7 +96,7 @@ const NOT_SET_UP_CARD = 'Email is not set up yet. Add a sender and connect a pro
 const SUSPENDED = "This project's account is suspended.";
 
 const sendButton = (page: import('@playwright/test').Page, name = 'Send email') =>
-  card(page, 'Preview').getByRole('button', { name, exact: true });
+  page.locator('[data-slot="page-action-bar"]').getByRole('button', { name, exact: true });
 
 const scheduleSwitch = (page: import('@playwright/test').Page) =>
   page.getByText('Schedule for later', { exact: true }).locator('..').getByRole('switch');
@@ -499,10 +500,10 @@ test('EMAIL-187 member can compose, send, suppress and lift', async ({ page }) =
   await page.getByRole('button', { name: 'Suppress', exact: true }).click();
   const row = page.getByRole('row').filter({ hasText: address });
   await expect(row).toBeVisible();
-  page.once('dialog', (dialog) => dialog.accept());
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
   const [lifted] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/email/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirmDialog(page, `Email ${address} again? Only do this if they asked to be resubscribed.`).getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
   expect(lifted.status()).toBe(200);
   await expect(row).toHaveCount(0);
@@ -545,8 +546,10 @@ test("EMAIL-188 admin has the owner's email powers", async ({ page }) => {
   const box = page.locator('div.rounded-md.border').filter({ has: page.getByText('Delivery events', { exact: true }) });
   await expect(box.getByRole('button').filter({ has: page.locator('svg.lucide-copy') })).toBeVisible();
   await expect(page.getByText(HIDDEN_FROM_ROLE)).toHaveCount(0);
-  page.once('dialog', (dialog) => dialog.accept());
   await page.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
+  await confirm.getByRole('button', { name: 'Replace URL' }).click();
   await expect(toastWith(page, 'Webhook URL replaced', 'Give your provider the new URL.')).toBeVisible();
   const fresh = (await emailSettingsRow(p.project.id))!.webhook_token as string;
   expect(fresh).not.toBe(token);
@@ -603,7 +606,7 @@ test('EMAIL-221 test send while the billing owner is suspended, in the UI', asyn
   // Still signed in: only "Account suspended" signs a person out.
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   expect(await brevoCallsTo(to)).toHaveLength(0);
 });
 
@@ -679,7 +682,7 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
 
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await selects.nth(1).click();
   const [preview] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/email/audience-preview') && r.request().postDataJSON()?.segmentId === segmentId),
@@ -687,7 +690,9 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
   ]);
   expect(preview.status()).toBe(404);
   expect(((await preview.json()) as { message: string }).message).toBe(gone);
-  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  // A failed count is said so; it no longer reads as "choose an audience".
+  await expect(reachLine(page)).toContainText('Could not count the audience.');
+  await expect(page.locator('[data-slot="page-action-bar"]').getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(toasts(page)).toHaveCount(0);
   await expect(sendButton(page)).toBeEnabled();
 
@@ -707,7 +712,7 @@ test('EMAIL-200 composer reach is unknown when the preview fails, and Send stays
     ]);
     expect(refused.status()).toBe(403);
     await expect(toasts(viewAs).filter({ hasText: 'Read-only session' }).first()).toContainText(READ_ONLY);
-    await expect(reachLine(viewAs)).toHaveText('Choose an audience to see its reach.');
+    await expect(reachLine(viewAs)).toContainText('Could not count the audience.');
     await expect(sendButton(viewAs)).toBeDisabled();
     await viewAs.getByLabel('Subject').fill('From view-as');
     await expect(sendButton(viewAs)).toBeEnabled();
@@ -755,7 +760,7 @@ test('EMAIL-201 segment with more than 25,000 members is accepted for preview an
   await page.getByLabel('Subject').fill('From the composer');
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await selects.nth(1).click();
   const [previewed] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/email/audience-preview') && r.request().postDataJSON()?.segmentId === big.id, {
@@ -923,13 +928,13 @@ test('EMAIL-206 child campaigns appear in the list next to their parent, newest 
     ['Today', 'Sent'],
     ['Waves', 'Sent'],
     ['Waves', 'Sent'],
-    ['Waves', 'Split'],
+    ['Waves', 'By timezone'],
     ['Weekly', 'Sent'],
     ['Weekly', 'Sent'],
     ['Weekly', 'Scheduled'],
     ['Subject B', 'Sent'],
     ['Subject A', 'Sent'],
-    ['Test', 'Split'],
+    ['Test', 'By timezone'],
     ['Later', 'Scheduled'],
   ];
   await expect(rows).toHaveCount(expected.length);
@@ -937,14 +942,14 @@ test('EMAIL-206 child campaigns appear in the list next to their parent, newest 
     const cells = await cellTexts(rows.nth(i));
     expect([cells[0], cells[1]], `row ${i}`).toEqual([subject, status]);
   }
-  await expect(rows.nth(6).locator('span.text-blue-600')).toHaveText(whenLabel(nextMonday));
-  await expect(rows.nth(10).locator('span.text-blue-600')).toHaveText(whenLabel(nextMonth));
+  await expect(rows.nth(6).locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(nextMonday));
+  await expect(rows.nth(10).locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(nextMonth));
 
-  await rows.nth(1).click();
+  await rows.nth(1).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${newestWave}$`));
 });
 
-test('EMAIL-216 settings that fail to load look like "not set up"', async ({ page, browser, baseURL }) => {
+test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ page, browser, baseURL }) => {
   const p = await emailProject('email-216', { provider: 'brevo', requireOptIn: false });
   const member = await teammate(p.project.id, 'member', p.owner);
   let attempts = 0;
@@ -958,27 +963,30 @@ test('EMAIL-216 settings that fail to load look like "not set up"', async ({ pag
   await signIn(page, p.owner);
   await failSettings(page);
   await page.goto(`/projects/${p.project.id}/email`);
-  await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
-  // Retried once before the page treats it as failed.
-  expect(attempts).toBeGreaterThanOrEqual(2);
+  // Retried once before the page treats it as failed; a failed load is not "not set up", so no warning.
+  await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
+  await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
   await expect(toasts(page)).toHaveCount(0);
+
+  // The list page says the request failed, in place of its warning.
+  await expect(page.getByText('Could not load email settings.', { exact: true })).toBeVisible();
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await expect(page.getByLabel('From address')).toHaveValue('');
-  await expect(page.getByLabel('Postal address')).toHaveValue('');
-  await expect(page.getByText('Only email people who opted in', { exact: true }).locator('../..').getByRole('switch')).toHaveAttribute(
-    'aria-checked',
-    'true',
-  );
-  await expect(card(page, 'Provider')).toContainText('Save the sender first, then connect Amazon SES, Resend or Brevo.');
+  // The panel offers a retry instead of an empty form or a "save the sender first" sentence.
+  await expect(page.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+  await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load email settings.' })).toContainText('boom');
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByLabel('From address')).toHaveCount(0);
+  await expect(page.getByText('Save the sender first, then connect Amazon SES, Resend or Brevo.')).toHaveCount(0);
   await expect(card(page, 'Send a test')).toHaveCount(0);
   await expect(toasts(page)).toHaveCount(0);
-  await expect(page.getByText('boom')).toHaveCount(0);
 
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   await page.getByLabel('Subject').fill('Hello');
   await page.getByPlaceholder('Send a test to…').fill('qa@example.test');
   await expect(page.getByText(/^Email is not set up yet/)).toHaveCount(0);
@@ -995,9 +1003,11 @@ test('EMAIL-216 settings that fail to load look like "not set up"', async ({ pag
     await signIn(memberPage, member);
     await failSettings(memberPage);
     await memberPage.goto(`/projects/${p.project.id}/email`);
-    await expect(memberPage.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
+    await expect(memberPage.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(memberPage.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
     await memberPage.getByRole('tab', { name: 'Settings', exact: true }).click();
-    await expect(card(memberPage, 'Provider')).toContainText('Not set up yet. An owner or admin connects a provider.');
+    await expect(memberPage.getByText('Could not load email settings.', { exact: true })).toBeVisible();
+    await expect(memberPage.getByText('Not set up yet. An owner or admin connects a provider.')).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -1036,7 +1046,7 @@ test("EMAIL-222 schedule for later together with each recipient's timezone", asy
   expect(String(row.local_send_time)).toMatch(/^18:45/);
   const listed = campaignRow(page, 'Both');
   await expect(listed.getByRole('cell').nth(1)).toHaveText('Scheduled');
-  await expect(listed.locator('span.text-blue-600')).toHaveText(whenLabel(picked));
+  await expect(listed.locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(picked));
 });
 
 test('EMAIL-223 A/B test with a schedule or with local time', async ({ page }) => {
@@ -1245,10 +1255,12 @@ test('EMAIL-238 view-as: Copy, Switch topic and Replace URL', async ({ page, bro
   await expect(box.getByText(`Accepting events from ${TOPIC}`, { exact: true })).toBeVisible();
   await expect(toasts(page)).toHaveCount(0, { timeout: 10_000 });
 
-  page.once('dialog', (dialog) => dialog.accept());
+  await box.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
   const [replaced] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/rotate-webhook-token') && r.request().method() === 'POST'),
-    box.getByRole('button', { name: 'Replace URL' }).click(),
+    confirm.getByRole('button', { name: 'Replace URL' }).click(),
   ]);
   expect(replaced.status()).toBe(403);
   await expect(toasts(page).filter({ hasText: 'Read-only session' })).toContainText(READ_ONLY);
@@ -1257,4 +1269,52 @@ test('EMAIL-238 view-as: Copy, Switch topic and Replace URL', async ({ page, bro
 
   expect(await emailSettingsRow(p.project.id)).toEqual(before);
   expect(await projectActivity(p.project.id)).toEqual([...activity, 'staff.viewed_as']);
+});
+
+test('EMAIL-239 a failed audience count says so and Retry counts again', async ({ page }) => {
+  const p = await emailProject('email-239', { provider: 'brevo', requireOptIn: false });
+  await seedPeople(p, p.owner.ip, ['E1', 'E2']);
+  await signIn(page, p.owner);
+  let failing = true;
+  await page.route('**/api/email/audience-preview', async (route) => {
+    if (failing) return route.fulfill({ status: 500, json: { message: 'boom' } });
+    return route.continue();
+  });
+
+  await page.goto(`/projects/${p.project.id}/email/new`);
+  const bar = page.locator('[data-slot="page-action-bar"]');
+  await expect(bar.getByText('Could not count the audience.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByText('Choose an audience to see its reach.')).toHaveCount(0);
+
+  failing = false;
+  await bar.getByRole('button', { name: 'Retry' }).click();
+  await expect(reachLine(page)).toHaveText('2 recipient(s)');
+  await expect(bar.getByText('Could not count the audience.')).toHaveCount(0);
+});
+
+test('EMAIL-240 a failed count for Everyone is cleared by choosing An audience with none chosen yet', async ({ page }) => {
+  const p = await emailProject('email-240', { provider: 'brevo', requireOptIn: false });
+  await seedPeople(p, p.owner.ip, ['E1']);
+  await signIn(page, p.owner);
+  const counted: Array<Record<string, unknown>> = [];
+  await page.route('**/api/email/audience-preview', async (route) => {
+    counted.push((route.request().postDataJSON() ?? {}) as Record<string, unknown>);
+    return route.fulfill({ status: 500, json: { message: 'boom' } });
+  });
+
+  await page.goto(`/projects/${p.project.id}/email/new`);
+  const bar = page.locator('[data-slot="page-action-bar"]');
+  await expect(bar.getByText('Could not count the audience.')).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Retry' })).toBeVisible();
+  const before = counted.length;
+
+  // An audience with none chosen has nothing to count: the old failure and its Retry go.
+  await card(page, 'Audience').getByRole('combobox').first().click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
+  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  await expect(bar.getByText('Could not count the audience.')).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  // Nothing was counted without an audience: a count with no segment id was never sent.
+  expect(counted.slice(before)).toEqual([]);
 });

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import {
-  FileText, Plus, Pencil, Trash2, AlertTriangle, ChevronDown, Braces, Smartphone, Languages,
+  FileText, Plus, Pencil, Trash2, AlertTriangle, ChevronDown, Braces, Smartphone, Languages, MoreVertical,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
-  Card, CardContent, CardHeader, CardTitle, CardDescription,
-} from '@/components/ui/card';
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
@@ -34,6 +34,13 @@ import {
 } from '@/hooks/use-push-templates';
 import type { PushDeliveryOptions, PushTranslations } from '@/hooks/use-push-notifications';
 import { toast } from '@/components/ui/use-toast';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { useConfirm } from '@/components/confirm';
+import { formatNumber } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 interface PushTemplatesPanelProps {
   projectId: string;
@@ -238,7 +245,8 @@ function getNewTranslationError(tag: string, existing: TranslationForm[]): strin
  * this panel only manages the saved content itself.
  */
 export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
-  const { data: templates, isLoading } = usePushTemplates(projectId);
+  const { data: templates, isLoading, error, refetch } = usePushTemplates(projectId);
+  const confirm = useConfirm();
   const createTemplate = useCreatePushTemplate(projectId);
   const updateTemplate = useUpdatePushTemplate(projectId);
   const deleteTemplate = useDeletePushTemplate(projectId);
@@ -373,8 +381,14 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
     }
   };
 
-  const handleDelete = (template: PushTemplate) => {
-    if (!confirm(`Delete the template "${template.name}"? This cannot be undone.`)) return;
+  const handleDelete = async (template: PushTemplate) => {
+    const ok = await confirm({
+      title: `Delete the template "${template.name}"?`,
+      description: 'This cannot be undone.',
+      confirmLabel: 'Delete template',
+      destructive: true,
+    });
+    if (!ok) return;
     deleteTemplate.mutate(template.id, {
       onError: (err: any) => {
         toast({
@@ -390,89 +404,88 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
     <div className="space-y-4">
       <div className="flex justify-end">
         <Button onClick={openCreate}>
-          <Plus className="mr-2 h-4 w-4" /> New template
+          <Plus /> New template
         </Button>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Templates</CardTitle>
-          <CardDescription>
-            Reusable notification content — title, body, image, deep link.
-            A template never holds an audience or a schedule; those are
-            chosen fresh each time you send.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-              ))}
-            </div>
-          ) : !templates || templates.length === 0 ? (
-            <div className="py-12 text-center">
-              <FileText className="mx-auto h-8 w-8 text-muted-foreground" />
-              <p className="mt-3 text-sm font-medium">No templates yet</p>
-              <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-                A template saves a notification's content so it can be reused
-                across campaigns. It holds content only — no audience and no
-                schedule — since those are decisions about a particular send,
-                not something worth freezing into a saved template.
-              </p>
-              <Button variant="outline" className="mt-4" onClick={openCreate}>
-                <Plus className="mr-2 h-4 w-4" /> Create your first template
+      <TableCard
+        title="Templates"
+        description="Reusable notification content — title, body, image, deep link. A template never holds an audience or a schedule; those are chosen fresh each time you send."
+      >
+        {isLoading ? (
+          <TableLoading columns={5} rows={3} />
+        ) : error && !templates ? (
+          <div className="p-6">
+            <QueryError error={error} onRetry={() => refetch()} what="templates" />
+          </div>
+        ) : !templates || templates.length === 0 ? (
+          <EmptyState
+            icon={FileText}
+            title="No templates yet"
+            description="A template saves a notification's content so it can be reused across campaigns. It holds content only — no audience and no schedule — since those are decisions about a particular send, not something worth freezing into a saved template."
+            action={
+              <Button variant="outline" onClick={openCreate}>
+                <Plus /> Create your first template
               </Button>
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Description</TableHead>
-                  <TableHead>Title</TableHead>
-                  <TableHead>Uses</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {templates.map((template) => (
-                  <TableRow key={template.id}>
-                    <TableCell className="font-medium">{template.name}</TableCell>
-                    <TableCell className="max-w-xs truncate text-sm text-muted-foreground">
-                      {template.description || '—'}
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-sm">
-                      {template.title}
-                      {template.silent && (
-                        <span className="ml-2 text-xs text-muted-foreground">(silent)</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="text-sm text-muted-foreground">
-                      {template.useCount}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-2">
-                        <Button variant="outline" size="sm" onClick={() => openEdit(template)}>
-                          <Pencil className="mr-1 h-4 w-4" /> Edit
-                        </Button>
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDelete(template)}
+            }
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Description</TableHead>
+                <TableHead>Title</TableHead>
+                <TableHead className="text-right">Uses</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {templates.map((template) => (
+                <TableRow key={template.id}>
+                  <TableCell className="font-medium">{template.name}</TableCell>
+                  <TableCell className="max-w-xs truncate text-muted-foreground">
+                    {template.description || '—'}
+                  </TableCell>
+                  <TableCell className="max-w-xs truncate">
+                    {template.title}
+                    {template.silent && (
+                      <span className="ml-2 text-xs text-muted-foreground">(silent)</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums text-muted-foreground">
+                    {formatNumber(template.useCount)}
+                  </TableCell>
+                  <TableCell>
+                    <DropdownMenu>
+                      <Tip label={`Actions for ${template.name}`}>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" aria-label={`Actions for ${template.name}`}>
+                            <MoreVertical />
+                          </Button>
+                        </DropdownMenuTrigger>
+                      </Tip>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => openEdit(template)}>
+                          <Pencil className="size-4" /> Edit
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-destructive"
                           disabled={deleteTemplate.isPending}
+                          onClick={() => handleDelete(template)}
                         >
-                          <Trash2 className="mr-1 h-4 w-4" /> Delete
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                          <Trash2 className="size-4" /> Delete
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
@@ -486,8 +499,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Name *</Label>
-              <Input
+              <Label htmlFor="push-templates-panel-name">Name *</Label>
+              <Input id="push-templates-panel-name"
                 value={form.name}
                 onChange={(e) => {
                   setForm({ ...form, name: e.target.value });
@@ -504,8 +517,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="push-templates-panel-description">Description</Label>
+              <Textarea id="push-templates-panel-description"
                 value={form.description ?? ''}
                 onChange={(e) => setForm({ ...form, description: e.target.value })}
                 placeholder="What this template is for, and when to use it"
@@ -514,8 +527,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Title *</Label>
-              <Input
+              <Label htmlFor="push-templates-panel-title">Title *</Label>
+              <Input id="push-templates-panel-title"
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 placeholder="Notification title"
@@ -523,8 +536,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Body</Label>
-              <Textarea
+              <Label htmlFor="push-templates-panel-body">Body</Label>
+              <Textarea id="push-templates-panel-body"
                 value={form.body ?? ''}
                 onChange={(e) => setForm({ ...form, body: e.target.value })}
                 placeholder="Notification body"
@@ -533,8 +546,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Image URL</Label>
-              <Input
+              <Label htmlFor="push-templates-panel-image-url">Image URL</Label>
+              <Input id="push-templates-panel-image-url"
                 value={form.imageUrl ?? ''}
                 onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                 placeholder="https://…"
@@ -542,8 +555,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Deep link URL</Label>
-              <Input
+              <Label htmlFor="push-templates-panel-deep-link-url">Deep link URL</Label>
+              <Input id="push-templates-panel-deep-link-url"
                 value={form.deepLinkUrl ?? ''}
                 onChange={(e) => setForm({ ...form, deepLinkUrl: e.target.value })}
                 placeholder="Where a tap should land"
@@ -552,12 +565,12 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
             <div className="flex items-center justify-between rounded-lg border p-3">
               <div className="space-y-0.5">
-                <Label>Silent</Label>
+                <Label htmlFor="push-templates-panel-silent">Silent</Label>
                 <p className="text-xs text-muted-foreground">
                   Data-only push — no notification is shown to the recipient.
                 </p>
               </div>
-              <Switch
+              <Switch id="push-templates-panel-silent"
                 checked={form.silent}
                 onCheckedChange={(checked) => setForm({ ...form, silent: checked })}
               />
@@ -599,25 +612,28 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                         return (
                           <div key={index} className="space-y-1">
                             <div className="flex items-center gap-2">
-                              <Input
+                              <Input aria-label={`Key ${index + 1}`}
                                 value={pair.key}
                                 onChange={(e) => updateDataPair(index, { key: e.target.value })}
                                 placeholder="Key"
                                 className={isDuplicate ? 'border-destructive' : ''}
                               />
-                              <Input
+                              <Input aria-label={`Value ${index + 1}`}
                                 value={pair.value}
                                 onChange={(e) => updateDataPair(index, { value: e.target.value })}
                                 placeholder="Value"
                               />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeDataPair(index)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              <Tip label={`Remove data row ${index + 1}`}>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon"
+                                  aria-label={`Remove data row ${index + 1}`}
+                                  onClick={() => removeDataPair(index)}
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </Tip>
                             </div>
                             {isDuplicate && (
                               <p className="text-xs text-destructive">
@@ -643,14 +659,14 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                   </Label>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">Priority</Label>
+                      <Label htmlFor="push-templates-panel-priority" className="text-xs font-normal text-muted-foreground">Priority</Label>
                       <Select
                         value={deliveryForm.priority}
                         onValueChange={(v) =>
                           setDeliveryForm({ ...deliveryForm, priority: v as DeliveryOptionsForm['priority'] })
                         }
                       >
-                        <SelectTrigger><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="push-templates-panel-priority"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="default">Provider default</SelectItem>
                           <SelectItem value="high">High — deliver promptly</SelectItem>
@@ -659,10 +675,10 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">
+                      <Label htmlFor="push-templates-panel-time-to-live-seconds" className="text-xs font-normal text-muted-foreground">
                         Time to live (seconds)
                       </Label>
-                      <Input
+                      <Input id="push-templates-panel-time-to-live-seconds"
                         type="number"
                         min={0}
                         value={deliveryForm.ttlSeconds}
@@ -671,8 +687,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">Collapse key</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-collapse-key" className="text-xs font-normal text-muted-foreground">Collapse key</Label>
+                      <Input id="push-templates-panel-collapse-key"
                         value={deliveryForm.collapseKey}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, collapseKey: e.target.value })}
                         placeholder="e.g. order-updates"
@@ -681,10 +697,10 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                   </div>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">
+                      <Label htmlFor="push-templates-panel-android-notification-channel" className="text-xs font-normal text-muted-foreground">
                         Android notification channel
                       </Label>
-                      <Input
+                      <Input id="push-templates-panel-android-notification-channel"
                         value={deliveryForm.androidChannelId}
                         onChange={(e) =>
                           setDeliveryForm({ ...deliveryForm, androidChannelId: e.target.value })
@@ -693,24 +709,24 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">Android sound</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-android-sound" className="text-xs font-normal text-muted-foreground">Android sound</Label>
+                      <Input id="push-templates-panel-android-sound"
                         value={deliveryForm.androidSound}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, androidSound: e.target.value })}
                         placeholder="e.g. default"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">iOS sound</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-ios-sound" className="text-xs font-normal text-muted-foreground">iOS sound</Label>
+                      <Input id="push-templates-panel-ios-sound"
                         value={deliveryForm.iosSound}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, iosSound: e.target.value })}
                         placeholder="e.g. default"
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">iOS badge</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-ios-badge" className="text-xs font-normal text-muted-foreground">iOS badge</Label>
+                      <Input id="push-templates-panel-ios-badge"
                         type="number"
                         min={0}
                         value={deliveryForm.iosBadge}
@@ -719,8 +735,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                       />
                     </div>
                     <div className="space-y-2 sm:col-span-2">
-                      <Label className="text-xs font-normal text-muted-foreground">iOS thread id</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-ios-thread-id" className="text-xs font-normal text-muted-foreground">iOS thread id</Label>
+                      <Input id="push-templates-panel-ios-thread-id"
                         value={deliveryForm.iosThreadId}
                         onChange={(e) => setDeliveryForm({ ...deliveryForm, iosThreadId: e.target.value })}
                         placeholder="Groups related notifications"
@@ -749,26 +765,29 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
                         <div key={translation.lang} className="space-y-3 rounded-lg border p-3">
                           <div className="flex items-center justify-between gap-2">
                             <Badge variant="secondary">{translation.lang}</Badge>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => removeTranslation(index)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            <Tip label={`Remove ${translation.lang} translation`}>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`Remove ${translation.lang} translation`}
+                                onClick={() => removeTranslation(index)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </Tip>
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-xs font-normal text-muted-foreground">Title</Label>
-                            <Input
+                            <Label htmlFor={`translation-${index}-title`} className="text-xs font-normal text-muted-foreground">Title</Label>
+                            <Input id={`translation-${index}-title`}
                               value={translation.title}
                               onChange={(e) => updateTranslation(index, { title: e.target.value })}
                               placeholder="Leave blank to use the title above"
                             />
                           </div>
                           <div className="space-y-2">
-                            <Label className="text-xs font-normal text-muted-foreground">Body</Label>
-                            <Textarea
+                            <Label htmlFor={`translation-${index}-body`} className="text-xs font-normal text-muted-foreground">Body</Label>
+                            <Textarea id={`translation-${index}-body`}
                               value={translation.body}
                               onChange={(e) => updateTranslation(index, { body: e.target.value })}
                               placeholder="Leave blank to use the body above"
@@ -782,8 +801,8 @@ export function PushTemplatesPanel({ projectId }: PushTemplatesPanelProps) {
 
                   <div className="flex items-end gap-2">
                     <div className="flex-1 space-y-2">
-                      <Label className="text-xs font-normal text-muted-foreground">Language tag</Label>
-                      <Input
+                      <Label htmlFor="push-templates-panel-language-tag" className="text-xs font-normal text-muted-foreground">Language tag</Label>
+                      <Input id="push-templates-panel-language-tag"
                         value={newLang}
                         onChange={(e) => {
                           setNewLang(e.target.value);

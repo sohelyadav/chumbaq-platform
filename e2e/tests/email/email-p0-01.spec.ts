@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { apiUrl, uniqueEmail } from '../../support/api';
 import { emailWebhookPath, seedEmailCredentials } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -80,7 +81,7 @@ test('EMAIL-023 add an address by hand', async ({ page }) => {
   await expect(row.getByRole('cell').nth(0)).toHaveText('e1@example.test');
   await expect(row.getByRole('cell').nth(1)).toHaveText('Added by hand');
   await expect(row.getByRole('cell').nth(2)).toHaveText(sinceLabel(listed[0].createdAt));
-  await expect(row.getByTitle('Resubscribe')).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Resubscribe' })).toBeVisible();
 
   expect(await suppressionRows(p.project.id)).toEqual([
     expect.objectContaining({ channel: 'email', address: 'e1@example.test', reason: 'manual', source: 'dashboard' }),
@@ -121,16 +122,12 @@ test('EMAIL-027 lift a suppression (Resubscribe) after confirming', async ({ pag
   await openEmail(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: 'e1@example.test' });
   await expect(row).toBeVisible();
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  const confirm = confirmDialog(page, 'Email e1@example.test again? Only do this if they asked to be resubscribed.');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/email/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirm.getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
-  expect(message).toBe('Email e1@example.test again? Only do this if they asked to be resubscribed.');
   expect(response.url()).toContain(`/api/email/suppressions/${p.project.id}/e1%40example.test`);
   expect(((await response.json()) as { data: unknown }).data).toEqual({ removed: true });
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
@@ -298,17 +295,14 @@ test('EMAIL-071 Replace URL after confirming', async ({ page }) => {
   const webhook = page.locator('code').filter({ hasText: '/api/email/webhooks/' });
   await expect(webhook).toHaveText(publicApiUrl(`/api/email/webhooks/brevo/${t1}`));
 
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
   await page.getByRole('button', { name: 'Replace URL' }).click();
+  const confirm = confirmDialog(page, 'Replace the webhook URL?');
+  await expect(confirm).toContainText(
+    'The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
+  );
+  await confirm.getByRole('button', { name: 'Replace URL' }).click();
   await expect(page.getByText('Webhook URL replaced', { exact: true })).toBeVisible();
   await expect(page.getByText('Give your provider the new URL.', { exact: true })).toBeVisible();
-  expect(message).toBe(
-    'Replace the webhook URL? The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.',
-  );
 
   const after = (await emailSettingsRow(p.project.id))!;
   const t2 = after.webhook_token as string;
@@ -392,7 +386,7 @@ test('EMAIL-088 script in the HTML does not run in the dashboard', async ({ page
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign' })).toBeVisible();
   const title = await page.title();
   await page.getByLabel('HTML', { exact: true }).fill(
     `<script>parent.document.title='pwned';alert(1)</script><img src=x onerror="alert(2)"><p>ok</p>`,
@@ -471,7 +465,7 @@ test('EMAIL-101 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email$`));
   const row = page.getByRole('row').filter({ has: page.getByRole('cell', { name: 'Launch', exact: true }) });
   await expect(row).toContainText('Scheduled');
-  await expect(row.locator('span.text-blue-600')).toHaveText(whenLabel(expected));
+  await expect(row.locator('span.text-info:not([data-slot="badge"])')).toHaveText(whenLabel(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored).toMatchObject({
@@ -719,7 +713,8 @@ test('EMAIL-138 clicking Unsubscribe suppresses the address', async ({ page }) =
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: 'e1@example.test' });
-  await expect(row.getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  // The reason's first line (a detail, when the source gave one, sits under it).
+  await expect(row.getByRole('cell').nth(1).getByText('Unsubscribed', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-139 RFC 8058 one-click POST', async () => {

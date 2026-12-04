@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
-import axios from 'axios';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, Loader2, Plus, Trash2, Users2, Activity, UserCircle,
-  Braces, AlertTriangle, Save,
+  AlertTriangle, Save,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +12,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
+import { formatNumber } from '@/lib/format';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -31,19 +39,41 @@ import {
   type RuleForm, type LeafRuleForm, type EventRuleForm, type AttributeRuleForm,
   type GroupRuleForm, type PropertyFilterForm,
 } from '@/lib/segment-form';
-
-function errorMessage(err: unknown): string {
-  if (axios.isAxiosError(err)) {
-    const message = err.response?.data?.message;
-    if (typeof message === 'string') return message;
-    if (Array.isArray(message)) return message.join(', ');
-  }
-  return 'Unknown error';
-}
+import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 function kindOf(field: string): AttributeKind {
   return ATTRIBUTE_FIELDS.find((f) => f.field === field)?.kind ?? 'text';
 }
+
+/** The event names for the event pickers, with the state of the request that fetched them. */
+interface EventNames {
+  /** Undefined until the request has succeeded once. */
+  names: string[] | undefined;
+  isLoading: boolean;
+  retry: () => void;
+}
+
+/** A trash button that names what it removes. */
+function RemoveButton({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <Tip label={label}>
+        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={label} onClick={onClick}>
+          <Trash2 className="h-4 w-4" />
+        </Button>
+      </Tip>
+  );
+}
+
+/** "2026-11-27" as a local day, or undefined when it is not one. */
+function parseDay(value: string): Date | undefined {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!m) return undefined;
+  const day = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isNaN(day.getTime()) ? undefined : day;
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
 
 /** A custom trait is anything not in the built-in list. */
 const CUSTOM_FIELD = '__custom__';
@@ -51,8 +81,10 @@ const CUSTOM_FIELD = '__custom__';
 // ─── Rule rows ────────────────────────────────────────────────────────────
 
 function ValueInput({
-  op, kind, value, onChange, placeholder,
+  label, op, kind, value, onChange, placeholder,
 }: {
+  /** The rule's name, "Rule 2" or "Rule 2.1", so each row's controls have names of their own. */
+  label: string;
   op: SegmentAttributeOp;
   kind: AttributeKind;
   value: string;
@@ -66,7 +98,7 @@ function ValueInput({
   if (kind === 'boolean') {
     return (
       <Select value={value || 'true'} onValueChange={onChange}>
-        <SelectTrigger className="w-[120px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`${label} value`} className="w-[120px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           <SelectItem value="true">Yes</SelectItem>
           <SelectItem value="false">No</SelectItem>
@@ -75,10 +107,25 @@ function ValueInput({
     );
   }
 
+  if (kind === 'date') {
+    return (
+      <DateTimePicker
+        aria-label={`${label} date`}
+        dateOnly
+        className="w-[200px]"
+        placeholder="Pick a date"
+        value={parseDay(value)}
+        onChange={(day) =>
+          onChange(day ? `${day.getFullYear()}-${pad2(day.getMonth() + 1)}-${pad2(day.getDate())}` : '')
+        }
+      />
+    );
+  }
+
   return (
-    <Input
+    <Input aria-label={`${label} value`}
       className="w-[200px]"
-      type={kind === 'number' ? 'number' : kind === 'date' ? 'date' : 'text'}
+      type={kind === 'number' ? 'number' : 'text'}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={
@@ -89,8 +136,9 @@ function ValueInput({
 }
 
 function PropertyFilterRow({
-  filter, onChange, onRemove,
+  label, filter, onChange, onRemove,
 }: {
+  label: string;
   filter: PropertyFilterForm;
   onChange: (next: PropertyFilterForm) => void;
   onRemove: () => void;
@@ -98,7 +146,7 @@ function PropertyFilterRow({
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="text-muted-foreground">where</span>
-      <Input
+      <Input aria-label={`${label} property`}
         className="w-[160px]"
         value={filter.property}
         onChange={(e) => onChange({ ...filter, property: e.target.value })}
@@ -108,7 +156,7 @@ function PropertyFilterRow({
         value={filter.op}
         onValueChange={(op) => onChange({ ...filter, op: op as SegmentAttributeOp })}
       >
-        <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label={`${label} operator`} className="w-[150px]"><SelectValue /></SelectTrigger>
         <SelectContent>
           {(['eq', 'neq', 'gt', 'gte', 'lt', 'lte', 'contains', 'exists', 'not_exists'] as SegmentAttributeOp[]).map((op) => (
             <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -118,20 +166,19 @@ function PropertyFilterRow({
       {/* Typed as text: an event property is free-form jsonb, so the editor
           cannot know whether `amount` is a number until someone types one.
           The conversion coerces it for ordered comparisons. */}
-      <ValueInput op={filter.op} kind="text" value={filter.value}
+      <ValueInput label={label} op={filter.op} kind="text" value={filter.value}
         onChange={(value) => onChange({ ...filter, value })} />
-      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRemove}>
-        <Trash2 className="h-3.5 w-3.5" />
-      </Button>
+      <RemoveButton label="Remove filter" onClick={onRemove} />
     </div>
   );
 }
 
 function EventRow({
-  rule, eventNames, onChange, onRemove,
+  label, rule, events, onChange, onRemove,
 }: {
+  label: string;
   rule: EventRuleForm;
-  eventNames: string[];
+  events: EventNames;
   onChange: (next: EventRuleForm) => void;
   onRemove: () => void;
 }) {
@@ -143,9 +190,7 @@ function EventRow({
         <Badge variant="secondary" className="gap-1.5">
           <Activity className="h-3 w-3" /> {never ? 'Did not' : 'Did'}
         </Badge>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRemove}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RemoveButton label="Remove event rule" onClick={onRemove} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -153,24 +198,38 @@ function EventRow({
             makes React warn that the Select changed from uncontrolled to
             controlled, and Radix renders the placeholder for an empty root
             value anyway. (Only a SelectItem may not have an empty value.) */}
-        <Select
-          value={rule.eventName}
-          onValueChange={(eventName) => onChange({ ...rule, eventName })}
-        >
-          <SelectTrigger className="w-[230px]">
-            <SelectValue placeholder="choose an event" />
-          </SelectTrigger>
-          <SelectContent>
-            {eventNames.length === 0 && (
-              <SelectItem value="__none__" disabled>
-                No events recorded yet
-              </SelectItem>
-            )}
-            {eventNames.map((name) => (
-              <SelectItem key={name} value={name}>{name}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {events.names ? (
+          <Select
+            value={rule.eventName}
+            onValueChange={(eventName) => onChange({ ...rule, eventName })}
+          >
+            <SelectTrigger aria-label={`${label} event`} className="w-[230px]">
+              <SelectValue placeholder="choose an event" />
+            </SelectTrigger>
+            <SelectContent>
+              {events.names.length === 0 && (
+                <SelectItem value="__none__" disabled>
+                  No events recorded yet
+                </SelectItem>
+              )}
+              {/* A saved rule may name an event that is no longer in the list. */}
+              {(rule.eventName && !events.names.includes(rule.eventName)
+                ? [rule.eventName, ...events.names]
+                : events.names
+              ).map((name) => (
+                <SelectItem key={name} value={name}>{name}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        ) : events.isLoading ? (
+          <Skeleton className="h-9 w-[230px]" />
+        ) : (
+          <div className="flex items-center gap-2">
+            {rule.eventName && <span className="font-mono">{rule.eventName}</span>}
+            <span className="text-destructive">Could not load events.</span>
+            <Button variant="outline" size="sm" onClick={events.retry}>Retry</Button>
+          </div>
+        )}
 
         <Select
           value={rule.occurrence}
@@ -178,7 +237,7 @@ function EventRow({
             onChange({ ...rule, occurrence: occurrence as SegmentOccurrence })
           }
         >
-          <SelectTrigger className="w-[130px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} occurrence`} className="w-[130px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {(Object.keys(OCCURRENCE_LABELS) as SegmentOccurrence[]).map((o) => (
               <SelectItem key={o} value={o}>{OCCURRENCE_LABELS[o]}</SelectItem>
@@ -190,7 +249,7 @@ function EventRow({
             mean, and an editable box would invite a contradiction. */}
         {!never && (
           <>
-            <Input
+            <Input aria-label={`${label} count`}
               className="w-[80px]" type="number" min={0} value={rule.count}
               onChange={(e) => onChange({ ...rule, count: e.target.value })}
             />
@@ -201,7 +260,7 @@ function EventRow({
         )}
 
         <span className="text-muted-foreground">in the last</span>
-        <Input
+        <Input aria-label={`${label} days`}
           className="w-[80px]" type="number" min={1} max={MAX_WITHIN_DAYS}
           value={rule.withinDays}
           onChange={(e) => onChange({ ...rule, withinDays: e.target.value })}
@@ -214,6 +273,7 @@ function EventRow({
           {rule.where.map((filter, i) => (
             <PropertyFilterRow
               key={filter.id}
+              label={`${label} filter ${i + 1}`}
               filter={filter}
               onChange={(next) => {
                 const where = [...rule.where];
@@ -239,8 +299,9 @@ function EventRow({
 }
 
 function AttributeRow({
-  rule, onChange, onRemove,
+  label, rule, onChange, onRemove,
 }: {
+  label: string;
   rule: AttributeRuleForm;
   onChange: (next: AttributeRuleForm) => void;
   onRemove: () => void;
@@ -255,9 +316,7 @@ function AttributeRow({
         <Badge variant="secondary" className="gap-1.5">
           <UserCircle className="h-3 w-3" /> Profile
         </Badge>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRemove}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RemoveButton label="Remove profile rule" onClick={onRemove} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -280,7 +339,7 @@ function AttributeRow({
             )
           }
         >
-          <SelectTrigger className="w-[190px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} attribute`} className="w-[190px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {ATTRIBUTE_FIELDS.map((f) => (
               <SelectItem key={f.field} value={f.field}>{f.label}</SelectItem>
@@ -290,7 +349,7 @@ function AttributeRow({
         </Select>
 
         {isCustom && (
-          <Input
+          <Input aria-label={`${label} trait name`}
             className="w-[170px]"
             value={rule.field.slice('traits.'.length)}
             onChange={(e) => onChange({ ...rule, field: `traits.${e.target.value}` })}
@@ -302,7 +361,7 @@ function AttributeRow({
           value={rule.op}
           onValueChange={(op) => onChange({ ...rule, op: op as SegmentAttributeOp })}
         >
-          <SelectTrigger className="w-[160px]"><SelectValue /></SelectTrigger>
+          <SelectTrigger aria-label={`${label} operator`} className="w-[160px]"><SelectValue /></SelectTrigger>
           <SelectContent>
             {allowed.map((op) => (
               <SelectItem key={op} value={op}>{OP_LABELS[op]}</SelectItem>
@@ -310,7 +369,7 @@ function AttributeRow({
           </SelectContent>
         </Select>
 
-        <ValueInput op={rule.op} kind={kind} value={rule.value}
+        <ValueInput label={label} op={rule.op} kind={kind} value={rule.value}
           onChange={(value) => onChange({ ...rule, value })} />
       </div>
     </div>
@@ -318,10 +377,11 @@ function AttributeRow({
 }
 
 function GroupRow({
-  rule, eventNames, onChange, onRemove,
+  label, rule, events, onChange, onRemove,
 }: {
+  label: string;
   rule: GroupRuleForm;
-  eventNames: string[];
+  events: EventNames;
   onChange: (next: GroupRuleForm) => void;
   onRemove: () => void;
 }) {
@@ -344,7 +404,7 @@ function GroupRow({
               onChange({ ...rule, operator: operator as 'and' | 'or' })
             }
           >
-            <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+            <SelectTrigger aria-label={`${label} match`} className="w-[110px]"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="or">any of</SelectItem>
               <SelectItem value="and">all of</SelectItem>
@@ -352,21 +412,19 @@ function GroupRow({
           </Select>
           <span className="text-muted-foreground">these</span>
         </div>
-        <Button variant="ghost" size="icon" className="h-8 w-8" onClick={onRemove}>
-          <Trash2 className="h-4 w-4" />
-        </Button>
+        <RemoveButton label="Remove group" onClick={onRemove} />
       </div>
 
       <div className="space-y-3">
         {rule.children.map((child, i) =>
           child.kind === 'event' ? (
             <EventRow
-              key={child.id} rule={child} eventNames={eventNames}
+              key={child.id} label={`${label}.${i + 1}`} rule={child} events={events}
               onChange={(next) => setChild(i, next)} onRemove={() => removeChild(i)}
             />
           ) : (
             <AttributeRow
-              key={child.id} rule={child}
+              key={child.id} label={`${label}.${i + 1}`} rule={child}
               onChange={(next) => setChild(i, next)} onRemove={() => removeChild(i)}
             />
           ),
@@ -395,15 +453,19 @@ export default function SegmentEditorPage() {
   const isCreate = !segmentId;
   const backToList = `/projects/${projectId}/segments`;
 
-  const { data: existing, isLoading } = useSegment(projectId, segmentId);
-  const { data: eventNameRows } = useEventNames(projectId);
+  const { data: existing, isLoading, error, refetch } = useSegment(projectId, segmentId);
+  const { data: eventNameRows, isLoading: eventsLoading, refetch: refetchEvents } = useEventNames(projectId);
   const createSegment = useCreateSegment(projectId!);
   const updateSegment = useUpdateSegment(projectId!);
   const preview = usePreviewSegment(projectId!);
 
-  const eventNames = useMemo(
-    () => (eventNameRows ?? []).map((row) => row.eventName),
-    [eventNameRows],
+  const events = useMemo<EventNames>(
+    () => ({
+      names: eventNameRows?.map((row) => row.eventName),
+      isLoading: eventsLoading,
+      retry: () => void refetchEvents(),
+    }),
+    [eventNameRows, eventsLoading, refetchEvents],
   );
 
   const [name, setName] = useState('');
@@ -552,68 +614,50 @@ export default function SegmentEditorPage() {
     }
   };
 
-  if (!isCreate && isLoading) {
+  if (!isCreate && isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  // A failed refetch keeps the form the person is typing in.
+  if (!isCreate && error && !existing && !isNotFound(error)) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
+      <Page>
+        <QueryError error={error} onRetry={() => refetch()} what="this audience" />
+      </Page>
+    );
+  }
+
+  if (!isCreate && !existing) {
+    return (
+      <Page>
+        <EmptyState
+          icon={Users2}
+          title="Audience not found."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={backToList}>
+                <ArrowLeft /> Back to audiences
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   const saving = createSegment.isPending || updateSegment.isPending;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(backToList)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <h1 className="text-3xl font-bold">
-              {isCreate ? 'New audience' : existing?.name || 'Audience'}
-            </h1>
-            <p className="text-muted-foreground mt-1">
-              Describe who belongs, from what they have done and who they are.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-3">
-          {/* The count is the one piece of feedback that tells a marketer
-              whether the rules mean what they intended, so it stays visible
-              while editing rather than hiding behind a preview button. */}
-          <div className="min-w-[110px] text-right">
-            <div className="text-2xl font-semibold tabular-nums">
-              {countError || problem ? '—' : count === null ? '…' : count.toLocaleString()}
-            </div>
-            <div className="text-xs text-muted-foreground">
-              {countError
-                ? 'could not count'
-                : problem
-                  ? 'rules unfinished'
-                  : count === null
-                    ? 'counting…'
-                    : 'people match'}
-            </div>
-          </div>
-          <Button onClick={handleSave} disabled={saving || unrepresentable}>
-            {saving ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : (
-              <Save className="mr-2 h-4 w-4" />
-            )}
-            {isCreate ? 'Create audience' : 'Save'}
-          </Button>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={isCreate ? 'New audience' : existing?.name || 'Audience'}
+        description="Describe who belongs, from what they have done and who they are."
+        back={{ to: backToList, label: 'Audiences' }}
+      />
 
       {unrepresentable && (
         <Card className="border-destructive/40">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Braces className="h-4 w-4" /> This definition was not built here
-            </CardTitle>
+            <CardTitle>This definition was not built here</CardTitle>
             <CardDescription>
               It nests more deeply, or negates a group, in a way this editor
               does not offer. Rather than flatten it — which would quietly
@@ -635,23 +679,21 @@ export default function SegmentEditorPage() {
       >
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Users2 className="h-5 w-5" /> Audience
-            </CardTitle>
+            <CardTitle>Audience</CardTitle>
             <CardDescription>What this audience is for.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Name</Label>
-              <Input
+              <Label htmlFor="segment-editor-name">Name</Label>
+              <Input id="segment-editor-name"
                 value={name} maxLength={255}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Lapsed high-value buyers"
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="segment-editor-description">Description</Label>
+              <Textarea id="segment-editor-description"
                 value={description} rows={2}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Who this is, and why you would message them."
@@ -669,7 +711,7 @@ export default function SegmentEditorPage() {
                 value={matchAll ? 'and' : 'or'}
                 onValueChange={(v) => setMatchAll(v === 'and')}
               >
-                <SelectTrigger className="w-[110px]"><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Match" className="w-[110px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="and">all of</SelectItem>
                   <SelectItem value="or">any of</SelectItem>
@@ -682,17 +724,17 @@ export default function SegmentEditorPage() {
             {rules.map((rule, i) =>
               rule.kind === 'group' ? (
                 <GroupRow
-                  key={rule.id} rule={rule} eventNames={eventNames}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule} events={events}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ) : rule.kind === 'event' ? (
                 <EventRow
-                  key={rule.id} rule={rule} eventNames={eventNames}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule} events={events}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ) : (
                 <AttributeRow
-                  key={rule.id} rule={rule}
+                  key={rule.id} label={`Rule ${i + 1}`} rule={rule}
                   onChange={(next) => setRule(i, next)} onRemove={() => removeRule(i)}
                 />
               ),
@@ -723,14 +765,17 @@ export default function SegmentEditorPage() {
             </div>
 
             {problem && (
-              <p className="flex items-start gap-2 pt-2 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {problem}
-              </p>
+              // Updates as the rules are edited: announced politely, not as an interruption.
+              <Alert variant="destructive" role="status">
+                <AlertTriangle />
+                <AlertDescription>{problem}</AlertDescription>
+              </Alert>
             )}
             {countError && !problem && (
-              <p className="flex items-start gap-2 pt-2 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> {countError}
-              </p>
+              <Alert variant="destructive">
+                <AlertTriangle />
+                <AlertDescription>{countError}</AlertDescription>
+              </Alert>
             )}
           </CardContent>
         </Card>
@@ -742,18 +787,18 @@ export default function SegmentEditorPage() {
               Live is always current and queried on demand. Materialised stores
               the membership on a schedule — slower to notice a change, but it
               is what records when somebody <em>entered</em>, which is what a
-              segment-triggered journey needs to enrol them.
+              audience-triggered journey needs to enrol them.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap items-end gap-4">
               <div className="space-y-2">
-                <Label>Evaluation</Label>
+                <Label htmlFor="segment-editor-evaluation">Evaluation</Label>
                 <Select
                   value={evaluationMode}
                   onValueChange={(v) => setEvaluationMode(v as SegmentEvaluationMode)}
                 >
-                  <SelectTrigger className="w-[180px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="segment-editor-evaluation" className="w-[180px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="live">Live</SelectItem>
                     <SelectItem value="materialized">Materialised</SelectItem>
@@ -763,9 +808,9 @@ export default function SegmentEditorPage() {
 
               {evaluationMode === 'materialized' && (
                 <div className="space-y-2">
-                  <Label>Refresh every</Label>
+                  <Label htmlFor="segment-editor-refresh-every">Refresh every</Label>
                   <div className="flex items-center gap-2">
-                    <Input
+                    <Input id="segment-editor-refresh-every"
                       className="w-[100px]" type="number"
                       min={MIN_REFRESH_MINUTES} max={MAX_REFRESH_MINUTES}
                       value={refreshMinutes}
@@ -777,12 +822,12 @@ export default function SegmentEditorPage() {
               )}
 
               <div className="space-y-2">
-                <Label>Status</Label>
+                <Label htmlFor="segment-editor-status">Status</Label>
                 <Select
                   value={activate ? 'active' : 'draft'}
                   onValueChange={(v) => setActivate(v === 'active')}
                 >
-                  <SelectTrigger className="w-[150px]"><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="segment-editor-status" className="w-[150px]"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="active">Active</SelectItem>
                     <SelectItem value="draft">Draft</SelectItem>
@@ -800,6 +845,35 @@ export default function SegmentEditorPage() {
           </CardContent>
         </Card>
       </fieldset>
-    </div>
+
+      <PageActionBar>
+        {/* The count is the one piece of feedback that tells a marketer
+            whether the rules mean what they intended, so it stays visible
+            while editing rather than hiding behind a preview button. */}
+        <div role="group" aria-label="Matching people" className="flex items-baseline gap-2">
+          {!problem && !countError && count !== null && (
+            <span className="text-sm font-semibold tabular-nums">{formatNumber(count)}</span>
+          )}
+          <span className="text-sm text-muted-foreground">
+            {problem
+              ? 'Finish the rules to see who matches.'
+              : countError
+                ? 'Could not count who matches.'
+                : count === null
+                  ? 'Counting who matches…'
+                  : count === 1
+                    ? 'person matches.'
+                    : 'people match.'}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>Cancel</Button>
+          <Button onClick={handleSave} disabled={saving || unrepresentable}>
+            {saving ? <Loader2 className="animate-spin" /> : <Save />}
+            {isCreate ? 'Create audience' : 'Save changes'}
+          </Button>
+        </div>
+      </PageActionBar>
+    </Page>
   );
 }

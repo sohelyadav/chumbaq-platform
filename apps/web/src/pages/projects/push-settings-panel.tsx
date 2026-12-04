@@ -3,11 +3,7 @@ import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
-  Upload,
-  FlaskConical,
   KeyRound,
-  Radio,
-  Smartphone,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Button } from '@/components/ui/button';
@@ -44,18 +40,12 @@ import {
   type ApnsEnvironment,
 } from '@/hooks/use-push-notifications';
 import { toast } from '@/components/ui/use-toast';
-import { format } from 'date-fns';
+import { Skeleton } from '@/components/ui/skeleton';
+import { QueryError } from '@/components/query-error';
+import { formatDay, formatDateTime, formatNumber } from '@/lib/format';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
-
-// Matches the tooltip styling `project-analytics.tsx` uses for its Recharts
-// charts, so a trend line here doesn't look like it came from a different app.
-const tooltipStyle = {
-  backgroundColor: 'var(--card)',
-  border: '1px solid var(--border)',
-  borderRadius: '0.5rem',
-  fontSize: '0.75rem',
-};
+import { chartTooltipStyle } from '@/components/analytics/chart-style';
 
 const REACHABILITY_WINDOWS = [7, 30, 90] as const;
 
@@ -127,13 +117,20 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
   const [quietEndTouched, setQuietEndTouched] = useState(false);
   const [maxSendsInput, setMaxSendsInput] = useState<string>('');
   const [maxSendsTouched, setMaxSendsTouched] = useState(false);
-  const { data: configStatus, isLoading: configLoading } = usePushConfigStatus(projectId);
+  const {
+    data: configStatus,
+    isLoading: configLoading,
+    error: configError,
+    refetch: refetchConfig,
+  } = usePushConfigStatus(projectId);
   const configurePush = useConfigurePush(projectId);
   const testSend = useTestSendPush(projectId);
   const {
     data: channels,
     isLoading: channelsLoading,
     isError: channelsIsError,
+    error: channelsError,
+    refetch: refetchChannels,
   } = useProjectChannels(projectId);
   const configureChannel = useConfigureChannel(projectId);
 
@@ -142,6 +139,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
     data: reachability,
     isLoading: reachabilityLoading,
     isError: reachabilityIsError,
+    error: reachabilityError,
+    refetch: refetchReachability,
   } = useReachabilityLosses(projectId, reachabilityDays);
 
   const [fcmJson, setFcmJson] = useState('');
@@ -189,7 +188,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
 
   const reachabilityChartData = (reachability?.daily ?? []).map((point) => ({
     ...point,
-    label: format(new Date(point.date), 'MMM d'),
+    label: formatDay(point.date),
   }));
 
   // Each guardrail field shows its own pending edit until touched, then
@@ -270,7 +269,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
     } catch (err: any) {
       // Firebase's own rejection reason is the useful part of this error —
       // surface it rather than a generic "failed to configure" message.
-      const msg = err?.response?.data?.message || 'Failed to configure FCM';
+      const msg = err?.response?.data?.message || 'Could not configure FCM';
       setConfigureError(msg);
     }
   };
@@ -304,7 +303,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       setMiPushTouched(false);
       configureChannel.reset();
     } catch (err: any) {
-      const msg = err?.response?.data?.message || 'Failed to configure Mi Push';
+      const msg = err?.response?.data?.message || 'Could not configure Mi Push';
       setMiPushError(msg);
     }
   };
@@ -351,7 +350,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       configureChannel.reset();
     } catch (err: any) {
       // The server's reason, as for FCM: which field Apple's key format refused.
-      setApnsError(err?.response?.data?.message || 'Failed to save the APNs key');
+      setApnsError(err?.response?.data?.message || 'Could not save the APNs key');
     }
   };
 
@@ -381,7 +380,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       {/* Connection status — which account, not merely whether one exists. A
           key pasted from the wrong Firebase project is otherwise invisible
           until a real send fails with SENDER_ID_MISMATCH. */}
@@ -394,7 +393,9 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         </CardHeader>
         <CardContent>
           {configLoading ? (
-            <div className="h-8 w-48 animate-pulse rounded bg-muted" />
+            <Skeleton className="h-8 w-48" />
+          ) : configError && !configStatus ? (
+            <QueryError error={configError} onRetry={() => refetchConfig()} what="push status" />
           ) : isUnreadable ? (
             <div className="space-y-2">
               <div className="flex items-center gap-2 text-destructive">
@@ -409,7 +410,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             </div>
           ) : isConfigured ? (
             <div className="space-y-3">
-              <div className={`flex items-center gap-2 ${isActive ? 'text-green-600' : 'text-muted-foreground'}`}>
+              <div className={`flex items-center gap-2 ${isActive ? 'text-success' : 'text-muted-foreground'}`}>
                 {isActive ? <CheckCircle2 className="h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                 <span className="font-medium">
                   {isActive ? 'Push is set up and active' : 'Push is set up but not active'}
@@ -437,7 +438,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 {configStatus?.updatedAt && (
                   <>
                     <dt className="text-muted-foreground">Last updated</dt>
-                    <dd>{format(new Date(configStatus.updatedAt), 'MMM d, yyyy HH:mm')}</dd>
+                    <dd>{formatDateTime(configStatus.updatedAt)}</dd>
                   </>
                 )}
               </dl>
@@ -458,10 +459,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           is how someone finds out an iOS app needs an APNs key and not Firebase. */}
       <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Radio className="h-5 w-5" />
-              Delivery channels
-            </CardTitle>
+            <CardTitle>Delivery channels</CardTitle>
             <CardDescription>
               Every provider this deployment can send push through, and
               whether this project has credentials for it.
@@ -469,12 +467,9 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           </CardHeader>
           <CardContent className="space-y-6">
             {channelsLoading ? (
-              <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-            ) : channelsIsError ? (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Could not load channel status. Try refreshing the page.</span>
-              </div>
+              <Skeleton className="h-8 w-48" />
+            ) : channelsIsError && !channels ? (
+              <QueryError error={channelsError} onRetry={() => refetchChannels()} what="channel status" />
             ) : (
               <>
                 <ul className="space-y-2">
@@ -517,8 +512,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>App secret</Label>
-                        <Input
+                        <Label htmlFor="push-settings-panel-app-secret">App secret</Label>
+                        <Input id="push-settings-panel-app-secret"
                           type="password"
                           autoComplete="off"
                           placeholder={miPushConfigured ? '••••••••••••' : 'From the Xiaomi developer console'}
@@ -537,8 +532,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Package name</Label>
-                        <Input
+                        <Label htmlFor="push-settings-panel-package-name">Package name</Label>
+                        <Input id="push-settings-panel-package-name"
                           placeholder="com.example.app"
                           value={miPushPackageName}
                           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
@@ -554,12 +549,12 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label>Region</Label>
+                        <Label htmlFor="push-settings-panel-region">Region</Label>
                         <Select
                           value={miPushRegion}
                           onValueChange={(v) => setMiPushRegion(v as MiPushRegion)}
                         >
-                          <SelectTrigger className="max-w-[16rem]">
+                          <SelectTrigger id="push-settings-panel-region" className="max-w-[16rem]">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -577,8 +572,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                         <p className="text-xs text-muted-foreground">
                           Mi Push runs separate regional hosts that don't
                           proxy to each other. Sending Indian traffic to the
-                          Global host fails for those users with no error to
-                          explain it — match this to where your users
+                          Global host fails for those people with no error to
+                          explain it — match this to where your people
                           actually are, not where your team is.
                         </p>
                       </div>
@@ -630,8 +625,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           <CardContent className="space-y-6">
             <fieldset disabled={!manages} className="space-y-6">
             <div className="space-y-2">
-              <Label>Maximum campaigns per device, per day</Label>
-              <Input
+              <Label htmlFor="push-settings-panel-maximum-campaigns-per-device-per-day">Maximum campaigns per device, per day</Label>
+              <Input id="push-settings-panel-maximum-campaigns-per-device-per-day"
                 type="number"
                 min={1}
                 max={50}
@@ -659,7 +654,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             <div className="space-y-2">
               <Label>Quiet hours</Label>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
+                <Input aria-label="Quiet hours start"
                   type="time"
                   className="max-w-[10rem]"
                   value={quietStartValue}
@@ -669,7 +664,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   }}
                 />
                 <span className="text-sm text-muted-foreground">to</span>
-                <Input
+                <Input aria-label="Quiet hours end"
                   type="time"
                   className="max-w-[10rem]"
                   value={quietEndValue}
@@ -708,8 +703,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
             </div>
 
             <div className="space-y-2">
-              <Label>Maximum sends per minute</Label>
-              <Input
+              <Label htmlFor="push-settings-panel-maximum-sends-per-minute">Maximum sends per minute</Label>
+              <Input id="push-settings-panel-maximum-sends-per-minute"
                 type="number"
                 min={1}
                 className="max-w-[10rem]"
@@ -742,7 +737,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                 }
                 onClick={handleSaveGuardrails}
               >
-                {updateSettings.isPending ? 'Saving…' : 'Save'}
+                {updateSettings.isPending ? 'Saving…' : 'Save changes'}
               </Button>
             )}
           </CardContent>
@@ -778,14 +773,11 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           <CardContent className="space-y-6">
             {reachabilityLoading ? (
               <div className="space-y-4">
-                <div className="h-14 w-40 animate-pulse rounded bg-muted" />
-                <div className="h-40 animate-pulse rounded bg-muted" />
+                <Skeleton className="h-14 w-40" />
+                <Skeleton className="h-40" />
               </div>
-            ) : reachabilityIsError ? (
-              <div className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>Could not load reachability data. Try refreshing the page.</span>
-              </div>
+            ) : reachabilityIsError && !reachability ? (
+              <QueryError error={reachabilityError} onRetry={() => refetchReachability()} what="reachability data" />
             ) : reachability ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-6">
@@ -794,7 +786,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                       shown alongside it rather than folded into it. */}
                   <div>
                     <p className="text-xs text-muted-foreground">Likely uninstalls</p>
-                    <p className="text-3xl font-bold">{reachability.likelyUninstalls.toLocaleString()}</p>
+                    <p className="text-3xl font-bold">{formatNumber(reachability.likelyUninstalls)}</p>
                     <p className="text-xs text-muted-foreground">
                       in the last {reachability.sinceDays} days
                     </p>
@@ -802,15 +794,15 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                     <div>
                       <dt className="text-xs text-muted-foreground">Active tokens</dt>
-                      <dd className="font-medium">{reachability.activeTokens.toLocaleString()}</dd>
+                      <dd className="font-medium">{formatNumber(reachability.activeTokens)}</dd>
                     </div>
                     <div>
                       <dt className="text-xs text-muted-foreground">Provider-rejected</dt>
-                      <dd className="font-medium">{reachability.providerRejected.toLocaleString()}</dd>
+                      <dd className="font-medium">{formatNumber(reachability.providerRejected)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs text-muted-foreground">Logouts / opt-outs</dt>
-                      <dd className="font-medium">{reachability.appRequested.toLocaleString()}</dd>
+                      <dt className="text-xs text-muted-foreground">Sign-outs / opt-outs</dt>
+                      <dd className="font-medium">{formatNumber(reachability.appRequested)}</dd>
                     </div>
                   </dl>
                 </div>
@@ -821,13 +813,13 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                     ordinary token rotations and overstates loss; likelyUninstalls
                     narrows that to rejections with no live token left on the
                     device, which is a lower bound, not a census; appRequested
-                    is a logout or opt-out with the app still installed, so it
+                    is a sign-out or opt-out with the app still installed, so it
                     is never churn. */}
                 <p className="text-xs text-muted-foreground">
                   Likely uninstalls is the narrowest, most defensible figure
                   here. Provider-rejected is a broader signal that also
                   includes ordinary token rotations, not just uninstalls —
-                  treat it as an upper bound. Logouts and opt-outs are shown
+                  treat it as an upper bound. Sign-outs and opt-outs are shown
                   for context only: the app is still installed, so they're
                   never counted as churn.
                 </p>
@@ -852,7 +844,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                           <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} tickMargin={4} />
                           <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={30} allowDecimals={false} />
-                          <Tooltip contentStyle={tooltipStyle} />
+                          <Tooltip contentStyle={chartTooltipStyle} />
                           <Area
                             type="monotone"
                             dataKey="likelyUninstalls"
@@ -876,10 +868,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       {manages && (
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            Firebase service account (Android and web)
-          </CardTitle>
+          <CardTitle>Firebase service account (Android and web)</CardTitle>
           <CardDescription>
             Paste the Firebase service account JSON from Project Settings &gt;
             Service Accounts &gt; Generate new private key. It is validated
@@ -888,8 +877,8 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label>Service account JSON</Label>
-            <Textarea
+            <Label htmlFor="push-settings-panel-service-account-json">Service account JSON</Label>
+            <Textarea id="push-settings-panel-service-account-json"
               value={fcmJson}
               onChange={(e) => {
                 setFcmJson(e.target.value);
@@ -924,10 +913,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
       {manages && apnsSupported && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Smartphone className="h-5 w-5" />
-              Apple Push key (iOS)
-            </CardTitle>
+            <CardTitle>Apple Push key (iOS)</CardTitle>
             <CardDescription>
               In Apple Developer, open Certificates, Identifiers &amp; Profiles &gt; Keys, create a
               key with Apple Push Notifications service enabled, and download its .p8 file. Apple
@@ -1046,10 +1032,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
           result is rendered inline rather than only as a toast. */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FlaskConical className="h-5 w-5" />
-            Test send
-          </CardTitle>
+          <CardTitle>Test send</CardTitle>
           <CardDescription>
             Check this project's push setup against one device without
             creating a campaign.
@@ -1132,7 +1115,7 @@ export function PushSettingsPanel({ projectId }: PushSettingsPanelProps) {
                   <span className="break-words">{testError}</span>
                 </div>
               ) : testResult?.delivered ? (
-                <div className="flex items-center gap-2 rounded-lg border border-green-600/30 bg-green-600/5 p-3 text-sm text-green-700">
+                <div className="flex items-center gap-2 rounded-lg border border-success/30 bg-success/5 p-3 text-sm text-success">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{testOutcome(testResult)}</span>
                 </div>

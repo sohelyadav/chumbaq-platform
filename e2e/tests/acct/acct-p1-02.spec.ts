@@ -1,4 +1,5 @@
 import type { Page, Response } from '@playwright/test';
+import { shownDateTimeIn, formatInPage } from '../../support/format';
 import { enrolAndSignInStaff } from '../../support/admin';
 import { createAccount, createProject, newClientIp, PASSWORD } from '../../support/api';
 import { fixedLocaleContext } from '../../support/browser-tools';
@@ -88,11 +89,6 @@ const pathOf = (response: Response) => new URL(response.url()).pathname;
 const isCall = (method: string, path: string) => (response: Response) =>
   response.request().method() === method && pathOf(response) === path;
 const resetBanner = (page: Page) => page.getByRole('alert').filter({ hasText: 'Support will remove' });
-
-/** The date format the settings page uses, as this browser writes it. */
-function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), iso);
-}
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
 async function openSidebarAccountMenu(page: Page, email: string) {
@@ -616,7 +612,7 @@ test('ACCT-127 no reset waiting', async ({ page, clientIp }) => {
   const state = page.waitForResponse(isCall('GET', '/api/auth/factor-reset'));
   await page.goto('/settings');
   expect(((await (await state).json()) as { data: unknown }).data).toEqual({ pending: null });
-  await expect(settingsCard(page, 'Profile Details')).toBeVisible();
+  await expect(settingsCard(page, 'Profile details')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
 
   const cancel = await call('DELETE', '/api/auth/factor-reset', undefined, { ip: clientIp, token: account.accessToken });
@@ -641,11 +637,11 @@ test('ACCT-130 the banner on every page when sign-in could not cancel', async ({
   await page.goto(`/projects/${project.id}`);
   await expect(banner).toBeVisible();
   await expect(banner.getByRole('button', { name: 'Cancel' })).toBeVisible();
-  const main = await page.locator('main main').boundingBox();
-  expect((await banner.boundingBox())!.y).toBeLessThan(main!.y);
+  const title = await page.getByRole('heading', { level: 1 }).first().boundingBox();
+  expect((await banner.boundingBox())!.y).toBeLessThan(title!.y);
 
   await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   await expect(banner).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(1);
   // The page's own banner, inside the settings page rather than above it.
@@ -672,7 +668,7 @@ test('ACCT-133 cancelling from another page', async ({ page, clientIp }) => {
   expect(row.status).toBe('cancelled');
   expect(row.cancelled_by).toBe('owner');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(banner).toHaveCount(0);
 });
 
@@ -702,32 +698,23 @@ test('ACCT-135 the account menu for a tenant', async ({ page, clientIp }) => {
   await expect(menu.getByText('Mia Menu', { exact: true })).toBeVisible();
   await expect(menu.getByText(account.email, { exact: true })).toBeVisible();
   await expect(menu.getByText('M', { exact: true })).toBeVisible();
-  await expect(menu.getByRole('menuitem')).toHaveText(['LightActive', 'Dark', 'System', 'Billing', 'Account Settings', 'Log out']);
+  await expect(menu.getByRole('menuitem')).toHaveText(['LightActive', 'Dark', 'System', 'Billing', 'Account settings', 'Sign out']);
   await expect(menu.getByRole('menuitem', { name: 'Light' })).toContainText('Active');
-  await expect(menu.getByText('Accent', { exact: true })).toBeVisible();
-  const swatches = menu.locator('button[title]');
-  await expect(swatches).toHaveCount(6);
-  expect(await swatches.evaluateAll((buttons) => buttons.map((b) => b.getAttribute('title')))).toEqual([
-    'Zinc',
-    'Blue',
-    'Green',
-    'Orange',
-    'Red',
-    'Violet',
-  ]);
+  await expect(menu.getByText('Accent', { exact: true })).toHaveCount(0);
+  await expect(menu.locator('button[title]')).toHaveCount(0);
   await expect(menu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
 });
 
-test('ACCT-136 the Account Settings item', async ({ page, clientIp, baseURL }) => {
+test('ACCT-136 the Account settings item', async ({ page, clientIp, baseURL }) => {
   const account = await createAccount(clientIp, 'acct136');
   const project = await createProject(account, clientIp);
   await signIn(page, account);
   await page.goto(`/projects/${project.id}`);
   await page.evaluate(() => ((window as unknown as { __e2eSameDocument: boolean }).__e2eSameDocument = true));
   const menu = await openSidebarAccountMenu(page, account.email);
-  await menu.getByRole('menuitem', { name: 'Account Settings' }).click();
+  await menu.getByRole('menuitem', { name: 'Account settings' }).click();
   await expect(page).toHaveURL(`${baseURL}/settings`);
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as { __e2eSameDocument?: boolean }).__e2eSameDocument)).toBe(true);
 });
 
@@ -827,7 +814,7 @@ test('ACCT-154 emoji passwords: the client counts code units, the API counts cha
   const before = await userRow(account.userId);
   await signIn(page, account);
   const since = await dbNow();
-  const card = settingsCard(page, 'Change Password');
+  const card = settingsCard(page, 'Change password');
   // Asserts today's behaviour as the case is written.
   for (const emoji of ['😀😀😀😀', '❤️❤️❤️❤️']) {
     expect(emoji.length).toBe(8);
@@ -836,7 +823,7 @@ test('ACCT-154 emoji passwords: the client counts code units, the API counts cha
     await passwordField(page, 'newPassword').fill(emoji);
     await passwordField(page, 'confirmPassword').fill(emoji);
     const patched = page.waitForResponse(isCall('PATCH', '/api/users/me/password'));
-    await page.getByRole('button', { name: 'Update Password' }).click();
+    await page.getByRole('button', { name: 'Change password' }).click();
     const response = await patched;
     expect(response.status(), emoji).toBe(400);
     expect(((await response.json()) as { message: unknown }).message).toEqual([TOO_SHORT]);
@@ -909,7 +896,7 @@ test('ACCT-159 changing your own password does not cancel a pending factor reset
   await setSessionNote(page, FACTOR_RESET_NOTE);
   await setSessionNote(page, STAFF_LINK_NOTE);
   const patches = recordResponses(page, 'PATCH', '/api/users/me/password');
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   await page.waitForURL(`${baseURL}/login?passwordChanged=1`);
   expect(patches.map((r) => r.status())).toEqual([200]);
   expect(await sessionNote(page, FACTOR_RESET_NOTE)).toBe('1');
@@ -1253,14 +1240,14 @@ test('ACCT-170 a failing factor reset state hides the security banner', async ({
 
   // Expected (current code): nothing at all is shown, and the note stays.
   await page.goto('/settings');
-  await expect(settingsCard(page, 'Profile Details')).toBeVisible();
+  await expect(settingsCard(page, 'Profile details')).toBeVisible();
   await expect.poll(() => failed).toBe(2);
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.getByText('Support will remove')).toHaveCount(0);
 
   await setSessionNote(page, FACTOR_RESET_NOTE);
   await page.goto('/projects');
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect.poll(() => failed).toBe(4);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(await sessionNote(page, FACTOR_RESET_NOTE)).toBe('1');
@@ -1291,11 +1278,7 @@ test('ACCT-171 the factor reset banner date while the owner warning is unsent', 
       [account.userId, staff.userId, staff.email],
     );
     const expectedText = (at: Date) =>
-      `Support will remove your passkeys, authenticator app and recovery codes on ${at.toLocaleString('en-US', {
-        dateStyle: 'medium',
-        timeStyle: 'short',
-        timeZone: timezoneId,
-      })}.`;
+      `Support will remove your passkeys, authenticator app and recovery codes on ${shownDateTimeIn(at, timezoneId)}.`;
 
     // Asserts today's behaviour as the case is written: the stored time, as it is.
     for (const shift of ['72 hours', '-1 hour']) {
@@ -1307,7 +1290,7 @@ test('ACCT-171 the factor reset banner date while the owner warning is unsent', 
       await page.goto('/settings');
       const body = (await (await state).json()) as { data: { pending: { executeAfter: string } | null } };
       expect(body.data.pending?.executeAfter).toBe(row.execute_after.toISOString());
-      await expect(resetBanner(page).locator('p').first()).toHaveText(expectedText(row.execute_after));
+      await expect(resetBanner(page).locator('p > span').first()).toHaveText(expectedText(row.execute_after));
       if (shift.startsWith('-')) expect(row.execute_after.getTime()).toBeLessThan(Date.now());
     }
     // With the warning unsent, a sweep runs nothing, even past execute_after.

@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { LifeBuoy } from 'lucide-react';
 import { RecoveryCodes } from '@/components/recovery-codes';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -36,12 +35,9 @@ export function RecoveryCodesCard() {
   if (!data?.canManageRecoveryCodes && !codes) return null;
 
   return (
-    <Card className="md:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <LifeBuoy className="h-5 w-5" />
-          Recovery codes
-        </CardTitle>
+        <CardTitle>Recovery codes</CardTitle>
         <CardDescription>
           Your way back in if you lose your passkey or authenticator app. Making new ones stops the
           old ones working.

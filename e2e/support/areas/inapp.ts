@@ -7,6 +7,7 @@ import { adminApi, enrolAndSignInStaff } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { newPersonContext } from '../fixtures';
 import { assertE2eDatabase, LOG_DIR, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the in-app message specs (INAPP): projects with an SDK key, messages
@@ -373,7 +374,7 @@ export async function traitSegment(as: Caller, projectId: string, key: string, v
 
 export async function openInAppList(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/in-app-messages`);
-  await expect(page.getByRole('heading', { name: 'In-App Messages', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'In-app messages', exact: true })).toBeVisible();
 }
 
 /** The list row of a campaign, by its name. */
@@ -541,6 +542,11 @@ export function widgetListRow(page: Page, name: string): Locator {
   return page.getByRole('row').filter({ has: page.getByText(name, { exact: true }) });
 }
 
+/** Expands or collapses a widgets-list row (its chevron button: the row itself is not clickable). */
+export async function toggleWidgetRow(row: Locator): Promise<void> {
+  await row.getByRole('button', { name: /^(Show|Hide) details$/ }).click();
+}
+
 /**
  * A text field of the widget detail's dialogs by its label (the labels have no
  * htmlFor): the field inside the label's parent block, colour pickers left out.
@@ -553,9 +559,13 @@ export function dialogField(scope: Locator, label: string): Locator {
     .and(scope.page().locator(':not([type="color"])'));
 }
 
-/** A multi-item widget's item card on the detail page, by its title. */
+/** An item of a widget's detail page by its title: its table row, or the card of a single banner. */
 export function widgetItemCard(page: Page, title: string): Locator {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(title, { exact: true }) });
+  const named = page.getByText(title, { exact: true });
+  return page
+    .getByRole('row')
+    .filter({ has: named })
+    .or(page.locator('[data-slot="card"]').filter({ has: named }).filter({ hasNot: page.getByRole('row') }));
 }
 
 /** Picks an option of a Radix select. */
@@ -682,10 +692,7 @@ export async function waitForCounters(messageId: string, impressions: number, cl
 
 /** The value of one of the list's stat cards, by its label. */
 export function statValue(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-2xl');
+  return hookValue(page, label);
 }
 
 /** A number field of the campaign editor by its label (labels have no htmlFor). */
@@ -714,16 +721,16 @@ export function editorTypeBadge(page: Page): Locator {
   return page.getByRole('heading', { level: 1 }).locator('xpath=following-sibling::*[1]');
 }
 
-/** The editor's icon-only back arrow, left of the heading. */
+/** The editor's way back, the small link above the heading. */
 export function editorBackArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[2]/preceding-sibling::button[1]');
+  return page.getByRole('link', { name: 'In-app messages', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') });
 }
 
-/** The rows of the CTA Buttons card. */
+/** The rows of the CTA buttons card. */
 export function ctaRows(page: Page): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.getByText('CTA Buttons', { exact: true }) })
+    .filter({ has: page.getByText('CTA buttons', { exact: true }) })
     .locator('div.rounded-md.border');
 }
 
@@ -746,30 +753,27 @@ export function createPosted(page: Page, projectId: string) {
 
 // ---- Editor steps 2 to 4, editing, detail page (P1)
 
-/** A date-and-time field of the editor's step 4 by its label (no htmlFor, no role). */
+/** The date-and-time picker of the editor's step 4 by its label: its trigger button, which shows the date. */
 export function editorDate(page: Page, label: string): Locator {
   return page
     .locator('label', { hasText: new RegExp(`^${escapeRegExp(label)}$`) })
     .locator('..')
-    .locator('input[type="datetime-local"]');
+    .getByRole('button');
 }
 
-/** One of the option cards of steps 2 and 3 ("On Event", "Mixpanel Cohort", ...), by its label. */
+/** One of the option cards of steps 2 and 3 ("On event", "Mixpanel Cohort", ...), by its label. */
 export function editorChoice(page: Page, label: string): Locator {
   return page.getByRole('button', { name: new RegExp(`^${escapeRegExp(label)}(\\s|$)`) });
 }
 
-/** The editor's scrolling left panel (the steps' fields, not the top bar or the preview). */
+/** The editor's form column (the steps' fields, not the header, the action bar or the preview). */
 export function editorPanel(page: Page): Locator {
-  return page.locator('div.overflow-y-auto.p-5');
+  return page.getByRole('region', { name: 'Campaign form' });
 }
 
 /** The value of one of the detail page's stat cards, by its label. */
 export function detailStat(page: Page, label: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-lg');
+  return hookValue(page, label);
 }
 
 /** A card of the detail page by its title. */
@@ -806,10 +810,7 @@ export async function waitForAllCounters(messageId: string, impressions: number,
 
 /** The value of one of an expanded widgets-list row's stat cards, by its label. */
 export function widgetRowStat(scope: Locator, label: string): Locator {
-  return scope
-    .locator('div.rounded-lg.border')
-    .filter({ has: scope.page().locator('p', { hasText: new RegExp(`^${escapeRegExp(label)}$`) }) })
-    .locator('p.text-xl');
+  return hookValue(scope, label);
 }
 
 // ---- Widget editor, widget detail and item report (P1)
@@ -918,16 +919,12 @@ export async function insertDevices(projectId: string, count: number): Promise<s
   return rows.map((row) => row.device_fingerprint);
 }
 
-/**
- * Empties a date-and-time picker that holds a date: opens it and clicks the selected
- * day, which a single-date calendar takes as clearing it. The calendar opens on the
- * current month, so the stored date has to be in it.
- */
+/** Empties a date-and-time picker that holds a date, with the popover's Clear button. */
 export async function clearPickedDate(page: Page, trigger: Locator): Promise<void> {
   await trigger.click();
-  const popover = page.locator('[data-slot="popover-content"]');
-  await popover.locator('button[data-selected-single="true"]').click();
-  await page.keyboard.press('Escape');
+  // The previous picker's popover can still be fading out; only the open one counts.
+  const popover = page.locator('[data-slot="popover-content"][data-state="open"]');
+  await popover.getByRole('button', { name: 'Clear' }).click();
   await expect(popover).toHaveCount(0);
 }
 

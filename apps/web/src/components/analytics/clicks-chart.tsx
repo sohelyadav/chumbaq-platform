@@ -1,8 +1,13 @@
 import { useState, useMemo } from 'react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { format, subDays } from 'date-fns';
-import { Button } from '@/components/ui/button';
+import { BarChart3 } from 'lucide-react';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
 import { useLinkTimeseries } from '@/hooks/use-analytics';
+import { formatDay } from '@/lib/format';
+import { chartTooltipStyle } from './chart-style';
 
 interface ClicksChartProps {
   linkId: string;
@@ -26,55 +31,49 @@ export function ClicksChart({ linkId, hideFilters, rangeIdx: externalIdx, onRang
   const { start, end } = useMemo(() => {
     const now = new Date();
     return {
-      start: subDays(now, range.days).toISOString(),
+      start: new Date(now.getTime() - range.days * 24 * 60 * 60 * 1000).toISOString(),
       end: now.toISOString(),
     };
   }, [range.days]);
 
-  const { data, isLoading } = useLinkTimeseries(linkId, start, end, range.granularity);
+  const { data, isLoading, error, refetch } = useLinkTimeseries(linkId, start, end, range.granularity);
 
   const chartData = (data || []).map((point) => ({
     ...point,
-    label: format(new Date(point.date), 'MMM d'),
+    label: formatDay(point.date),
   }));
 
   return (
-    <div className="h-full flex flex-col">
+    <div className="flex h-full flex-col">
       {!hideFilters && (
-        <div className="flex gap-2 mb-4 shrink-0">
-          {ranges.map((r, i) => (
-            <Button
-              key={r.label}
-              variant={i === rangeIdx ? 'default' : 'outline'}
-              size="sm"
-              onClick={() => setRangeIdx(i)}
-            >
-              {r.label}
-            </Button>
-          ))}
-        </div>
+        <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))} className="mb-4 shrink-0">
+          <TabsList switcher>
+            {ranges.map((r, i) => (
+              <TabsTrigger key={r.label} value={String(i)}>
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       )}
 
-      <div className="flex-1 min-h-[180px]">
+      <div className="min-h-[180px] flex-1">
         {isLoading ? (
-          <div className="h-full animate-pulse rounded bg-muted" />
+          <Skeleton className="h-full rounded-lg" />
+        ) : error && !data ? (
+          <QueryError error={error} onRetry={() => refetch()} what="click data" />
         ) : chartData.length === 0 ? (
-          <div className="h-full flex items-center justify-center text-muted-foreground">
-            No click data for this period
+          <div className="flex h-full items-center justify-center">
+            <EmptyState icon={BarChart3} title="No click data for this period" />
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: -20 }}>
+            <AreaChart data={chartData} margin={{ top: 5, right: 5, bottom: 0, left: 0 }}>
               <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-              <XAxis dataKey="label" className="text-xs" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} tickMargin={4} />
-              <YAxis className="text-xs" tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }} width={40} />
+              <XAxis dataKey="label" tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} tickMargin={4} />
+              <YAxis tick={{ fill: 'var(--muted-foreground)', fontSize: 12 }} width={40} allowDecimals={false} />
               <Tooltip
-                contentStyle={{
-                  backgroundColor: 'var(--card)',
-                  border: '1px solid var(--border)',
-                  borderRadius: '0.5rem',
-                  fontSize: '0.875rem',
-                }}
+                contentStyle={chartTooltipStyle}
               />
               <Area
                 type="monotone"

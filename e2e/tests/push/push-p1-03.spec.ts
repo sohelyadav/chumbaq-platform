@@ -1,3 +1,4 @@
+import { confirmDialog, pickRowAction, withRowMenu } from '../../support/row-menu';
 import type { Locator, Page } from '@playwright/test';
 import { deleteFcmCredentialRow } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -15,7 +16,7 @@ import {
   dataOf,
   field,
   figureTile,
-  formatUtc,
+  shownUtc,
   headingBadges,
   insertDeviceRows,
   insertEvents,
@@ -68,8 +69,8 @@ test.use({ timezoneId: TZ, locale: 'en-US' });
 
 const DAY = 86_400_000;
 const CAMPAIGN_NOT_FOUND = 'Campaign not found for this project';
-const NOT_FOUND_PAGE =
-  'Campaign not found. It may have been deleted, or it may simply be older than the most recent campaigns shown on the list page.';
+const NOT_FOUND_TITLE = 'Campaign not found.';
+const NOT_FOUND_PAGE = 'It may have been deleted, or it may simply be older than the most recent campaigns shown on the list page.';
 const NO_CHANNEL =
   'No push channel is configured for this project, so nothing could be sent. Add channel credentials in Settings and send again.';
 const BAD_EVERY = 'Repeat every must be a whole number of periods between 1 and 52.';
@@ -190,8 +191,8 @@ test('PUSH-165 review restates the campaign', async ({ page }) => {
 
   await signIn(page, p.owner);
   await composer(page, p, 3);
-  await choose(page, field(page, 'Send to').getByRole('combobox'), 'A segment');
-  await choose(page, field(page, 'Segment').getByRole('combobox'), 'Pro plan 165');
+  await choose(page, field(page, 'Send to').getByRole('combobox'), 'An audience');
+  await choose(page, page.getByRole('combobox', { name: 'Audience', exact: true }), 'Pro plan 165');
   await expect(reachFigure(page)).toHaveText('2');
 
   await toMessage(page, 'Big sale');
@@ -238,7 +239,7 @@ test('PUSH-165 review restates the campaign', async ({ page }) => {
   ]);
   await expect(reviewValue(page, 'Opens')).toHaveText('myapp://sale');
   await expect(reviewValue(page, 'Languages')).toHaveText('1 translation');
-  await expect(reviewValue(page, 'When')).toHaveText(send.at.toLocaleString('en-US', { timeZone: TZ }));
+  await expect(reviewValue(page, 'When')).toHaveText(shownUtc(send.at));
   await expect(reviewValue(page, 'When').locator('svg.lucide-calendar-clock')).toHaveCount(1);
   await expect(actionBar(page)).toHaveText('Scheduling to 2 devices.');
   await expect(page.getByRole('button', { name: 'Schedule campaign', exact: true })).toBeEnabled();
@@ -502,23 +503,29 @@ test('PUSH-183 campaign not found', async ({ page }) => {
     expect([answer.status, messageOf(answer)]).toEqual([404, CAMPAIGN_NOT_FOUND]);
     expect(answer.text).not.toContain('Theirs 183');
   }
-  // Current behaviour: an id that is not a uuid gets a generic 500 with no detail.
+  // An id that is not a uuid is refused before it reaches the database, with no detail from it.
   const malformed = await call('GET', `/api/push-notifications/campaign/${p.project.id}/abc`, p.owner);
-  expect([malformed.status, messageOf(malformed)]).toEqual([500, 'Internal server error']);
-  expect(malformed.text).not.toMatch(/uuid|syntax|postgres|query/i);
+  expect([malformed.status, messageOf(malformed)]).toEqual([400, 'Validation failed (uuid is expected)']);
+  expect(malformed.text).not.toMatch(/syntax|postgres|query/i);
 
   await signIn(page, p.owner);
   await openCampaign(page, p.project.id, own);
   await expect(page.getByRole('heading', { level: 1, name: 'Ours 183' })).toBeVisible();
-  for (const id of [random, theirs, 'abc']) {
+  for (const id of [random, theirs]) {
     await openCampaign(page, p.project.id, id);
+    await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
     await expect(page.getByText(NOT_FOUND_PAGE, { exact: true })).toBeVisible();
     await expect(page.getByText('Theirs 183')).toHaveCount(0);
     const back = page.getByRole('link', { name: 'Back to campaigns' });
     await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/push-notifications`);
   }
+  // A malformed id names no campaign: the page says not found, as for a missing one, with no retry.
+  await openCampaign(page, p.project.id, 'abc');
+  await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
+  await expect(page.getByText(NOT_FOUND_PAGE, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Back to campaigns' }).click();
-  await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
 });
 
 test('PUSH-184 header of a sent campaign', async ({ page }) => {
@@ -536,16 +543,17 @@ test('PUSH-184 header of a sent campaign', async ({ page }) => {
   await openCampaign(page, p.project.id, id);
   await expect(page.getByRole('heading', { level: 1, name: 'Weekend deals', exact: true })).toBeVisible();
   await expect(headingBadges(page)).toHaveText(['Sent']);
+  // The timing and the deep link share the header's description.
   await expect(timingLine(page)).toHaveText(
-    `Sent ${formatUtc(stored.sentAt, true)} · completed ${formatUtc(stored.completedAt, true)}`,
+    `Sent ${shownUtc(stored.sentAt)} · completed ${shownUtc(stored.completedAt)}Opens myapp://deals/7`,
   );
-  await expect(timingLine(page)).toHaveText('Sent Nov 10, 2026 08:15 · completed Nov 10, 2026 08:17');
+  await expect(timingLine(page)).toHaveText('Sent 10 Nov 2026, 08:15 · completed 10 Nov 2026, 08:17Opens myapp://deals/7');
   await expect(page.getByText(/^Opens /)).toHaveText('Opens myapp://deals/7');
   await expect(page.getByRole('button', { name: 'Cancel campaign' })).toHaveCount(0);
 
   await backArrow(page).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
-  await expect(page.getByRole('heading', { name: 'Push Notifications', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Push notifications', exact: true })).toBeVisible();
 });
 
 test('PUSH-185 header of a scheduled campaign', async ({ page }) => {
@@ -557,7 +565,7 @@ test('PUSH-185 header of a scheduled campaign', async ({ page }) => {
   await openCampaign(page, p.project.id, scheduled.id);
   await expect(page.getByRole('heading', { level: 1, name: 'Next month', exact: true })).toBeVisible();
   await expect(headingBadges(page)).toHaveText(['Scheduled']);
-  await expect(timingLine(page)).toHaveText(`Scheduled for ${formatUtc(scheduled.scheduledAt, true)}`);
+  await expect(timingLine(page)).toHaveText(`Scheduled for ${shownUtc(scheduled.scheduledAt)}`);
   await expect(timingLine(page)).not.toContainText('completed');
   await expect(page.getByRole('button', { name: 'Cancel campaign' })).toBeVisible();
 });
@@ -608,7 +616,7 @@ test('PUSH-188 engagement figures', async ({ page }) => {
     ['Impressions', '6'],
     ['Clicks', '3'],
     ['Dismissed', '1'],
-    ['Click-through rate', '30%'],
+    ['Click-through rate', '30.0%'],
   ];
   for (const [label, value] of tiles) await expect(figureTile(page, 'Engagement', label), label).toHaveText(value);
   await expect(engagement.getByText(/^Nothing reported yet\./)).toHaveCount(0);
@@ -660,20 +668,14 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   await signIn(page, p.owner);
   await openCampaign(page, p.project.id, id);
   const delivery = card(page, 'Delivery');
-  // Each badge is a tooltip trigger, which takes over its data-slot.
-  const badges = delivery.locator('[data-slot="tooltip-trigger"]');
-  await expect(badges).toHaveText(['UNREGISTERED × 3', 'SENDER_ID_MISMATCH × 1', 'weird × 1']);
-  const tips: Array<[string, string]> = [
-    ['UNREGISTERED × 3', 'Requested entity was not found.'],
-    ['SENDER_ID_MISMATCH × 1', 'Token belongs to a different Firebase project'],
-    ['weird × 1', 'Reported by Firebase'],
-  ];
-  for (const [badge, tip] of tips) {
-    await badges.filter({ hasText: badge }).hover();
-    await expect(page.getByRole('tooltip')).toHaveText(tip);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-  }
+  // Each failure code is a badge with its meaning written beside it.
+  const groups = delivery.getByRole('listitem');
+  await expect(groups.locator('[data-slot="badge"]')).toHaveText(['UNREGISTERED × 3', 'SENDER_ID_MISMATCH × 1', 'weird × 1']);
+  await expect(groups).toHaveText([
+    'UNREGISTERED × 3Requested entity was not found.',
+    'SENDER_ID_MISMATCH × 1Token belongs to a different Firebase project',
+    'weird × 1Reported by Firebase',
+  ]);
 
   await expect(delivery.getByRole('columnheader')).toHaveText(['Token', 'FCM error']);
   const rows = delivery.locator('tbody tr');
@@ -688,11 +690,15 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   for (const [i, [code, gloss]] of expected.entries()) {
     const cells = rows.nth(i).getByRole('cell');
     await expect(cells.nth(0)).toHaveText(`…${failures[i].token.slice(-10)}`);
-    await expect(cells.nth(0)).toHaveAttribute('title', failures[i].token);
     await expect(cells.nth(1).locator('span.font-mono')).toHaveText(code);
     if (gloss) await expect(cells.nth(1).locator('span.text-muted-foreground')).toHaveText(gloss);
-    else await expect(cells.nth(1).locator('span')).toHaveCount(1);
-    await expect(cells.nth(1)).toHaveAttribute('title', failures[i].error);
+    else await expect(cells.nth(1).locator('span')).toHaveCount(1); // the code alone
+    // The full token and the error as reported open on a click (or tap), in a popover.
+    await cells.nth(0).getByRole('button').click();
+    const details = page.getByRole('dialog');
+    await expect(details.locator('p')).toHaveText(['Token', failures[i].token, 'FCM error', failures[i].error]);
+    await page.keyboard.press('Escape');
+    await expect(details).toHaveCount(0);
   }
   await expect(delivery.getByText('Showing 5 of 250 failures — the rest were not sampled.', { exact: true })).toBeVisible();
 });
@@ -783,7 +789,7 @@ test('PUSH-194 experiment results: verdict ladder', async ({ page }) => {
   for (const [run, verdict] of ladder) {
     await openCampaign(page, p.project.id, run.parent);
     await expect(verdictBox()).toHaveText(verdict);
-    await expect(verdictBox()).not.toHaveClass(/border-green-600/);
+    await expect(verdictBox()).not.toHaveClass(/border-success/);
     await expect(card(page, 'Experiment results').locator('svg.lucide-trophy')).toHaveCount(0);
     await expect(card(page, 'Experiment results').getByText('Leading', { exact: true })).toHaveCount(0);
   }
@@ -801,14 +807,14 @@ test('PUSH-194 experiment results: verdict ladder', async ({ page }) => {
   await openCampaign(page, p.project.id, clear.parent);
   const results = card(page, 'Experiment results');
   await expect(verdictBox()).toHaveText('A is ahead by 3.0 percentage points.');
-  await expect(verdictBox()).toHaveClass(/border-green-600\/30/);
+  await expect(verdictBox()).toHaveClass(/border-success\/30/);
   await expect(verdictBox().locator('svg.lucide-trophy')).toHaveCount(1);
   await expect(results.getByRole('columnheader')).toHaveText(['Variant', 'Recipients', 'Accepted', 'Delivered', 'Clicks', 'CTR']);
   const rows = results.locator('tbody tr');
-  await expect(rows.nth(0).getByRole('cell')).toHaveText([/^A\s*Leading$/, '200', '190', '200', '24', '12%']);
-  await expect(rows.nth(1).getByRole('cell')).toHaveText(['B', '200', '190', '200', '18', '9%']);
-  await expect(rows.nth(0)).toHaveClass(/bg-green-50/);
-  await expect(rows.nth(1)).not.toHaveClass(/bg-green-50/);
+  await expect(rows.nth(0).getByRole('cell')).toHaveText([/^A\s*Leading$/, '200', '190', '200', '24', '12.0%']);
+  await expect(rows.nth(1).getByRole('cell')).toHaveText(['B', '200', '190', '200', '18', '9.0%']);
+  await expect(rows.nth(0)).toHaveClass(/bg-success\/10/);
+  await expect(rows.nth(1)).not.toHaveClass(/bg-success\/10/);
   await expect(rows.nth(0).locator('[data-slot="badge"]')).toHaveText('Leading');
   await expect(rows.nth(1).locator('[data-slot="badge"]')).toHaveCount(0);
   await expect(rows.nth(1).getByRole('link', { name: 'B', exact: true })).toHaveAttribute(
@@ -973,8 +979,10 @@ test('PUSH-209 create a template', async ({ page }) => {
 
   const row = templateRowOnPage(page, 'Weekly promo');
   for (const [i, text] of ['Weekly promo', 'Fridays', 'This week', '0'].entries()) await expect(row.getByRole('cell').nth(i)).toHaveText(text);
-  await expect(row.getByRole('button', { name: 'Edit' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Delete' })).toBeVisible();
+  await withRowMenu(row, async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Edit', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Delete', exact: true })).toBeVisible();
+  });
 
   // Blank optional fields are stored as null.
   await page.getByRole('button', { name: 'New template' }).click();
@@ -1051,7 +1059,7 @@ test('PUSH-215 edit a template', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Templates');
-  await templateRowOnPage(page, 'Weekly promo').getByRole('button', { name: 'Edit' }).click();
+  await pickRowAction(templateRowOnPage(page, 'Weekly promo'), 'Edit');
   const editor = page.getByRole('dialog');
   await expect(editor.getByRole('heading', { name: 'Edit template' })).toBeVisible();
   await expect(dialogField(editor, 'Name *')).toHaveValue('Weekly promo');
@@ -1085,20 +1093,18 @@ test('PUSH-218 delete a template', async ({ page }) => {
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Templates');
   const row = templateRowOnPage(page, 'Weekly promo');
-  const messages: string[] = [];
-  page.once('dialog', (dialog) => {
-    messages.push(`${dialog.type()}: ${dialog.message()}`);
-    void dialog.dismiss();
-  });
-  await row.getByRole('button', { name: 'Delete' }).click();
-  await expect.poll(() => messages).toEqual(['confirm: Delete the template "Weekly promo"? This cannot be undone.']);
+  await pickRowAction(row, 'Delete');
+  const confirm = confirmDialog(page, 'Delete the template "Weekly promo"?');
+  await expect(confirm).toContainText('This cannot be undone.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(row).toHaveCount(1);
   expect(await templateRow(template.id)).toBeDefined();
 
-  page.once('dialog', (dialog) => void dialog.accept());
+  await pickRowAction(row, 'Delete');
   const [answer] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`${TEMPLATES(p.project.id)}/${template.id}`) && r.request().method() === 'DELETE'),
-    row.getByRole('button', { name: 'Delete' }).click(),
+    confirmDialog(page, 'Delete the template "Weekly promo"?').getByRole('button', { name: 'Delete template' }).click(),
   ]);
   expect(answer.status()).toBe(200);
   await expect(row).toHaveCount(0);

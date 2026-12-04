@@ -12,6 +12,7 @@ import { PeopleService } from './people.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RequireProjectPermission } from '../project-access/require-project-permission.decorator';
 import { queryLimit } from '../../common/query-limit';
+import { PersonIdPipe } from './person-id.pipe';
 
 @Controller('projects/:projectId/users')
 @UseGuards(JwtAuthGuard)
@@ -55,7 +56,7 @@ export class PeopleController {
   @Get(':personId')
   async getPersonDetail(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
   ) {
     const person = await this.peopleService.getPersonDetail(projectId, personId);
     if (!person) throw new NotFoundException('Person not found');
@@ -66,7 +67,7 @@ export class PeopleController {
   @Get(':personId/events')
   async getPersonEvents(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('eventName') eventName?: string,
@@ -82,7 +83,7 @@ export class PeopleController {
   @Patch(':personId/traits')
   async updatePersonTraits(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
     @Body() traits: Record<string, unknown>,
   ) {
     const result = await this.peopleService.updatePersonTraits(projectId, personId, traits);

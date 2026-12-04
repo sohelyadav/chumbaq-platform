@@ -397,13 +397,13 @@ export async function choose(trigger: Locator, option: string): Promise<void> {
   await trigger.page().getByRole('option', { name: option, exact: true }).click();
 }
 
-/** The live count in the editor's header: the number and the line under it. */
+/** The live count in the editor's action bar: the number, and the words beside it. */
 export function countFigure(page: Page): Locator {
-  return page.locator('div.min-w-\\[110px\\] > div').first();
+  return page.getByRole('group', { name: 'Matching people' }).locator('span.font-semibold');
 }
 
 export function countCaption(page: Page): Locator {
-  return page.locator('div.min-w-\\[110px\\] > div').nth(1);
+  return page.getByRole('group', { name: 'Matching people' }).locator('span.text-muted-foreground');
 }
 
 /** A table row of a list page, by the name link it holds. */
@@ -458,7 +458,7 @@ export function journeyEventName(page: Page): Locator {
 
 /** The sentence in the editor's sticky bar naming the first problem, or what saving does. */
 export function journeyActionBar(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0 p');
+  return page.locator('[data-slot="page-action-bar"] p');
 }
 
 /** One step's card in the journey editor, by its "Step N" badge. */
@@ -654,9 +654,9 @@ export function ruleBin(card: Locator): Locator {
   return card.getByRole('button').first();
 }
 
-/** The red line under the rules naming the first problem (or the count's error). */
+/** The red notice under the rules naming the first problem (or the count's error). */
 export function problemLine(page: Page): Locator {
-  return page.locator('p.text-destructive').filter({ has: page.locator('svg') });
+  return page.locator('[data-slot="alert"]');
 }
 
 /** The rule counter under the rules ("N of 50 rules"). */

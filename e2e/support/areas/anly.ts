@@ -6,7 +6,9 @@ import { Client } from 'pg';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import { newPersonContext } from '../fixtures';
+import { shownDateTime, shownDay } from '../format';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the analytics specs (ANLY): the Analytics, Attribution, Touchpoints and
@@ -376,9 +378,9 @@ export function collectDialogs(page: Page): string[] {
   return dialogs;
 }
 
-/** The number under a stat card's label on the Analytics page. */
+/** The number on a stat card of the Analytics page, by its label. */
 export function statValue(page: Page, label: string): Locator {
-  return page.getByText(label, { exact: true }).locator('xpath=following-sibling::p[1]');
+  return hookValue(page, label);
 }
 
 /** A card whose title starts with `title` (shadcn cards carry data-slot). */
@@ -403,9 +405,9 @@ export async function scriptsContaining(page: Page, needle: string): Promise<num
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const pad = (n: number) => String(n).padStart(2, '0');
 
-/** date-fns `MMM d, HH:mm:ss` in this machine's zone (the browser's, here). */
+/** The Event log's time column: `27 Nov 2026, 09:16` in this machine's zone (the browser's, here). */
 export function eventTimeLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+  return shownDateTime(at);
 }
 
 /** Waits for a page response whose URL path is exactly `path` (query ignored). */
@@ -463,9 +465,9 @@ export function conversionRaw(p: SdkProject, body: Record<string, unknown>): Pro
   return raw('POST', '/api/conversions', { projectId: p.project.id, ...body }, { apiKey: p.sdkKey, ip: p.owner.ip });
 }
 
-/** The Click Trends card (its title is a plain paragraph, not a card title). */
+/** The Click trends card (its title is a plain paragraph, not a card title). */
 export function clickTrendsCard(page: Page): Locator {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText('Click Trends', { exact: true }) });
+  return page.locator('[data-slot="card"]').filter({ has: page.getByText('Click trends', { exact: true }) });
 }
 
 /** The x-axis labels a Recharts chart drew inside `scope`. */
@@ -473,9 +475,9 @@ export function xAxisLabels(scope: Locator): Locator {
   return scope.locator('.recharts-xAxis .recharts-cartesian-axis-tick-value');
 }
 
-/** date-fns `MMM d` in this machine's zone (the browser's, here). */
+/** "27 Nov" in this machine's zone (the browser's, here). */
 export function dayLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}`;
+  return shownDay(at);
 }
 
 /** Local midnight `days` days ago, plus `hour` hours. */
@@ -484,17 +486,20 @@ export function localDay(days: number, hour = 12): Date {
   return new Date(at.getFullYear(), at.getMonth(), at.getDate(), hour, 0, 0);
 }
 
-/** The bars under a heading in Devices & Browsers ("Operating System", "Browser") as [name, "count (pct%)"]. */
+/** The bars under a heading in Devices & browsers ("Operating system", "Browser") as [name, "count (pct%)"]. */
 export async function barRows(page: Page, heading: string): Promise<string[][]> {
-  const list = cardTitled(page, 'Devices & Browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
+  const list = cardTitled(page, 'Devices & browsers').locator('h4', { hasText: heading }).locator('xpath=following-sibling::div[1]');
   return list.locator(':scope > div').evaluateAll((rows) =>
-    rows.map((row) => Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim())),
+    rows.map((row) => {
+      const [name, count, share] = Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim());
+      return [name, `${count} (${share})`];
+    }),
   );
 }
 
-/** Whether a range or model button is the selected one (the selected one is filled). */
-export async function isSelected(button: Locator): Promise<boolean> {
-  return (await button.getAttribute('class'))?.split(/\s+/).includes('bg-primary') ?? false;
+/** Whether a range tab is the selected one. */
+export async function isSelected(tab: Locator): Promise<boolean> {
+  return (await tab.getAttribute('aria-selected')) === 'true';
 }
 
 /** The query of a request, as an object. */
@@ -516,16 +521,16 @@ export function timeDecayCredits(times: Date[]): number[] {
   return weights.map((w) => Math.round((w / total) * 10000) / 10000);
 }
 
-/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, then shown as a percent. */
+/** A channel's credit as the attribution tables show it: rounded to 2 decimals server-side, shown with exactly two. */
 export function creditLabel(credit: number): string {
-  return `${((Math.round(credit * 100) / 100) * 100).toFixed(1)}%`;
+  return new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Math.round(credit * 100) / 100);
 }
 
 // ---- P1 helpers (anly-p1-02): touchpoints, the event explorer, ingest and erasure
 
 /** The Touchpoints page's User Journey card. */
 export function journeyCard(page: Page): Locator {
-  return cardTitled(page, 'User Journey');
+  return cardTitled(page, 'Journey');
 }
 
 /** The entries of the journey timeline, oldest first as the page lists them. */
@@ -541,9 +546,9 @@ export async function searchJourney(page: Page, distinctId: string, how: 'button
   else await journeyCard(page).getByRole('button', { name: 'Search', exact: true }).click();
 }
 
-/** date-fns `MMM d, yyyy HH:mm:ss` in this machine's zone (the browser's, here). */
+/** "27 Nov 2026, 09:16" in this machine's zone (the browser's, here). */
 export function journeyTimeLabel(at: Date): string {
-  return `${MONTHS[at.getMonth()]} ${at.getDate()}, ${at.getFullYear()} ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`;
+  return shownDateTime(at);
 }
 
 /** A time on a whole second, so the page's seconds and the seed agree. */
@@ -578,16 +583,16 @@ export async function insertEvents(projectId: string, seeds: EventSeed[]): Promi
   });
 }
 
-/** The Event Log's event-name badges, top to bottom. */
+/** The Event log's event-name badges, top to bottom. */
 export async function logEventNames(page: Page): Promise<string[]> {
-  return cardTitled(page, 'Event Log')
+  return cardTitled(page, 'Event log')
     .locator('tbody tr td:nth-child(2) [data-slot="badge"]')
     .evaluateAll((badges) => badges.map((badge) => (badge.textContent ?? '').trim()));
 }
 
-/** Names and counts in Top Events, top to bottom. */
+/** Names and counts in Top events, top to bottom. */
 export async function topEvents(page: Page): Promise<string[][]> {
-  return cardTitled(page, 'Top Events')
+  return cardTitled(page, 'Top events')
     .locator('.space-y-2 > div')
     .evaluateAll((rows) => rows.map((row) => Array.from(row.querySelectorAll(':scope > div:first-child > span')).map((span) => (span.textContent ?? '').trim())));
 }

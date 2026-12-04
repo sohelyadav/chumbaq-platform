@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { format } from 'date-fns';
-import { Plus, Trash2, Webhook, Copy, Check, RotateCw } from 'lucide-react';
+import { Plus, Trash2, Webhook, Copy, Check, RotateCw, MoreVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { StatusBadge } from '@/components/status-badge';
 import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from '@/components/ui/dialog';
 import {
@@ -21,6 +24,13 @@ import { toast } from '@/components/ui/use-toast';
 import { copyText } from '@/lib/clipboard';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
+import { Page, PageHeader } from '@/components/page';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { formatDate } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const EVENT_TYPES = ['click', 'conversion', 'install'];
 
@@ -35,7 +45,7 @@ export default function ProjectWebhooksPage() {
   const { project } = useCurrentProject();
   // Everyone sees the list; only `channels.manage` changes it or sees the URLs.
   const manages = can(project, 'channels.manage');
-  const { data: webhooks, isLoading } = useWebhooks(projectId);
+  const { data: webhooks, isLoading, error, refetch } = useWebhooks(projectId);
   const createWebhook = useCreateWebhook(projectId!);
   const updateWebhook = useUpdateWebhook(projectId!);
   const deleteWebhook = useDeleteWebhook(projectId!);
@@ -58,7 +68,7 @@ export default function ProjectWebhooksPage() {
       setSelectedEvents([]);
       setRevealed({ secret: created.secret, rotated: false });
     } catch (err) {
-      toast({ title: 'Failed to create webhook', description: reasonFrom(err), variant: 'destructive' });
+      toast({ title: 'Could not create webhook', description: reasonFrom(err), variant: 'destructive' });
     }
   };
 
@@ -69,7 +79,7 @@ export default function ProjectWebhooksPage() {
       setRotating(null);
       setRevealed({ secret: rotated.secret, rotated: true });
     } catch {
-      toast({ title: 'Failed to rotate the secret', variant: 'destructive' });
+      toast({ title: 'Could not rotate the secret', variant: 'destructive' });
     }
   };
 
@@ -98,97 +108,121 @@ export default function ProjectWebhooksPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold">Webhooks</h1>
-        {manages && (
-          <Button onClick={() => setShowCreate(true)}>
-            <Plus className="mr-2 h-4 w-4" /> Add Webhook
-          </Button>
-        )}
-      </div>
+    <Page>
+      <PageHeader
+        title="Webhooks"
+        actions={
+          manages && (
+            <Button onClick={() => setShowCreate(true)}>
+              <Plus /> New webhook
+            </Button>
+          )
+        }
+      />
 
-      {isLoading ? (
-        <Card><CardContent className="p-6"><div className="h-20 animate-pulse rounded bg-muted" /></CardContent></Card>
-      ) : (
-        <div className="space-y-3">
-          {webhooks?.map((wh) => (
-            <Card key={wh.id}>
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <Webhook className="h-5 w-5 text-muted-foreground" />
-                    <div>
-                      <p className="font-medium font-mono text-sm">{shownValue(wh.url, project)}</p>
-                      <div className="flex gap-1 mt-1">
-                        {wh.events.map((e) => (
-                          <Badge key={e} variant="outline" className="text-xs">{e}</Badge>
-                        ))}
-                      </div>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {wh.secretHint
-                          ? <>Signing secret ending <span className="font-mono">{wh.secretHint}</span></>
-                          : 'No readable signing secret. Rotate to issue one.'}
-                        {' · '}
-                        {wh.secretRotatedAt
-                          ? `rotated ${format(new Date(wh.secretRotatedAt), 'MMM d, yyyy')}`
-                          : `since ${format(new Date(wh.createdAt), 'MMM d, yyyy')}`}
-                      </p>
+      <TableCard>
+        {isLoading ? (
+          <TableLoading columns={5} rows={3} />
+        ) : error && !webhooks ? (
+          <div className="p-6">
+            <QueryError error={error} onRetry={() => refetch()} what="webhooks" />
+          </div>
+        ) : !webhooks || webhooks.length === 0 ? (
+          <EmptyState
+            icon={Webhook}
+            title="No webhooks configured."
+            description="Add one to receive event notifications."
+          />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>URL</TableHead>
+                <TableHead>Events</TableHead>
+                <TableHead>Secret</TableHead>
+                <TableHead>On</TableHead>
+                <TableHead className="w-12" />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {webhooks.map((wh) => (
+                <TableRow key={wh.id}>
+                  <TableCell className="max-w-xs truncate font-mono text-xs">{shownValue(wh.url, project)}</TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1">
+                      {wh.events.map((e) => (
+                        <Badge key={e} variant="secondary">{e}</Badge>
+                      ))}
                     </div>
-                  </div>
-                  {!manages ? (
-                    <Badge variant={wh.isActive ? 'default' : 'secondary'}>{wh.isActive ? 'On' : 'Off'}</Badge>
-                  ) : (
-                  <div className="flex items-center gap-3">
-                    <Button variant="outline" size="sm" onClick={() => setRotating(wh)}>
-                      <RotateCw className="mr-2 h-4 w-4" /> Rotate secret
-                    </Button>
-                    <Switch
-                      checked={wh.isActive}
-                      onCheckedChange={(checked) =>
-                        updateWebhook.mutate(
-                          { id: wh.id, isActive: checked },
-                          {
-                            onError: (err) =>
-                              toast({
-                                title: checked ? 'Could not turn the webhook on' : 'Could not turn the webhook off',
-                                description: reasonFrom(err),
-                                variant: 'destructive',
-                              }),
-                          },
-                        )
-                      }
-                    />
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => deleteWebhook.mutate(wh.id)}
-                    >
-                      <Trash2 className="h-4 w-4 text-red-500" />
-                    </Button>
-                  </div>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-          {webhooks?.length === 0 && (
-            <Card>
-              <CardContent className="p-8 text-center text-muted-foreground">
-                No webhooks configured. Add one to receive event notifications.
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      )}
+                  </TableCell>
+                  <TableCell className="text-xs text-muted-foreground">
+                    {wh.secretHint
+                      ? <>Signing secret ending <span className="font-mono">{wh.secretHint}</span></>
+                      : 'No readable signing secret. Rotate to issue one.'}
+                    {' · '}
+                    {wh.secretRotatedAt
+                      ? `rotated ${formatDate(wh.secretRotatedAt)}`
+                      : `since ${formatDate(wh.createdAt)}`}
+                  </TableCell>
+                  <TableCell>
+                    {!manages ? (
+                      <StatusBadge kind="webhook" status={wh.isActive ? 'on' : 'off'} />
+                    ) : (
+                      <Switch
+                        checked={wh.isActive}
+                        aria-label={`Turn ${shownValue(wh.url, project)} on or off`}
+                        onCheckedChange={(checked) =>
+                          updateWebhook.mutate(
+                            { id: wh.id, isActive: checked },
+                            {
+                              onError: (err) =>
+                                toast({
+                                  title: checked ? 'Could not turn the webhook on' : 'Could not turn the webhook off',
+                                  description: reasonFrom(err),
+                                  variant: 'destructive',
+                                }),
+                            },
+                          )
+                        }
+                      />
+                    )}
+                  </TableCell>
+                  <TableCell>
+                    {manages && (
+                      <DropdownMenu>
+                        <Tip label={`Actions for ${shownValue(wh.url, project)}`}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={`Actions for ${shownValue(wh.url, project)}`}>
+                              <MoreVertical />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </Tip>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => setRotating(wh)}>
+                            <RotateCw className="size-4" /> Rotate secret
+                          </DropdownMenuItem>
+                          <DropdownMenuSeparator />
+                          <DropdownMenuItem className="text-destructive" onClick={() => deleteWebhook.mutate(wh.id)}>
+                            <Trash2 className="size-4" /> Delete
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
       <Dialog open={showCreate} onOpenChange={setShowCreate}>
         <DialogContent>
-          <DialogHeader><DialogTitle>Add Webhook</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>New webhook</DialogTitle></DialogHeader>
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Endpoint URL</Label>
-              <Input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.com/webhook" />
+              <Label htmlFor="project-webhooks-endpoint-url">Endpoint URL</Label>
+              <Input id="project-webhooks-endpoint-url" value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="https://example.com/webhook" />
             </div>
             <div className="space-y-2">
               <Label>Events</Label>
@@ -209,7 +243,7 @@ export default function ProjectWebhooksPage() {
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowCreate(false)}>Cancel</Button>
             <Button onClick={handleCreate} disabled={createWebhook.isPending}>
-              {createWebhook.isPending ? 'Creating...' : 'Create'}
+              {createWebhook.isPending ? 'Creating...' : 'Create webhook'}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -247,14 +281,16 @@ export default function ProjectWebhooksPage() {
           {revealed && (
             <div className="flex items-center gap-2">
               <code className="flex-1 p-3 bg-muted rounded text-sm font-mono break-all select-all">{revealed.secret}</code>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Copy signing secret"
-                onClick={() => handleCopy(revealed.secret)}
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              <Tip label="Copy signing secret">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Copy signing secret"
+                  onClick={() => handleCopy(revealed.secret)}
+                >
+                  {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                </Button>
+              </Tip>
             </div>
           )}
           <DialogFooter>
@@ -262,6 +298,6 @@ export default function ProjectWebhooksPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

@@ -1,5 +1,4 @@
 import * as React from 'react';
-import { format } from 'date-fns';
 import { CalendarIcon } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
@@ -7,14 +6,36 @@ import { Button } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Input } from '@/components/ui/input';
+import { formatDate, formatDateTime } from '@/lib/format';
 
-interface DateTimePickerProps {
+interface DateTimePickerBase {
   value: Date | undefined;
   onChange: (date: Date | undefined) => void;
   placeholder?: string;
+  /** A day without a time of day; the popover then offers Clear instead. */
+  dateOnly?: boolean;
+  className?: string;
 }
 
-export function DateTimePicker({ value, onChange, placeholder = 'Pick date & time' }: DateTimePickerProps) {
+// A picker's name is its label followed by the date it shows: a visible label (its id with the picker's), or an
+// aria-label where there is no visible one.
+type DateTimePickerProps = DateTimePickerBase &
+  (
+    | { id?: undefined; labelId?: undefined; 'aria-label'?: undefined }
+    | { id: string; labelId: string; 'aria-label'?: undefined }
+    | { id?: undefined; labelId?: undefined; 'aria-label': string }
+  );
+
+export function DateTimePicker({
+  value,
+  onChange,
+  placeholder = 'Pick date & time',
+  dateOnly,
+  id,
+  labelId,
+  'aria-label': ariaLabel,
+  className,
+}: DateTimePickerProps) {
   const [open, setOpen] = React.useState(false);
 
   const handleDateSelect = (day: Date | undefined) => {
@@ -27,6 +48,7 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
       updated.setHours(value.getHours(), value.getMinutes());
     }
     onChange(updated);
+    if (dateOnly) setOpen(false);
   };
 
   const handleTimeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,19 +62,25 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
     ? `${String(value.getHours()).padStart(2, '0')}:${String(value.getMinutes()).padStart(2, '0')}`
     : '';
 
+  const shown = value ? (dateOnly ? formatDate(value) : formatDateTime(value)) : placeholder;
+
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
+          aria-labelledby={id && labelId ? `${labelId} ${id}` : undefined}
+          aria-label={ariaLabel ? `${ariaLabel} ${shown}` : undefined}
           type="button"
           variant="outline"
           className={cn(
             'w-full justify-start text-left font-normal',
-            !value && 'text-muted-foreground'
+            !value && 'text-muted-foreground',
+            className
           )}
         >
           <CalendarIcon className="mr-2 h-4 w-4" />
-          {value ? format(value, 'PPP HH:mm') : placeholder}
+          {shown}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-auto p-0" align="start">
@@ -62,13 +90,24 @@ export function DateTimePicker({ value, onChange, placeholder = 'Pick date & tim
           onSelect={handleDateSelect}
           initialFocus
         />
-        <div className="border-t p-3">
-          <Input
-            type="time"
-            value={timeValue}
-            onChange={handleTimeChange}
-          />
-        </div>
+        {(!dateOnly || value) && (
+          <div className="flex items-center gap-2 border-t p-3">
+            {!dateOnly && <Input type="time" value={timeValue} onChange={handleTimeChange} />}
+            {value && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  onChange(undefined);
+                  setOpen(false);
+                }}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

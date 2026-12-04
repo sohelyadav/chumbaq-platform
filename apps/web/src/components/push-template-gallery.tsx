@@ -59,11 +59,11 @@ function Tile({
       </span>
       <span className="text-xs leading-snug text-muted-foreground">{description}</span>
       <span className="mt-auto flex flex-wrap gap-1 pt-1">
-        <Badge variant="secondary" className="text-[10px]">
+        <Badge variant="secondary">
           {LAYOUT_LABELS[layout]}
         </Badge>
         {badges.map((badge) => (
-          <Badge key={badge} variant="outline" className="text-[10px]">
+          <Badge key={badge} variant="outline">
             {badge}
           </Badge>
         ))}

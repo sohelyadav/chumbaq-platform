@@ -36,6 +36,7 @@ import {
   userHash,
   viewAsToken,
   type PeopleProject,
+  cardTitle,
 } from '../../support/areas/ppl';
 
 /**
@@ -106,7 +107,7 @@ function profilePath(p: PeopleProject, personId: string): string {
 
 async function openProfile(page: Page, p: PeopleProject, personId: string): Promise<void> {
   await page.goto(profilePath(p, personId));
-  await expect(page.getByRole('heading', { name: 'User Profile' })).toBeVisible();
+  await expect(cardTitle(page, 'Profile')).toBeVisible();
 }
 
 /** Opens "Delete person", types the confirmation and answers the dialog. */
@@ -372,7 +373,7 @@ test('PPL-133 Owner erases a signed-in person (recent sign-in)', async ({ page, 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/users$`));
   await expect(page.getByRole('row').filter({ hasText: 'Pre Login' })).toBeVisible();
   await expect(page.getByRole('row').filter({ hasText: 'Asha Rao' })).toHaveCount(0);
-  await expect(page.locator('[data-slot="card"]').filter({ hasText: 'Total Users' })).toHaveText(/^\s*Total Users\s*1\s*$/);
+  await expect(page.locator('[data-slot="card"]').filter({ hasText: 'Total people' })).toHaveText(/^\s*Total people\s*1\s*$/);
 
   expect(await sql(`SELECT id FROM device_identities WHERE project_id = $1 AND external_user_id = $2`, [p.project.id, asha.externalUserId])).toEqual([]);
   for (const table of ['consent_events', 'push_tokens', 'user_events']) {

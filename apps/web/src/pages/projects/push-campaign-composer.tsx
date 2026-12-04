@@ -1,13 +1,17 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useState, useId } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
-  ArrowLeft, Users, Send, CalendarClock, Bell, Smartphone, Link2, Loader2,
-  ChevronDown, FlaskConical, Plus, Trash2, Languages, FileText,
-  MousePointerClick, X, Repeat, Images, Timer, ArrowUp, ArrowDown,
-  Check, ChevronRight, AlertCircle, ClipboardList, Globe,
-  LayoutTemplate, Info,
+  Send, CalendarClock, Smartphone, Link2, Loader2,
+  ChevronDown, FlaskConical, Plus, Trash2, Languages,
+  X, Repeat, Images, Timer, ArrowUp, ArrowDown,
+  Check, ChevronRight, AlertCircle, Globe,
+  Info,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { QueryError } from '@/components/query-error';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
+import { formatDate, formatDateTime } from '@/lib/format';
 import {
   Card, CardContent, CardHeader, CardTitle, CardDescription,
 } from '@/components/ui/card';
@@ -29,7 +33,7 @@ import {
 } from '@/components/ui/dialog';
 import { useProjectUsers, type ProjectUser } from '@/hooks/use-project-users';
 import {
-  PUSH_PRESETS, LAYOUT_LABELS, pushContentCaveats,
+  pushContentCaveats,
   type ActionForm, type CarouselSlideForm,
   type TimerKind, type TimerDurationUnit,
   type PushPreset,
@@ -55,6 +59,7 @@ import {
 import { usePushTemplates, type PushTemplate } from '@/hooks/use-push-templates';
 import { useSegments } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
+import { Tip } from '@/components/tip';
 
 /** One experiment arm as edited in the form — always strings, trimmed and
  * turned into `undefined`/numbers only when building the send payload. */
@@ -193,6 +198,7 @@ function TranslationsEditor({
   onRemove,
   onChange,
 }: TranslationsEditorProps) {
+  const uid = useId();
   return (
     <>
       {rows.length > 0 && (
@@ -201,18 +207,21 @@ function TranslationsEditor({
             <div key={translation.lang} className="space-y-3 rounded-lg border p-4">
               <div className="flex items-center justify-between gap-2">
                 <Badge variant="secondary">{translation.lang}</Badge>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => onRemove(index)}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <Tip label={`Remove ${translation.lang} translation`}>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Remove ${translation.lang} translation`}
+                    onClick={() => onRemove(index)}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </Tip>
               </div>
               <div className="space-y-2">
-                <Label>Title</Label>
-                <Input
+                <Label htmlFor={`${uid}-translation-${index}-title`}>Title</Label>
+                <Input id={`${uid}-translation-${index}-title`}
                   value={translation.title}
                   maxLength={255}
                   onChange={(e) => onChange(index, { title: e.target.value })}
@@ -220,8 +229,8 @@ function TranslationsEditor({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Body</Label>
-                <Textarea
+                <Label htmlFor={`${uid}-translation-${index}-body`}>Body</Label>
+                <Textarea id={`${uid}-translation-${index}-body`}
                   value={translation.body}
                   onChange={(e) => onChange(index, { body: e.target.value })}
                   placeholder={bodyPlaceholder}
@@ -236,8 +245,8 @@ function TranslationsEditor({
 
       <div className="flex items-end gap-2">
         <div className="flex-1 space-y-2">
-          <Label>Language tag</Label>
-          <Input
+          <Label htmlFor={`${uid}-language-tag`}>Language tag</Label>
+          <Input id={`${uid}-language-tag`}
             value={newLang}
             maxLength={35}
             onChange={(e) => onNewLangChange(e.target.value)}
@@ -363,7 +372,7 @@ function getTimerError(
   const sendsAt = scheduledAt ?? new Date();
   if (endsAt.getTime() > sendsAt.getTime()) return null;
   return scheduledAt
-    ? `The countdown ends before this campaign sends on ${scheduledAt.toLocaleString()}, `
+    ? `The countdown ends before this campaign sends on ${formatDateTime(scheduledAt)}, `
       + 'so it would arrive already expired.'
     : 'The countdown has already ended, so it would arrive expired.';
 }
@@ -532,7 +541,7 @@ function describeRecurrence(
   const days = frequency === 'weekly' && daysOfWeek.length > 0
     ? ` on ${[...daysOfWeek].sort((a, b) => a - b).map((d) => WEEKDAYS[d].label).join(', ')}`
     : '';
-  const ending = endsAt ? ` until ${endsAt.toLocaleDateString()}` : ' until you cancel it';
+  const ending = endsAt ? ` until ${formatDate(endsAt)}` : ' until you cancel it';
   return `${cadence}${days} at ${atTime} ${timezone}${ending}`;
 }
 
@@ -597,14 +606,14 @@ function Stepper({
 
         return (
           <div key={step.key} className="flex items-center">
-            <button
+            <Button
               type="button"
+              variant="ghost"
               disabled={!reachable}
               onClick={() => onSelect(step.key)}
               aria-current={isCurrent ? 'step' : undefined}
               className={[
-                'flex items-center gap-2 rounded-md px-3 py-2 text-left transition-colors',
-                reachable ? 'hover:bg-muted' : 'cursor-not-allowed opacity-50',
+                'h-auto min-w-0 shrink gap-2 whitespace-normal px-3 py-2 text-left font-normal',
                 isCurrent ? 'bg-muted' : '',
               ].join(' ')}
             >
@@ -621,9 +630,9 @@ function Stepper({
                 ].join(' ')}
               >
                 {problem ? (
-                  <AlertCircle className="h-3.5 w-3.5" />
+                  <AlertCircle className="size-3.5" />
                 ) : isPast ? (
-                  <Check className="h-3.5 w-3.5" />
+                  <Check className="size-3.5" />
                 ) : (
                   index + 1
                 )}
@@ -634,7 +643,7 @@ function Stepper({
                   {problem ?? step.hint}
                 </span>
               </span>
-            </button>
+            </Button>
             {index < COMPOSER_STEPS.length - 1 && (
               <ChevronRight className="mx-0.5 h-4 w-4 shrink-0 text-muted-foreground/40" />
             )}
@@ -660,11 +669,13 @@ export default function PushCampaignComposerPage() {
   const navigate = useNavigate();
   const backToList = `/projects/${projectId}/push-notifications`;
 
-  const { data: configStatus } = usePushConfigStatus(projectId);
+  const { data: configStatus, error: configError, refetch: refetchConfig } = usePushConfigStatus(projectId);
   const {
     data: segmentsData,
     isLoading: segmentsLoading,
     isError: segmentsError,
+    error: segmentsLoadError,
+    refetch: refetchSegments,
   } = useSegments(projectId);
   const segments = segmentsData ?? [];
   // The gallery always has the built-in presets to show, so a loading state
@@ -1274,10 +1285,10 @@ export default function PushCampaignComposerPage() {
     if (carouselError) return carouselError;
     if (timerError) return timerError;
     if (recurrenceError) return recurrenceError;
-    if (audience === 'segment' && !segmentId) return 'Choose a segment to see its reach.';
+    if (audience === 'segment' && !segmentId) return 'Choose an audience to see its reach.';
     if (devicesError) return devicesError;
     if (audiencePreview.isPending) return 'Calculating reach…';
-    if (audiencePreview.isError) return "Couldn't calculate reach for this audience — try again.";
+    if (audiencePreview.isError) return "Could not calculate reach for this audience. Try again.";
     if (reach === 0) return 'This audience has no reachable devices.';
     if (reach !== undefined) {
       // Recurrence comes first: a repeating campaign never sends now, and
@@ -1305,11 +1316,11 @@ export default function PushCampaignComposerPage() {
    */
   const audienceProblem =
     audience === 'segment' && !segmentId
-      ? 'Choose a segment.'
+      ? 'Choose an audience.'
       : devicesError
         ? devicesError
         : audiencePreview.isError
-          ? "Couldn't calculate reach."
+          ? "Could not calculate reach."
           : reach === 0
             ? 'No reachable devices.'
             : null;
@@ -1497,7 +1508,7 @@ export default function PushCampaignComposerPage() {
         description: recurring
           ? `Repeats ${recurrenceSummary}, reaching about ${result.totalTokens} device(s) each time.`
           : isScheduling
-            ? `Will send to ${result.totalTokens} device(s) at ${sendAt!.toLocaleString()}.`
+            ? `Will send to ${result.totalTokens} device(s) at ${formatDateTime(sendAt)}.`
             : experimentMode
               ? `Splitting ${result.totalTokens} device(s) across ${variants.length} variant(s) and control.`
               : `Sending to ${result.totalTokens} device(s).`,
@@ -1513,30 +1524,28 @@ export default function PushCampaignComposerPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">New push campaign</h1>
-          <p className="text-muted-foreground mt-1">
-            {/* Spelled out because the stepper hides its labels on small
-                screens, where bare numbered circles say nothing. */}
-            Step {stepIndex + 1} of {COMPOSER_STEPS.length} ·{' '}
-            {COMPOSER_STEPS[stepIndex].hint}
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title="New push campaign"
+        back={{ to: backToList, label: 'Push notifications' }}
+        description={
+          // Spelled out because the stepper hides its labels on small
+          // screens, where bare numbered circles say nothing.
+          `Step ${stepIndex + 1} of ${COMPOSER_STEPS.length} · ${COMPOSER_STEPS[stepIndex].hint}`
+        }
+      />
 
-      {!isConfigured && (
-        <Card className="border-destructive/40">
-          <CardContent className="pt-6 text-sm">
+      {configError && !configStatus ? (
+        <QueryError error={configError} onRetry={() => refetchConfig()} what="push status" />
+      ) : configStatus && !isConfigured && (
+        <Alert variant="warning">
+          <AlertDescription>
             Push is not set up for this project, so nothing can be sent yet.
-            Add your Firebase or Apple credentials under Settings on the push
-            notifications page.
-          </CardContent>
-        </Card>
+            Add your Firebase or Apple credentials under{' '}
+            <Link to={`${backToList}?tab=settings`} className="underline">Settings</Link>{' '}
+            on the push notifications page.
+          </AlertDescription>
+        </Alert>
       )}
 
       <Stepper
@@ -1553,20 +1562,18 @@ export default function PushCampaignComposerPage() {
       {/* ── 1. Audience ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" /> Audience
-          </CardTitle>
+          <CardTitle>Audience</CardTitle>
           <CardDescription>Who receives this campaign.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
-              <Label>Send to</Label>
+              <Label htmlFor="push-campaign-composer-send-to">Send to</Label>
               <Select
                 value={audience}
                 onValueChange={(v) => setAudience(v as typeof audience)}
               >
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger id="push-campaign-composer-send-to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone in this project</SelectItem>
                   <SelectItem
@@ -1574,12 +1581,12 @@ export default function PushCampaignComposerPage() {
                     disabled={!segmentsLoading && !segmentsError && segments.length === 0}
                   >
                     {segmentsLoading
-                      ? 'A segment (loading…)'
+                      ? 'An audience (loading…)'
                       : segmentsError
-                        ? 'A segment (couldn’t load)'
+                        ? 'An audience (could not load)'
                         : segments.length === 0
-                          ? 'A segment (none defined)'
-                          : 'A segment'}
+                          ? 'An audience (none defined)'
+                          : 'An audience'}
                   </SelectItem>
                   <SelectItem value="devices">Specific devices</SelectItem>
                 </SelectContent>
@@ -1588,19 +1595,17 @@ export default function PushCampaignComposerPage() {
 
             {audience === 'segment' && (
               <div className="space-y-2">
-                <Label>Segment</Label>
+                <Label htmlFor="push-campaign-composer-audience">Audience</Label>
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                  <SelectTrigger id="push-campaign-composer-audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
                     {segments.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-                {segmentsError && (
-                  <p className="text-xs text-destructive">
-                    Couldn&rsquo;t load segments. Reload the page to try again.
-                  </p>
+                {segmentsError && !segmentsData && (
+                  <QueryError error={segmentsLoadError} onRetry={() => refetchSegments()} what="audiences" />
                 )}
               </div>
             )}
@@ -1625,8 +1630,8 @@ export default function PushCampaignComposerPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Search</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-search">Search</Label>
+                  <Input id="push-campaign-composer-search"
                     value={deviceSearch}
                     onChange={(e) => setDeviceSearch(e.target.value)}
                     placeholder="Name, email or distinct id"
@@ -1634,14 +1639,14 @@ export default function PushCampaignComposerPage() {
                 </div>
                 <div className="flex items-start justify-between rounded-lg border p-3">
                   <div className="space-y-0.5 pr-4">
-                    <Label>Show unreachable</Label>
+                    <Label htmlFor="push-campaign-composer-show-unreachable">Show unreachable</Label>
                     <p className="text-xs text-muted-foreground">
                       Identities holding no active push token. Selecting one
                       adds nothing to the send, so they are left out unless
                       you ask for them.
                     </p>
                   </div>
-                  <Switch checked={showUnreachable} onCheckedChange={setShowUnreachable} />
+                  <Switch id="push-campaign-composer-show-unreachable" checked={showUnreachable} onCheckedChange={setShowUnreachable} />
                 </div>
               </div>
 
@@ -1677,13 +1682,18 @@ export default function PushCampaignComposerPage() {
                         {!user.pushEnabled && (
                           <span className="text-destructive">no push token</span>
                         )}
-                        <button
-                          type="button"
-                          aria-label={`Remove ${user.displayName}`}
-                          onClick={() => removeDevice(user.id)}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
+                        <Tip label={<>{`Remove ${user.displayName}`}</>}>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-xs"
+                              className="size-4"
+                              aria-label={`Remove ${user.displayName}`}
+                              onClick={() => removeDevice(user.id)}
+                            >
+                              <X />
+                            </Button>
+                          </Tip>
                       </Badge>
                     ))}
                   </div>
@@ -1806,7 +1816,7 @@ export default function PushCampaignComposerPage() {
           <div className="rounded-lg border bg-muted/30 p-4">
             {audience === 'segment' && !segmentId ? (
               <p className="text-sm text-muted-foreground">
-                Pick a segment to see its reach.
+                Pick an audience to see its reach.
               </p>
             ) : audience === 'devices' && selectedDevices.length === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -1816,11 +1826,12 @@ export default function PushCampaignComposerPage() {
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" /> Counting devices…
               </p>
-            ) : audiencePreview.isError ? (
-              <p className="text-sm text-destructive">
-                Couldn&rsquo;t calculate reach for this audience. Try changing the
-                audience or reloading the page.
-              </p>
+            ) : audiencePreview.isError && !audiencePreview.data ? (
+              <QueryError
+                error={audiencePreview.error}
+                onRetry={() => audiencePreview.variables && audiencePreview.mutate(audiencePreview.variables)}
+                what="reach for this audience"
+              />
             ) : audiencePreview.data ? (
               <div>
                 <p className="text-3xl font-semibold">
@@ -1831,7 +1842,7 @@ export default function PushCampaignComposerPage() {
                   {audiencePreview.data.deviceCount !== null &&
                     audiencePreview.data.deviceCount !==
                       audiencePreview.data.totalTokens &&
-                    ` — ${audience === 'devices' ? 'the selection covers' : 'the segment matches'} ${audiencePreview.data.deviceCount}, the rest have no push token`}
+                    ` — ${audience === 'devices' ? 'the selection covers' : 'the audience matches'} ${audiencePreview.data.deviceCount}, the rest have no push token`}
                   .
                 </p>
               </div>
@@ -1852,9 +1863,7 @@ export default function PushCampaignComposerPage() {
               decision that comes first, not one offered halfway down. */}
           <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <LayoutTemplate className="h-5 w-5" /> Template
-              </CardTitle>
+              <CardTitle>Template</CardTitle>
               <CardDescription>
                 Pick a shape to begin from, then edit everything below. A
                 preset is a starting point, not a constraint.
@@ -1890,13 +1899,11 @@ export default function PushCampaignComposerPage() {
       {/* ── 2. Message ──────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="h-5 w-5" /> Message
-          </CardTitle>
+          <CardTitle>Message</CardTitle>
           <CardDescription>
             {experimentMode
               ? 'Shared defaults, plus what each variant says.'
-              : 'What the user sees.'}
+              : 'What people see.'}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -1936,13 +1943,18 @@ export default function PushCampaignComposerPage() {
                 {Object.entries(customData).map(([key, value]) => (
                   <Badge key={key} variant="secondary" className="gap-1 font-normal">
                     {key}: {value}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${key}`}
-                      onClick={() => removeDataKey(key)}
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
+                    <Tip label={<>{`Remove ${key}`}</>}>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-xs"
+                          className="size-4"
+                          aria-label={`Remove ${key}`}
+                          onClick={() => removeDataKey(key)}
+                        >
+                          <X />
+                        </Button>
+                      </Tip>
                   </Badge>
                 ))}
               </div>
@@ -1956,7 +1968,7 @@ export default function PushCampaignComposerPage() {
 
           <div className="flex items-start justify-between rounded-lg border p-4">
             <div className="space-y-0.5 pr-4">
-              <Label className="flex items-center gap-2">
+              <Label htmlFor="push-composer-ab-experiment" className="flex items-center gap-2">
                 <FlaskConical className="h-4 w-4" /> A/B experiment
               </Label>
               <p className="text-xs text-muted-foreground">
@@ -1966,13 +1978,13 @@ export default function PushCampaignComposerPage() {
                 actually moved the needle.
               </p>
             </div>
-            <Switch checked={experimentMode} onCheckedChange={handleExperimentToggle} />
+            <Switch id="push-composer-ab-experiment" checked={experimentMode} onCheckedChange={handleExperimentToggle} />
           </div>
 
           {experimentMode ? (
             <div className="space-y-2">
-              <Label>Campaign name *</Label>
-              <Input
+              <Label htmlFor="push-campaign-composer-campaign-name">Campaign name *</Label>
+              <Input id="push-campaign-composer-campaign-name"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g. Weekend sale headline test"
@@ -1986,13 +1998,13 @@ export default function PushCampaignComposerPage() {
           ) : (
             <div className="flex items-start justify-between rounded-lg border p-4">
               <div className="space-y-0.5 pr-4">
-                <Label>Silent push</Label>
+                <Label htmlFor="push-campaign-composer-silent-push">Silent push</Label>
                 <p className="text-xs text-muted-foreground">
                   Wakes the app with data but shows nothing. There is no visible
                   notification at all, so title, body and image are not sent.
                 </p>
               </div>
-              <Switch checked={silent} onCheckedChange={setSilent} />
+              <Switch id="push-campaign-composer-silent-push" checked={silent} onCheckedChange={setSilent} />
             </div>
           )}
 
@@ -2008,8 +2020,8 @@ export default function PushCampaignComposerPage() {
           {experimentMode ? (
             <>
               <div className="space-y-2">
-                <Label>Default body</Label>
-                <Textarea
+                <Label htmlFor="push-campaign-composer-default-body">Default body</Label>
+                <Textarea id="push-campaign-composer-default-body"
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
                   placeholder="Used by any variant that leaves its own body blank"
@@ -2018,8 +2030,8 @@ export default function PushCampaignComposerPage() {
                 />
               </div>
               <div className="space-y-2">
-                <Label>Default image URL</Label>
-                <Input
+                <Label htmlFor="push-campaign-composer-default-image-url">Default image URL</Label>
+                <Input id="push-campaign-composer-default-image-url"
                   value={imageUrl}
                   onChange={(e) => setImageUrl(e.target.value)}
                   placeholder="Used by any variant that leaves its own image blank"
@@ -2038,8 +2050,8 @@ export default function PushCampaignComposerPage() {
             !silent && (
               <>
                 <div className="space-y-2">
-                  <Label>Title *</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-title">Title *</Label>
+                  <Input id="push-campaign-composer-title"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Your order has shipped"
@@ -2047,8 +2059,8 @@ export default function PushCampaignComposerPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Body</Label>
-                  <Textarea
+                  <Label htmlFor="push-campaign-composer-body">Body</Label>
+                  <Textarea id="push-campaign-composer-body"
                     value={body}
                     onChange={(e) => setBody(e.target.value)}
                     placeholder="Supporting line shown under the title"
@@ -2057,8 +2069,8 @@ export default function PushCampaignComposerPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Image URL</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-image-url">Image URL</Label>
+                  <Input id="push-campaign-composer-image-url"
                     value={imageUrl}
                     onChange={(e) => setImageUrl(e.target.value)}
                     placeholder="https://example.com/banner.png"
@@ -2148,10 +2160,10 @@ export default function PushCampaignComposerPage() {
           <Separator />
 
           <div className="space-y-2">
-            <Label className="flex items-center gap-2">
+            <Label htmlFor="push-composer-deep-link" className="flex items-center gap-2">
               <Link2 className="h-4 w-4" /> {experimentMode ? 'Default deep link' : 'Deep link'}
             </Label>
-            <Input
+            <Input id="push-composer-deep-link"
               value={deepLinkUrl}
               onChange={(e) => setDeepLinkUrl(e.target.value)}
               placeholder={
@@ -2179,7 +2191,7 @@ export default function PushCampaignComposerPage() {
               <div className="space-y-2 rounded-lg border p-4">
                 <div className="flex items-start justify-between gap-4">
                   <div className="space-y-0.5 pr-4">
-                    <Label>Control group</Label>
+                    <Label htmlFor="push-campaign-composer-control-group">Control group</Label>
                     <p className="text-xs text-muted-foreground">
                       Held back and sent nothing at all — not even the
                       fallback copy above — so the campaign&rsquo;s effect can
@@ -2187,7 +2199,7 @@ export default function PushCampaignComposerPage() {
                     </p>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Input
+                    <Input id="push-campaign-composer-control-group"
                       type="number"
                       min={0}
                       max={50}
@@ -2235,30 +2247,33 @@ export default function PushCampaignComposerPage() {
                             {variantRecipients[index] === 1 ? 'person' : 'people'}
                           </span>
                         )}
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => removeVariant(index)}
-                          disabled={variants.length <= 2}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Tip label={`Remove variant ${index + 1}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove variant ${index + 1}`}
+                            onClick={() => removeVariant(index)}
+                            disabled={variants.length <= 2}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </Tip>
                       </div>
                     </div>
 
                     <div className="grid gap-4 sm:grid-cols-[6rem_1fr_7rem]">
                       <div className="space-y-2">
-                        <Label>Key</Label>
-                        <Input
+                        <Label htmlFor={`variant-${index}-key`}>Key</Label>
+                        <Input id={`variant-${index}-key`}
                           value={variant.key}
                           maxLength={16}
                           onChange={(e) => updateVariant(index, { key: e.target.value })}
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Title *</Label>
-                        <Input
+                        <Label htmlFor={`variant-${index}-title`}>Title *</Label>
+                        <Input id={`variant-${index}-title`}
                           value={variant.title}
                           maxLength={255}
                           onChange={(e) => updateVariant(index, { title: e.target.value })}
@@ -2266,9 +2281,9 @@ export default function PushCampaignComposerPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Weight</Label>
+                        <Label htmlFor={`variant-${index}-weight`}>Weight</Label>
                         <div className="flex items-center gap-1">
-                          <Input
+                          <Input id={`variant-${index}-weight`}
                             type="number"
                             min={0}
                             max={100}
@@ -2283,8 +2298,8 @@ export default function PushCampaignComposerPage() {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Body</Label>
-                      <Textarea
+                      <Label htmlFor={`variant-${index}-body`}>Body</Label>
+                      <Textarea id={`variant-${index}-body`}
                         value={variant.body}
                         onChange={(e) => updateVariant(index, { body: e.target.value })}
                         placeholder="Leave blank to use the default body above"
@@ -2294,16 +2309,16 @@ export default function PushCampaignComposerPage() {
                     </div>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>Image URL</Label>
-                        <Input
+                        <Label htmlFor={`variant-${index}-image-url`}>Image URL</Label>
+                        <Input id={`variant-${index}-image-url`}
                           value={variant.imageUrl}
                           onChange={(e) => updateVariant(index, { imageUrl: e.target.value })}
                           placeholder="Leave blank to use the default image above"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Deep link</Label>
-                        <Input
+                        <Label htmlFor={`variant-${index}-deep-link`}>Deep link</Label>
+                        <Input id={`variant-${index}-deep-link`}
                           value={variant.deepLinkUrl}
                           onChange={(e) => updateVariant(index, { deepLinkUrl: e.target.value })}
                           placeholder="Leave blank to use the default deep link above"
@@ -2372,9 +2387,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <MousePointerClick className="h-5 w-5" /> Action buttons
-                </CardTitle>
+                <CardTitle>Action buttons</CardTitle>
                 <CardDescription>
                   Optional buttons under the notification. Leave this alone for
                   a message that just opens the app when tapped.
@@ -2419,20 +2432,23 @@ export default function PushCampaignComposerPage() {
                 <div key={index} className="space-y-3 rounded-lg border p-4">
                   <div className="flex items-center justify-between gap-2">
                     <Badge variant="secondary">Button {index + 1}</Badge>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeAction(index)}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
+                    <Tip label={`Remove button ${index + 1}`}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Remove button ${index + 1}`}
+                        onClick={() => removeAction(index)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </Tip>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>Id *</Label>
-                      <Input
+                      <Label htmlFor={`action-${index}-id`}>Id *</Label>
+                      <Input id={`action-${index}-id`}
                         value={action.id}
                         maxLength={64}
                         onChange={(e) => updateAction(index, { id: e.target.value })}
@@ -2440,8 +2456,8 @@ export default function PushCampaignComposerPage() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label>Title *</Label>
-                      <Input
+                      <Label htmlFor={`action-${index}-title`}>Title *</Label>
+                      <Input id={`action-${index}-title`}
                         value={action.title}
                         maxLength={64}
                         onChange={(e) => updateAction(index, { title: e.target.value })}
@@ -2451,8 +2467,8 @@ export default function PushCampaignComposerPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <Label>Deep link</Label>
-                    <Input
+                    <Label htmlFor={`action-${index}-deep-link`}>Deep link</Label>
+                    <Input id={`action-${index}-deep-link`}
                       value={action.deepLinkUrl}
                       onChange={(e) => updateAction(index, { deepLinkUrl: e.target.value })}
                       placeholder="Leave blank to use the campaign's deep link above"
@@ -2477,8 +2493,8 @@ export default function PushCampaignComposerPage() {
               <Separator />
 
               <div className="space-y-2">
-                <Label>iOS category</Label>
-                <Input
+                <Label htmlFor="push-campaign-composer-ios-category">iOS category</Label>
+                <Input id="push-campaign-composer-ios-category"
                   value={iosCategory}
                   maxLength={64}
                   onChange={(e) => setIosCategory(e.target.value)}
@@ -2502,9 +2518,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Images className="h-5 w-5" /> Carousel &amp; countdown
-                </CardTitle>
+                <CardTitle>Carousel &amp; countdown</CardTitle>
                 <CardDescription>
                   Optional images to page through and a countdown to a
                   deadline. Leave this alone for an ordinary notification.
@@ -2571,41 +2585,47 @@ export default function PushCampaignComposerPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Badge variant="secondary">Slide {index + 1}</Badge>
                       <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Move slide ${index + 1} earlier`}
-                          disabled={index === 0}
-                          onClick={() => moveSlide(index, -1)}
-                        >
-                          <ArrowUp className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Move slide ${index + 1} later`}
-                          disabled={index === carousel.length - 1}
-                          onClick={() => moveSlide(index, 1)}
-                        >
-                          <ArrowDown className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          aria-label={`Remove slide ${index + 1}`}
-                          onClick={() => removeSlide(index)}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <Tip label={`Move slide ${index + 1} earlier`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Move slide ${index + 1} earlier`}
+                            disabled={index === 0}
+                            onClick={() => moveSlide(index, -1)}
+                          >
+                            <ArrowUp className="h-4 w-4" />
+                          </Button>
+                        </Tip>
+                        <Tip label={`Move slide ${index + 1} later`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Move slide ${index + 1} later`}
+                            disabled={index === carousel.length - 1}
+                            onClick={() => moveSlide(index, 1)}
+                          >
+                            <ArrowDown className="h-4 w-4" />
+                          </Button>
+                        </Tip>
+                        <Tip label={`Remove slide ${index + 1}`}>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            aria-label={`Remove slide ${index + 1}`}
+                            onClick={() => removeSlide(index)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </Tip>
                       </div>
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Image URL *</Label>
-                      <Input
+                      <Label htmlFor={`slide-${index}-image-url`}>Image URL *</Label>
+                      <Input id={`slide-${index}-image-url`}
                         value={slide.imageUrl}
                         onChange={(e) => updateSlide(index, { imageUrl: e.target.value })}
                         placeholder="https://example.com/slide.png"
@@ -2614,8 +2634,8 @@ export default function PushCampaignComposerPage() {
 
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>Caption</Label>
-                        <Input
+                        <Label htmlFor={`slide-${index}-caption`}>Caption</Label>
+                        <Input id={`slide-${index}-caption`}
                           value={slide.caption}
                           maxLength={255}
                           onChange={(e) => updateSlide(index, { caption: e.target.value })}
@@ -2623,8 +2643,8 @@ export default function PushCampaignComposerPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Deep link</Label>
-                        <Input
+                        <Label htmlFor={`slide-${index}-deep-link`}>Deep link</Label>
+                        <Input id={`slide-${index}-deep-link`}
                           value={slide.deepLinkUrl}
                           onChange={(e) => updateSlide(index, { deepLinkUrl: e.target.value })}
                           placeholder="Leave blank to use the campaign's deep link"
@@ -2673,12 +2693,12 @@ export default function PushCampaignComposerPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Countdown type</Label>
+                  <Label htmlFor="push-campaign-composer-countdown-type">Countdown type</Label>
                   <Select
                     value={timerKind}
                     onValueChange={(v) => setTimerKind(v as TimerKind)}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger id="push-campaign-composer-countdown-type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2695,8 +2715,8 @@ export default function PushCampaignComposerPage() {
 
                 {timerKind === 'fixed' ? (
                   <div className="space-y-2">
-                    <Label>Ends at</Label>
-                    <DateTimePicker
+                    <Label htmlFor="push-composer-timer-ends-at" id="push-composer-timer-ends-at-label">Ends at</Label>
+                    <DateTimePicker id="push-composer-timer-ends-at" labelId="push-composer-timer-ends-at-label"
                       value={timerEndsAt}
                       onChange={setTimerEndsAt}
                       placeholder="No countdown"
@@ -2705,15 +2725,15 @@ export default function PushCampaignComposerPage() {
                       {!timerEndsAt
                         ? 'Leave this empty to send without a countdown.'
                         : scheduledSendAt
-                          ? `Checked against ${scheduledSendAt.toLocaleString()}, when this campaign goes out — not against now, or a countdown could be over before anyone receives it.`
+                          ? `Checked against ${formatDateTime(scheduledSendAt)}, when this campaign goes out — not against now, or a countdown could be over before anyone receives it.`
                           : 'This campaign goes out as soon as you submit, so the countdown is checked against now.'}
                     </p>
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Label>Ends after each send</Label>
+                    <Label htmlFor="push-campaign-composer-ends-after-each-send">Ends after each send</Label>
                     <div className="flex gap-2">
-                      <Input
+                      <Input id="push-campaign-composer-ends-after-each-send"
                         type="number"
                         min={0}
                         step="any"
@@ -2726,7 +2746,7 @@ export default function PushCampaignComposerPage() {
                         value={timerDurationUnit}
                         onValueChange={(v) => setTimerDurationUnit(v as TimerDurationUnit)}
                       >
-                        <SelectTrigger className="w-28">
+                        <SelectTrigger aria-label="Countdown unit" className="w-28">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -2747,8 +2767,8 @@ export default function PushCampaignComposerPage() {
                   <>
                     <div className="grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>Title once it has ended</Label>
-                        <Input
+                        <Label htmlFor="push-campaign-composer-title-once-it-has-ended">Title once it has ended</Label>
+                        <Input id="push-campaign-composer-title-once-it-has-ended"
                           value={timerExpiredTitle}
                           maxLength={255}
                           onChange={(e) => setTimerExpiredTitle(e.target.value)}
@@ -2756,8 +2776,8 @@ export default function PushCampaignComposerPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Body once it has ended</Label>
-                        <Textarea
+                        <Label htmlFor="push-campaign-composer-body-once-it-has-ended">Body once it has ended</Label>
+                        <Textarea id="push-campaign-composer-body-once-it-has-ended"
                           value={timerExpiredBody}
                           onChange={(e) => setTimerExpiredBody(e.target.value)}
                           placeholder="Leave blank to keep the body above"
@@ -2792,7 +2812,7 @@ export default function PushCampaignComposerPage() {
                 {timerKind === 'fixed' && timerEndsAt && recurring && (
                   <p className="text-xs text-muted-foreground">
                     A fixed end is one instant shared by every occurrence, so
-                    each one after {timerEndsAt.toLocaleString()} arrives
+                    each one after {formatDateTime(timerEndsAt)} arrives
                     expired and shows the copy above. Switch to a duration to
                     give every occurrence a fresh countdown.
                   </p>
@@ -2817,9 +2837,7 @@ export default function PushCampaignComposerPage() {
             <aside className="h-fit lg:sticky lg:top-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-base">
-                    <Smartphone className="h-4 w-4" /> Preview
-                  </CardTitle>
+                  <CardTitle>Preview</CardTitle>
                   <CardDescription>
                     How this will be drawn. Personalisation tokens are shown
                     as written — each recipient sees their own value.
@@ -2846,9 +2864,7 @@ export default function PushCampaignComposerPage() {
           <CardHeader>
             <CollapsibleTrigger className="flex w-full items-center justify-between text-left">
               <div>
-                <CardTitle className="flex items-center gap-2">
-                  <Smartphone className="h-5 w-5" /> Delivery options
-                </CardTitle>
+                <CardTitle>Delivery options</CardTitle>
                 <CardDescription>
                   Transport behaviour and per-platform settings. Sensible
                   defaults apply if you leave these alone.
@@ -2866,12 +2882,12 @@ export default function PushCampaignComposerPage() {
             <CardContent className="space-y-6">
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Priority</Label>
+                  <Label htmlFor="push-campaign-composer-priority">Priority</Label>
                   <Select
                     value={priority}
                     onValueChange={(v) => setPriority(v as typeof priority)}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="push-campaign-composer-priority"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="default">Provider default</SelectItem>
                       <SelectItem value="high">High — deliver promptly</SelectItem>
@@ -2880,8 +2896,8 @@ export default function PushCampaignComposerPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Time to live (seconds)</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-time-to-live-seconds">Time to live (seconds)</Label>
+                  <Input id="push-campaign-composer-time-to-live-seconds"
                     type="number"
                     min={0}
                     value={ttlSeconds}
@@ -2890,8 +2906,8 @@ export default function PushCampaignComposerPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Collapse key</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-collapse-key">Collapse key</Label>
+                  <Input id="push-campaign-composer-collapse-key"
                     value={collapseKey}
                     onChange={(e) => setCollapseKey(e.target.value)}
                     placeholder="e.g. order-updates"
@@ -2908,8 +2924,8 @@ export default function PushCampaignComposerPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Android notification channel</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-android-notification-channel">Android notification channel</Label>
+                  <Input id="push-campaign-composer-android-notification-channel"
                     value={androidChannelId}
                     onChange={(e) => setAndroidChannelId(e.target.value)}
                     placeholder="e.g. promotions"
@@ -2920,24 +2936,24 @@ export default function PushCampaignComposerPage() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Android sound</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-android-sound">Android sound</Label>
+                  <Input id="push-campaign-composer-android-sound"
                     value={androidSound}
                     onChange={(e) => setAndroidSound(e.target.value)}
                     placeholder="e.g. default"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>iOS sound</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-ios-sound">iOS sound</Label>
+                  <Input id="push-campaign-composer-ios-sound"
                     value={iosSound}
                     onChange={(e) => setIosSound(e.target.value)}
                     placeholder="e.g. default"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>iOS badge</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-ios-badge">iOS badge</Label>
+                  <Input id="push-campaign-composer-ios-badge"
                     type="number"
                     min={0}
                     value={iosBadge}
@@ -2946,8 +2962,8 @@ export default function PushCampaignComposerPage() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>iOS thread id</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-ios-thread-id">iOS thread id</Label>
+                  <Input id="push-campaign-composer-ios-thread-id"
                     value={iosThreadId}
                     onChange={(e) => setIosThreadId(e.target.value)}
                     placeholder="Groups related notifications"
@@ -2968,15 +2984,13 @@ export default function PushCampaignComposerPage() {
       {/* ── 6. Schedule ─────────────────────────────────────────── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <CalendarClock className="h-5 w-5" /> Schedule
-          </CardTitle>
+          <CardTitle>Schedule</CardTitle>
           <CardDescription>When this campaign goes out.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex items-start justify-between rounded-lg border p-4">
             <div className="space-y-0.5 pr-4">
-              <Label>Deliver in each recipient's local time</Label>
+              <Label htmlFor="push-composer-local-time-delivery">Deliver in each recipient's local time</Label>
               <p className="text-xs text-muted-foreground">
                 Sends at the same time on every recipient's own clock rather
                 than one instant worldwide. The campaign is split into one send
@@ -2989,7 +3003,7 @@ export default function PushCampaignComposerPage() {
                 </p>
               )}
             </div>
-            <Switch
+            <Switch id="push-composer-local-time-delivery"
               checked={localDelivery}
               disabled={sendTimeOptimised}
               onCheckedChange={setLocalTimeDelivery}
@@ -2998,14 +3012,14 @@ export default function PushCampaignComposerPage() {
 
           <div className="flex items-start justify-between rounded-lg border p-4">
             <div className="space-y-0.5 pr-4">
-              <Label>Optimise send time per recipient</Label>
+              <Label htmlFor="push-campaign-composer-optimise-send-time-per-recipient">Optimise send time per recipient</Label>
               <p className="text-xs text-muted-foreground">
                 Chooses each recipient&rsquo;s hour from the hours they have
                 clicked notifications before, instead of one fixed local time
                 for everyone.
               </p>
             </div>
-            <Switch
+            <Switch id="push-campaign-composer-optimise-send-time-per-recipient"
               checked={sendTimeOptimised}
               onCheckedChange={handleSendTimeOptimisedToggle}
             />
@@ -3031,8 +3045,8 @@ export default function PushCampaignComposerPage() {
             </div>
           ) : localDelivery ? (
             <div className="space-y-2">
-              <Label>Local time</Label>
-              <Input
+              <Label htmlFor="push-campaign-composer-local-time">Local time</Label>
+              <Input id="push-campaign-composer-local-time"
                 type="time"
                 className="max-w-[10rem]"
                 value={localSendTime}
@@ -3049,7 +3063,7 @@ export default function PushCampaignComposerPage() {
 
           <div className="flex items-start justify-between rounded-lg border p-4">
             <div className="space-y-0.5 pr-4">
-              <Label className="flex items-center gap-2">
+              <Label htmlFor="push-composer-repeat" className="flex items-center gap-2">
                 <Repeat className="h-4 w-4" /> Repeat
               </Label>
               <p className="text-xs text-muted-foreground">
@@ -3059,19 +3073,19 @@ export default function PushCampaignComposerPage() {
                 sent on its own.
               </p>
             </div>
-            <Switch checked={recurring} onCheckedChange={setRecurring} />
+            <Switch id="push-composer-repeat" checked={recurring} onCheckedChange={setRecurring} />
           </div>
 
           {recurring && (
             <div className="space-y-4 rounded-lg border p-4">
               <div className="grid gap-4 sm:grid-cols-3">
                 <div className="space-y-2">
-                  <Label>Frequency</Label>
+                  <Label htmlFor="push-campaign-composer-frequency">Frequency</Label>
                   <Select
                     value={recurrenceFrequency}
                     onValueChange={(v) => setRecurrenceFrequency(v as RecurrenceFrequency)}
                   >
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="push-campaign-composer-frequency"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="daily">Daily</SelectItem>
                       <SelectItem value="weekly">Weekly</SelectItem>
@@ -3080,9 +3094,9 @@ export default function PushCampaignComposerPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Repeat every</Label>
+                  <Label htmlFor="push-campaign-composer-repeat-every">Repeat every</Label>
                   <div className="flex items-center gap-2">
-                    <Input
+                    <Input id="push-campaign-composer-repeat-every"
                       type="number"
                       min={1}
                       max={52}
@@ -3095,8 +3109,8 @@ export default function PushCampaignComposerPage() {
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <Label>At</Label>
-                  <Input
+                  <Label htmlFor="push-campaign-composer-at">At</Label>
+                  <Input id="push-campaign-composer-at"
                     type="time"
                     value={recurrenceAtTime}
                     onChange={(e) => setRecurrenceAtTime(e.target.value)}
@@ -3132,9 +3146,9 @@ export default function PushCampaignComposerPage() {
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Timezone</Label>
+                  <Label htmlFor="push-campaign-composer-timezone">Timezone</Label>
                   <Select value={recurrenceTimezone} onValueChange={setRecurrenceTimezone}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectTrigger id="push-campaign-composer-timezone"><SelectValue /></SelectTrigger>
                     <SelectContent className="max-h-72">
                       {TIMEZONES.map((tz) => (
                         <SelectItem key={tz} value={tz}>{tz}</SelectItem>
@@ -3147,8 +3161,8 @@ export default function PushCampaignComposerPage() {
                   </p>
                 </div>
                 <div className="space-y-2">
-                  <Label>Ends</Label>
-                  <DateTimePicker
+                  <Label htmlFor="push-composer-recurrence-ends" id="push-composer-recurrence-ends-label">Ends</Label>
+                  <DateTimePicker id="push-composer-recurrence-ends" labelId="push-composer-recurrence-ends-label"
                     value={recurrenceEndsAt}
                     onChange={setRecurrenceEndsAt}
                     placeholder="Never — runs until cancelled"
@@ -3176,8 +3190,8 @@ export default function PushCampaignComposerPage() {
               relabelled instead of a second schedule appearing beside it. */}
           {(!localDelivery || recurring) && (
             <div className="space-y-2">
-              <Label>{recurring ? 'First occurrence' : 'Send at'}</Label>
-              <DateTimePicker
+              <Label htmlFor="push-composer-send-at" id="push-composer-send-at-label">{recurring ? 'First occurrence' : 'Send at'}</Label>
+              <DateTimePicker id="push-composer-send-at" labelId="push-composer-send-at-label"
                 value={sendAt}
                 onChange={setSendAt}
                 placeholder={recurring ? 'The next slot the rule allows' : 'Immediately'}
@@ -3185,10 +3199,10 @@ export default function PushCampaignComposerPage() {
               <p className="text-xs text-muted-foreground">
                 {recurring
                   ? isScheduling
-                    ? `The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. The series starts at ${sendAt!.toLocaleString()}.`
+                    ? `The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. The series starts at ${formatDateTime(sendAt)}.`
                     : 'The repeat rule takes over from here — this is only when the first occurrence fires, not a separate send. Left empty, the first one is the next slot the rule allows.'
                   : isScheduling
-                    ? `Held until ${sendAt!.toLocaleString()}. You can cancel it any time before then.`
+                    ? `Held until ${formatDateTime(sendAt)}. You can cancel it any time before then.`
                     : 'Leave empty to send as soon as you submit.'}
               </p>
             </div>
@@ -3202,9 +3216,7 @@ export default function PushCampaignComposerPage() {
       {step === 'review' && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ClipboardList className="h-5 w-5" /> Review
-            </CardTitle>
+            <CardTitle>Review</CardTitle>
             <CardDescription>
               Everything this campaign will do, in one place. Sending cannot be
               undone, so this restates the three decisions rather than trusting
@@ -3218,16 +3230,17 @@ export default function PushCampaignComposerPage() {
             {COMPOSER_STEPS.some((entry) => stepProblems[entry.key]) && (
               <div className="mb-4 space-y-2 rounded-md border border-destructive/40 bg-destructive/5 p-3">
                 {COMPOSER_STEPS.filter((entry) => stepProblems[entry.key]).map((entry) => (
-                  <button
+                  <Button
                     key={entry.key}
                     type="button"
+                    variant="ghost"
                     onClick={() => goToStep(entry.key)}
-                    className="flex w-full items-center gap-2 text-left text-sm text-destructive hover:underline"
+                    className="h-auto w-full justify-start gap-2 whitespace-normal px-0 py-1 text-left text-destructive hover:bg-transparent hover:text-destructive hover:underline"
                   >
                     <AlertCircle className="h-4 w-4 shrink-0" />
                     <span className="font-medium">{entry.label}:</span>
                     <span>{stepProblems[entry.key]}</span>
-                  </button>
+                  </Button>
                 ))}
               </div>
             )}
@@ -3236,7 +3249,7 @@ export default function PushCampaignComposerPage() {
               <ReviewRow label="Audience">
                 {audience === 'project' && 'Everyone in this project'}
                 {audience === 'segment' &&
-                  (segments.find((seg) => seg.id === segmentId)?.name ?? 'A segment')}
+                  (segments.find((seg) => seg.id === segmentId)?.name ?? 'An audience')}
                 {audience === 'devices' &&
                   `${selectedDevices.length} chosen ${selectedDevices.length === 1 ? 'person' : 'people'}`}
                 <span className="block text-muted-foreground">
@@ -3318,7 +3331,7 @@ export default function PushCampaignComposerPage() {
                 ) : isScheduling ? (
                   <span className="flex items-center gap-1.5">
                     <CalendarClock className="h-3.5 w-3.5 text-muted-foreground" />
-                    {sendAt!.toLocaleString()}
+                    {formatDateTime(sendAt)}
                   </span>
                 ) : (
                   'As soon as you send'
@@ -3342,11 +3355,7 @@ export default function PushCampaignComposerPage() {
       {/* Sticky rather than fixed: a fixed bar sits outside the dashboard's
           scroll container, so no amount of page padding reliably reserves
           space for it and it covered the last field even at full scroll. */}
-      <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 py-4">
-          {/* On the editing stages this says what is wrong with *this* stage;
-              only the review restates the whole send, because that is the only
-              place a send can happen from. */}
+      <PageActionBar>
           <p
             className={`text-sm ${
               step !== 'review' && stepProblems[step]
@@ -3412,8 +3421,7 @@ export default function PushCampaignComposerPage() {
             </Button>
             )}
           </div>
-        </div>
-      </div>
+      </PageActionBar>
 
       {/* Applying a template or a preset overwrites every content field, so a
           draft the user has already typed is confirmed before it is thrown
@@ -3461,6 +3469,6 @@ export default function PushCampaignComposerPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

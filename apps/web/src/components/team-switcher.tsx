@@ -1,4 +1,4 @@
-import { Check, ChevronsUpDown, FolderOpen, Link2 } from "lucide-react"
+import { Check, ChevronsUpDown, FolderOpen, LayoutGrid } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 
 import {
@@ -39,7 +39,7 @@ export function ProjectSwitcher() {
                 <FolderOpen className="size-4" />
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold">{project?.name ?? "Select Project"}</span>
+                <span className="truncate font-semibold">{project?.name ?? "Select project"}</span>
                 <span className="truncate text-xs opacity-60">
                   {project
                     ? [project.role ? roleLabel(project.role) : null, project.domain].filter(Boolean).join(' · ') || "chumbaq"
@@ -75,9 +75,9 @@ export function ProjectSwitcher() {
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => navigate("/projects")} className="gap-2 p-2">
               <div className="flex size-6 items-center justify-center rounded-md border bg-background">
-                <Link2 className="size-3" />
+                <LayoutGrid className="size-3" />
               </div>
-              <span className="text-sm font-medium text-muted-foreground">All Projects</span>
+              <span className="text-sm font-medium text-muted-foreground">All projects</span>
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

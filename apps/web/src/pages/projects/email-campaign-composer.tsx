@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
+import { Loader2, Plus, Send, Trash2, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { QueryError } from '@/components/query-error';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
@@ -22,6 +25,8 @@ import {
   useSendEmailCampaign,
   useTestSendEmail,
 } from '@/hooks/use-email';
+import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 const STARTER_HTML = `<html>
   <body style="font-family: -apple-system, Segoe UI, sans-serif; color: #111827;">
@@ -30,10 +35,6 @@ const STARTER_HTML = `<html>
     <p><a href="https://yourapp.com">Open the app</a></p>
   </body>
 </html>`;
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
 
 /** Weights that add to exactly 100, split as evenly as whole numbers allow. */
 const evenWeights = (count: number) =>
@@ -46,8 +47,10 @@ export default function EmailCampaignComposerPage() {
   const navigate = useNavigate();
   const backToList = `/projects/${projectId}/email`;
 
-  const { data: status } = useEmailSettings(projectId);
-  const { data: segments = [], isLoading: segmentsLoading } = useSegments(projectId);
+  const { data: status, error: statusError, refetch: refetchStatus } = useEmailSettings(projectId);
+  const {
+    data: segments, isLoading: segmentsLoading, error: segmentsError, refetch: refetchSegments,
+  } = useSegments(projectId);
   const preview = useEmailAudiencePreview(projectId!);
   const send = useSendEmailCampaign(projectId!);
   const testSend = useTestSendEmail(projectId!);
@@ -72,11 +75,14 @@ export default function EmailCampaignComposerPage() {
     [audience, segmentId],
   );
 
-  const { mutate: previewMutate } = preview;
+  const { mutate: previewMutate, reset: previewReset } = preview;
   useEffect(() => {
-    if (audience === 'segment' && !segmentId) return;
+    if (audience === 'segment' && !segmentId) {
+      previewReset();
+      return;
+    }
     previewMutate(audienceInput);
-  }, [audience, segmentId, audienceInput, previewMutate]);
+  }, [audience, segmentId, audienceInput, previewMutate, previewReset]);
 
   const startExperiment = (on: boolean) => {
     setExperiment(on);
@@ -146,7 +152,7 @@ export default function EmailCampaignComposerPage() {
       });
       navigate(backToList);
     } catch (err) {
-      toast({ title: 'Could not create email', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not create email', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -165,25 +171,22 @@ export default function EmailCampaignComposerPage() {
           : { title: 'Test failed', description: result.error, variant: 'destructive' },
       );
     } catch (err) {
-      toast({ title: 'Test failed', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Test failed', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <Button asChild variant="ghost" size="sm" className="-ml-2">
-          <Link to={backToList}><ArrowLeft className="mr-1 h-4 w-4" /> Email</Link>
-        </Button>
-        <h1 className="mt-2 text-3xl font-bold">New email</h1>
-      </div>
+    <Page>
+      <PageHeader title="New email campaign" back={{ to: backToList, label: 'Email' }} />
 
-      {status && !status.readyToSend && (
-        <Card className="border-destructive/40">
-          <CardContent className="pt-6 text-sm">
+      {statusError && !status ? (
+        <QueryError error={statusError} onRetry={() => refetchStatus()} what="email settings" />
+      ) : status && !status.readyToSend && (
+        <Alert variant="warning">
+          <AlertDescription>
             Email is not set up yet. <Link className="underline" to={backToList}>Finish setup</Link> first.
-          </CardContent>
-        </Card>
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="grid gap-6 lg:grid-cols-2">
@@ -245,37 +248,24 @@ export default function EmailCampaignComposerPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <Select value={audience} onValueChange={(v) => setAudience(v as 'project' | 'segment')}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectTrigger aria-label="Send to"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="project">Everyone</SelectItem>
-                  <SelectItem value="segment">A segment</SelectItem>
+                  <SelectItem value="segment">An audience</SelectItem>
                 </SelectContent>
               </Select>
-              {audience === 'segment' && (
+              {audience === 'segment' && (segmentsError && !segments ? (
+                <QueryError error={segmentsError} onRetry={() => refetchSegments()} what="audiences" />
+              ) : (
                 <Select value={segmentId} onValueChange={setSegmentId} disabled={segmentsLoading}>
-                  <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
+                  <SelectTrigger aria-label="Audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
                   <SelectContent>
-                    {segments.map((seg) => (
+                    {segments?.map((seg) => (
                       <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
-              )}
-              <p className="flex items-center gap-2 text-sm">
-                <Users className="h-4 w-4 text-muted-foreground" />
-                {preview.isPending ? (
-                  <span className="text-muted-foreground">Counting…</span>
-                ) : reach === undefined ? (
-                  <span className="text-muted-foreground">Choose an audience to see its reach.</span>
-                ) : reach === 0 ? (
-                  <span className="text-destructive">
-                    Nobody here can be emailed
-                    {preview.data?.requireOptIn ? ' (no one has opted in yet)' : ''}.
-                  </span>
-                ) : (
-                  <span><strong>{reach}</strong> recipient(s)</span>
-                )}
-              </p>
+              ))}
             </CardContent>
           </Card>
 
@@ -283,19 +273,19 @@ export default function EmailCampaignComposerPage() {
             <CardHeader><CardTitle>When</CardTitle></CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <Label>Schedule for later</Label>
-                <Switch checked={later} onCheckedChange={setLater} />
+                <Label htmlFor="email-campaign-composer-schedule-for-later">Schedule for later</Label>
+                <Switch id="email-campaign-composer-schedule-for-later" checked={later} onCheckedChange={setLater} />
               </div>
-              {later && <DateTimePicker value={sendAt} onChange={setSendAt} />}
+              {later && <DateTimePicker aria-label="Send at" value={sendAt} onChange={setSendAt} />}
               <div className="flex items-center justify-between">
                 <div>
-                  <Label>Deliver in each recipient's timezone</Label>
+                  <Label htmlFor="email-campaign-composer-deliver-in-each-recipient-s-timezone">Deliver in each recipient's timezone</Label>
                   <p className="text-xs text-muted-foreground">At this local time, one wave per timezone.</p>
                 </div>
-                <Switch checked={localTime} onCheckedChange={setLocalTime} />
+                <Switch id="email-campaign-composer-deliver-in-each-recipient-s-timezone" checked={localTime} onCheckedChange={setLocalTime} />
               </div>
               {localTime && (
-                <Input type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
+                <Input aria-label="Local send time" type="time" value={localSendTime} onChange={(e) => setLocalSendTime(e.target.value)} className="w-32" />
               )}
             </CardContent>
           </Card>
@@ -304,13 +294,13 @@ export default function EmailCampaignComposerPage() {
             <CardHeader>
               <div className="flex items-center justify-between">
                 <div>
-                  <CardTitle>A/B test</CardTitle>
+                  <CardTitle id="email-ab-test-title">A/B test</CardTitle>
                   <CardDescription>
                     Compare subjects or HTML. Results are scored on clicks and on
                     conversions attributed to each arm.
                   </CardDescription>
                 </div>
-                <Switch checked={experiment} onCheckedChange={startExperiment} />
+                <Switch aria-labelledby="email-ab-test-title" checked={experiment} onCheckedChange={startExperiment} />
               </div>
             </CardHeader>
             {experiment && (
@@ -320,7 +310,7 @@ export default function EmailCampaignComposerPage() {
                     <div className="flex items-center justify-between">
                       <span className="text-sm font-medium">Arm {variant.key}</span>
                       <div className="flex items-center gap-2">
-                        <Input
+                        <Input aria-label={`Weight for arm ${variant.key}`}
                           type="number"
                           min={0}
                           max={100}
@@ -330,18 +320,25 @@ export default function EmailCampaignComposerPage() {
                         />
                         <span className="text-xs text-muted-foreground">%</span>
                         {variants.length > 2 && (
-                          <Button size="sm" variant="ghost" onClick={() => removeVariant(index)}>
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+                          <Tip label={<>Remove arm {variant.key}</>}>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                aria-label={`Remove arm ${variant.key}`}
+                                onClick={() => removeVariant(index)}
+                              >
+                                <Trash2 className="size-4" />
+                              </Button>
+                            </Tip>
                         )}
                       </div>
                     </div>
-                    <Input
+                    <Input aria-label={`Subject for arm ${variant.key}`}
                       placeholder="Subject for this arm"
                       value={variant.title}
                       onChange={(e) => setVariant(index, { title: e.target.value })}
                     />
-                    <Textarea
+                    <Textarea aria-label={`HTML for arm ${variant.key}`}
                       rows={3}
                       className="font-mono text-xs"
                       placeholder="HTML for this arm (optional, defaults to the message HTML)"
@@ -359,8 +356,8 @@ export default function EmailCampaignComposerPage() {
                   <p className="text-sm text-destructive">Weights add up to {weightTotal}%, not 100%.</p>
                 )}
                 <div className="flex items-center gap-2">
-                  <Label className="whitespace-nowrap">Hold back as control</Label>
-                  <Input
+                  <Label htmlFor="email-campaign-composer-hold-back-as-control" className="whitespace-nowrap">Hold back as control</Label>
+                  <Input id="email-campaign-composer-hold-back-as-control"
                     type="number"
                     min={0}
                     max={50}
@@ -394,7 +391,7 @@ export default function EmailCampaignComposerPage() {
                 className="h-[480px] w-full rounded-md border bg-white"
               />
               <div className="flex gap-2">
-                <Input type="email" placeholder="Send a test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                <Input aria-label="Send a test to" type="email" placeholder="Send a test to…" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
                 <Button
                   variant="outline"
                   onClick={sendTest}
@@ -403,14 +400,40 @@ export default function EmailCampaignComposerPage() {
                   {testSend.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Test'}
                 </Button>
               </div>
-              <Button className="w-full" onClick={submit} disabled={!canSend || send.isPending}>
-                {send.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-                {experiment ? 'Start experiment' : later || localTime ? 'Schedule email' : 'Send email'}
-              </Button>
             </CardContent>
           </Card>
         </div>
       </div>
-    </div>
+
+      <PageActionBar>
+        <p className="flex min-w-0 items-center gap-2 text-sm">
+          <Users className="size-4 shrink-0 text-muted-foreground" />
+          {preview.isPending ? (
+            <span className="text-muted-foreground">Counting…</span>
+          ) : preview.isError ? (
+            <span className="text-destructive">
+              Could not count the audience.{' '}
+              <Button variant="link" className="h-auto p-0" onClick={() => previewMutate(audienceInput)}>Retry</Button>
+            </span>
+          ) : reach === undefined ? (
+            <span className="text-muted-foreground">Choose an audience to see its reach.</span>
+          ) : reach === 0 ? (
+            <span className="text-destructive">
+              Nobody here can be emailed
+              {preview.data?.requireOptIn ? ' (no one has opted in yet)' : ''}.
+            </span>
+          ) : (
+            <span><strong>{reach}</strong> recipient(s)</span>
+          )}
+        </p>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>Cancel</Button>
+          <Button onClick={submit} disabled={!canSend || send.isPending}>
+            {send.isPending ? <Loader2 className="mr-2 size-4 animate-spin" /> : <Send className="mr-2 size-4" />}
+            {experiment ? 'Start experiment' : later || localTime ? 'Schedule email' : 'Send email'}
+          </Button>
+        </div>
+      </PageActionBar>
+    </Page>
   );
 }

@@ -505,18 +505,18 @@ export function nextBearer(page: Page): Promise<string> {
     .then((request) => request.headers()['authorization'].replace(/^Bearer /, ''));
 }
 
-/** Fills the login form and clicks "Login". */
+/** Fills the login form and clicks "Sign in". */
 export async function submitLogin(page: Page, email: string, password: string): Promise<void> {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
-/** "Log out" from the account menu (the button named after the person). */
+/** "Sign out" from the account menu (the button named after the person). */
 export async function signOutFromMenu(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
-  await page.getByRole('heading', { name: 'Login to your account' }).waitFor();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await page.getByRole('heading', { name: 'Sign in to Chumbaq' }).waitFor();
 }
 
 /** The sign-in form's message line (it has no role). */

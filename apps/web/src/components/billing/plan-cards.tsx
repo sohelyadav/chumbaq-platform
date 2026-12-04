@@ -1,6 +1,7 @@
 import type { BillingInterval, BillingOverview, BillingPlanOption } from '@chumbaq/shared';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatPaise, hasTax, priceLine } from '@/lib/billing-format';
 import { planAction, type PlanAction } from '@/lib/billing-route';
@@ -17,7 +18,7 @@ function limitLine(value: number | null, noun: string, unlimited = 'Unlimited'):
   return value === null ? `${unlimited} ${noun}` : `${count.format(value)} ${noun}`;
 }
 
-/** Monthly or yearly, as two buttons that say which is chosen. */
+/** Monthly or yearly, as tabs that say which is chosen. */
 export function IntervalToggle({
   value,
   onChange,
@@ -26,22 +27,12 @@ export function IntervalToggle({
   onChange: (interval: BillingInterval) => void;
 }) {
   return (
-    <div role="radiogroup" aria-label="Billing period" className="inline-flex rounded-md border p-0.5">
-      {(['monthly', 'yearly'] as const).map((interval) => (
-        <button
-          key={interval}
-          type="button"
-          role="radio"
-          aria-checked={value === interval}
-          onClick={() => onChange(interval)}
-          className={`rounded px-3 py-1 text-sm transition-colors ${
-            value === interval ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {interval === 'monthly' ? 'Monthly' : 'Yearly'}
-        </button>
-      ))}
-    </div>
+    <Tabs value={value} onValueChange={(v) => onChange(v as BillingInterval)}>
+      <TabsList switcher aria-label="Billing period">
+        <TabsTrigger value="monthly">Monthly</TabsTrigger>
+        <TabsTrigger value="yearly">Yearly</TabsTrigger>
+      </TabsList>
+    </Tabs>
   );
 }
 

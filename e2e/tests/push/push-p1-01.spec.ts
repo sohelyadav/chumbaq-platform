@@ -1,7 +1,7 @@
 import { randomBytes } from 'crypto';
 import type { Page } from '@playwright/test';
 import { fakeServiceAccount, seedFcmConfig, seedUnreadableFcmConfig } from '../../support/channels';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addDevice,
@@ -15,7 +15,7 @@ import {
   deactivateToken,
   fcmSendsFor,
   field,
-  formatUtc,
+  shownUtc,
   holdRequests,
   localClock,
   messageOf,
@@ -62,12 +62,13 @@ function campaignsCard(page: Page) {
 }
 
 function filterTab(page: Page, name: string) {
-  return campaignsCard(page).getByRole('tab', { name, exact: true });
+  // The status tabs sit above the Campaigns card, straight under the page tabs.
+  return page.getByRole('tab', { name, exact: true });
 }
 
 /** Titles of the campaign rows shown, top to bottom. */
 async function rowTitles(page: Page): Promise<string[]> {
-  return campaignsCard(page).locator('tbody tr td:first-child p.font-medium').allInnerTexts();
+  return campaignsCard(page).locator('tbody tr td:first-child a.font-medium').allInnerTexts();
 }
 
 function uploadTextarea(page: Page, title: 'Upload credentials' | 'Replace credentials' = 'Upload credentials') {
@@ -92,7 +93,7 @@ function guardrailInputs(page: Page) {
     quietStart: field(guardrails, 'Quiet hours').locator('input[type="time"]').nth(0),
     quietEnd: field(guardrails, 'Quiet hours').locator('input[type="time"]').nth(1),
     maxSends: field(guardrails, 'Maximum sends per minute').getByRole('spinbutton'),
-    save: guardrails.getByRole('button', { name: 'Save', exact: true }),
+    save: guardrails.getByRole('button', { name: 'Save changes', exact: true }),
     clear: guardrails.getByRole('button', { name: 'Clear', exact: true }),
   };
 }
@@ -118,12 +119,11 @@ test('PUSH-001 open the push page from the sidebar', async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
-  await sidebarLink(page, 'Push Notifications').click();
+  await sidebarLink(page, 'Push notifications').click();
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
-  await expect(page.getByRole('heading', { level: 1, name: 'Push Notifications', exact: true })).toBeVisible();
-  await expect(page.getByText('Send campaigns to your app users and track how they perform.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Push notifications', exact: true })).toBeVisible();
+  await expect(page.getByText('Send campaigns to the people who use your app and track how they perform.', { exact: true })).toBeVisible();
   const outerTabs = page.getByRole('tablist').first().getByRole('tab');
   await expect(outerTabs).toHaveText(['Campaigns', 'Templates', 'Settings']);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -141,13 +141,15 @@ test('PUSH-002 unconfigured project shows the FCM warning and an empty list', as
   await expect(page.getByText('FCM is not configured, so nothing can be sent. Set it up under Settings.', { exact: true })).toBeVisible();
   await expect(
     campaignsCard(page).getByText(
-      'Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers.',
+      'Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers. A dash means nothing is reported yet: the app SDK reports these.',
       { exact: true },
     ),
   ).toBeVisible();
   await expect(campaignsCard(page).getByText('No campaigns yet.', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('PUSH-005 configured, no campaigns: first-campaign call to action', async ({ page }) => {
@@ -193,8 +195,8 @@ test('PUSH-007 table columns and row content', async ({ page }) => {
     'Everyone',
     '9/10',
     '4',
-    '25%',
-    formatUtc(sentAt),
+    '25.0%',
+    shownUtc(sentAt),
   ]);
   await expect(row.getByText('Track it in the app', { exact: true })).toBeVisible();
 });
@@ -258,7 +260,7 @@ test('PUSH-013 status filter tabs', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
 });
 
-test('PUSH-015 row click opens the campaign report', async ({ page }) => {
+test('PUSH-015 the title link opens the campaign report', async ({ page }) => {
   const p = await pushProject('push-015', { fcm: true });
   const title = `Report row ${randomBytes(3).toString('hex')}`;
   const id = await seedLogRow(p.project.id, { title, body: 'Body line' });
@@ -267,8 +269,7 @@ test('PUSH-015 row click opens the campaign report', async ({ page }) => {
   await openPush(page, p.project.id);
   await filterTab(page, 'Sent').click();
   await expect(filterTab(page, 'Sent')).toHaveAttribute('aria-selected', 'true');
-  // Click the row away from the title text.
-  await page.getByRole('row', { name: new RegExp(title) }).getByRole('cell').nth(3).click();
+  await page.getByRole('row', { name: new RegExp(title) }).getByRole('link', { name: title }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${id}$`));
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
 
@@ -346,12 +347,12 @@ test('PUSH-027 configured and active status', async ({ page }) => {
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Settings');
   const status = card(page, 'Connection status');
-  const headline = status.getByText('FCM is configured and active', { exact: true });
+  const headline = status.getByText('Push is set up and active', { exact: true });
   await expect(headline).toBeVisible();
-  await expect(headline.locator('..')).toHaveClass(/text-green-600/);
+  await expect(headline.locator('..')).toHaveClass(/text-success/);
   await expect(statusValue(page, 'Firebase project')).toHaveText(account.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(account.client_email);
-  await expect(statusValue(page, 'Last updated')).toHaveText(formatUtc(config!.updated_at, true));
+  await expect(statusValue(page, 'Last updated')).toHaveText(shownUtc(config!.updated_at));
   const replace = card(page, 'Replace credentials');
   await expect(replace).toBeVisible();
   await expect(replace.getByRole('button', { name: 'Save and replace' })).toBeVisible();
@@ -378,7 +379,7 @@ test('PUSH-028 unreadable stored credentials', async ({ page }) => {
       ),
     ).toBeVisible();
     await expect(status.getByText(NOT_CONFIGURED_STATUS)).toHaveCount(0);
-    await expect(status.getByText('FCM is configured and active')).toHaveCount(0);
+    await expect(status.getByText('Push is set up and active')).toHaveCount(0);
 
     const body = dataOf(await call('GET', CONFIG_STATUS(p.project.id), p.owner));
     expect(body, kind).toMatchObject({ configured: true, isActive: true, firebaseProjectId: null, clientEmail: null });
@@ -391,7 +392,7 @@ test('PUSH-032 admin sees the service account and every settings control', async
 
   await signIn(page, admin);
   await openPush(page, p.project.id, 'Settings');
-  await expect(card(page, 'Connection status').getByText('FCM is configured and active', { exact: true })).toBeVisible();
+  await expect(card(page, 'Connection status').getByText('Push is set up and active', { exact: true })).toBeVisible();
   await expect(statusValue(page, 'Firebase project')).toHaveText(p.fcm!.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(p.fcm!.client_email);
 
@@ -602,7 +603,7 @@ test('PUSH-059 guardrails card shows stored values', async ({ page }) => {
   await page.reload();
   await openPush(page, p.project.id, 'Settings');
   g = guardrailInputs(page);
-  await expect(card(page, 'Connection status').getByText('FCM is configured and active')).toBeVisible();
+  await expect(card(page, 'Connection status').getByText('Push is set up and active')).toBeVisible();
   await expect(g.cap).toHaveValue('');
   await expect(g.maxSends).toHaveValue('');
   await expect(g.cap).toHaveAttribute('placeholder', 'No limit');
@@ -633,7 +634,7 @@ test('PUSH-060 save guardrails', async ({ page }) => {
   expect((await requested).postDataJSON()).toEqual({ projectId: p.project.id, ...policy });
   expect((await answered).status()).toBe(201);
   await expect(toastTitled(page, 'Guardrails saved')).toContainText('Delivery limits for this project have been updated.');
-  await expect(g.save).toHaveText('Save');
+  await expect(g.save).toHaveText('Save changes');
 
   expect(dataOf(await call('GET', CONFIG_STATUS(p.project.id), p.owner))).toMatchObject(policy);
   const logged = await activityRows(p.project.id, 'channel.settings_changed');
@@ -832,7 +833,7 @@ test('PUSH-075 reachability figures and window buttons', async ({ page }) => {
     await expect(headline).toHaveText(String(uninstalls));
     await expect(statusValue(page, 'Active tokens')).toHaveText(String(active));
     await expect(statusValue(page, 'Provider-rejected')).toHaveText(String(rejected));
-    await expect(statusValue(page, 'Logouts / opt-outs')).toHaveText(String(logouts));
+    await expect(statusValue(page, 'Sign-outs / opt-outs')).toHaveText(String(logouts));
     for (const d of [7, 30, 90]) {
       const button = reach.getByRole('button', { name: `${d}d`, exact: true });
       if (d === days) await expect(button).toHaveClass(/bg-primary/);

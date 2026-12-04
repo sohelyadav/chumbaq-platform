@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { apiUrl, uniqueEmail } from '../../support/api';
 import { fakeSvixSecret } from '../../support/channels';
@@ -726,10 +727,17 @@ test('EMAIL-192 view-as writes are refused', async ({ page, browser, baseURL }) 
     own: 'Could not connect',
   });
 
-  page.once('dialog', (dialog) => dialog.accept());
-  await expectRefused('POST', '/rotate-webhook-token', () => provider.getByRole('button', { name: 'Replace URL' }).click(), {
-    own: 'Could not replace the URL',
-  });
+  await expectRefused(
+    'POST',
+    '/rotate-webhook-token',
+    async () => {
+      await provider.getByRole('button', { name: 'Replace URL' }).click();
+      const confirm = confirmDialog(page, 'Replace the webhook URL?');
+      await expect(confirm).toContainText('The current URL stops working at once for Amazon SES, Resend and Brevo. Give your provider the new URL afterwards.');
+      await confirm.getByRole('button', { name: 'Replace URL' }).click();
+    },
+    { own: 'Could not replace the URL' },
+  );
 
   await provider.getByRole('tab', { name: /Amazon SES/ }).click();
   // Switch topic adds nothing of its own.
@@ -748,18 +756,19 @@ test('EMAIL-192 view-as writes are refused', async ({ page, browser, baseURL }) 
   // The page's own toast here is always this one, with no description.
   await expect(toasts.filter({ hasText: 'That is not a valid address' })).toHaveCount(1);
   await expect(toasts).toHaveCount(2);
-  page.once('dialog', (dialog) => dialog.accept());
   // Lifting adds nothing of its own.
-  await expectRefused('DELETE', '/api/email/suppressions/', () =>
-    page.getByRole('row').filter({ hasText: 'lift@example.test' }).getByTitle('Resubscribe').click(),
-  );
+  await expectRefused('DELETE', '/api/email/suppressions/', async () => {
+    await page.getByRole('row').filter({ hasText: 'lift@example.test' }).getByRole('button', { name: 'Resubscribe' }).click();
+    await confirmDialog(page, 'Email lift@example.test again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
+  });
   await expect(page.getByRole('row').filter({ hasText: 'lift@example.test' })).toBeVisible();
 
   // The composer previews its audience as it opens; how often is the page's business.
   await expectRefused('POST', '/api/email/audience-preview', () => page.goto(`/projects/${p.project.id}/email/new`), {
     countToasts: false,
   });
-  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
+  // The refused count is said so (with Retry), not shown as "choose an audience".
+  await expect(reachLine(page)).toContainText('Could not count the audience.');
   await page.getByLabel('Subject').fill('From view-as');
   await page.getByLabel('HTML', { exact: true }).fill('<p>Hi</p>');
   await expectRefused('POST', '/api/email/send', () => page.getByRole('button', { name: 'Send email' }).click(), {
@@ -840,7 +849,7 @@ test('EMAIL-204 a campaign whose whole audience dropped out ends "Nothing was de
   const listed = page.getByRole('row').filter({ hasText: subject });
   await expect(listed.getByRole('cell').nth(1)).toHaveText('Failed');
   await expect(listed.getByRole('cell').nth(2)).toHaveText('0/2');
-  await listed.click();
+  await listed.getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${campaign.id}$`));
   await expect(page.getByText(NOTHING_DELIVERED, { exact: true })).toBeVisible();
 });

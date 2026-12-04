@@ -175,7 +175,7 @@ test('BILL-001 the Billing menu item opens the billing page from the projects sc
   await expect(page).toHaveURL(/\/account\/billing$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Billing', exact: true })).toBeVisible();
   await expect(page.getByText('Your plan, usage and invoices, for every project billed to you.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to your projects' })).toHaveAttribute('href', '/projects');
+  await expect(page.getByRole('link', { name: 'Projects', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') })).toHaveAttribute('href', '/projects');
   expect((await overviewReply).status()).toBe(200);
   const invoices = await invoicesReply;
   expect(invoices.status()).toBe(200);
@@ -207,7 +207,7 @@ test.describe('billing off', () => {
     expect(((await (await me).json()) as { data: { billingEnabled: boolean } }).data.billingEnabled).toBe(false);
 
     await page.getByRole('button', { name: tenant.name }).click();
-    await expect(page.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Billing' })).toHaveCount(0);
     await page.keyboard.press('Escape');
 
@@ -216,7 +216,7 @@ test.describe('billing off', () => {
       await page.goto(`/projects/${project.id}`);
       expect(((await (await again).json()) as { data: { billingEnabled: boolean } }).data.billingEnabled).toBe(billingEnabled);
       await page.locator('[data-sidebar="sidebar"]').getByRole('button', { name: tenant.email }).click();
-      await expect(page.getByRole('menuitem', { name: 'Account Settings' })).toBeVisible();
+      await expect(page.getByRole('menuitem', { name: 'Account settings' })).toBeVisible();
     };
     await sidebarMenu(false);
     await expect(page.getByRole('menuitem', { name: 'Billing' })).toHaveCount(0);
@@ -394,7 +394,7 @@ test('BILL-023 a comped account: the "Complimentary" lines', async ({ page, brow
     await expect(planCard(p, P.name).locator('[data-slot="badge"]')).toHaveText('Current plan');
     await expect(planCard(p, P.name).getByRole('button')).toHaveCount(0);
     await expect(button(p, G, 'Choose')).toBeVisible();
-    await p.getByRole('radio', { name: 'Yearly' }).click();
+    await p.getByRole('tab', { name: 'Yearly' }).click();
     await expect(planCard(p, P.name).getByText('₹14,990.00 / year', { exact: true })).toBeVisible();
     await expect(planCard(p, P.name).locator('[data-slot="badge"]')).toHaveText('Current plan');
     await expect(planCard(p, P.name).getByRole('button')).toHaveCount(0);
@@ -465,7 +465,7 @@ test('BILL-027 usage: near the limit (80% and over, under 100%)', async ({ page,
     `8,000 of 10,000 active devices this month (counted through ${longDate(`${day}T00:00:00Z`)})`,
   );
   await expect(usageBar(page)).toHaveAttribute('style', /width: 80%/);
-  await expect(usageBar(page)).toHaveClass(/\bbg-amber-500\b/);
+  await expect(usageBar(page)).toHaveClass(/\bbg-warning\b/);
   await expect(card.getByText(/Nothing is blocked/)).toHaveText(
     "You're close to this month's limit. Nothing is blocked and messages keep sending.",
   );
@@ -652,16 +652,16 @@ test('BILL-038 the interval toggle: default, switching, and "Not available for t
   const tenant = await createAccount(clientIp, 'bill-038', 'Cara Customer');
   await signIn(page, tenant);
   await openBilling(page);
-  const group = page.getByRole('radiogroup', { name: 'Billing period' });
-  const monthly = group.getByRole('radio', { name: 'Monthly' });
-  const yearly = group.getByRole('radio', { name: 'Yearly' });
-  await expect(monthly).toHaveAttribute('aria-checked', 'true');
-  await expect(yearly).toHaveAttribute('aria-checked', 'false');
+  const group = page.getByRole('tablist', { name: 'Billing period' });
+  const monthly = group.getByRole('tab', { name: 'Monthly' });
+  const yearly = group.getByRole('tab', { name: 'Yearly' });
+  await expect(monthly).toHaveAttribute('aria-selected', 'true');
+  await expect(yearly).toHaveAttribute('aria-selected', 'false');
   await expect(planCard(page, P.name).getByText('₹1,499.00 / month', { exact: true })).toBeVisible();
 
   await yearly.click();
-  await expect(yearly).toHaveAttribute('aria-checked', 'true');
-  await expect(monthly).toHaveAttribute('aria-checked', 'false');
+  await expect(yearly).toHaveAttribute('aria-selected', 'true');
+  await expect(monthly).toHaveAttribute('aria-selected', 'false');
   await expect(planCard(page, P.name).getByText('₹14,990.00 / year', { exact: true })).toBeVisible();
   await expect(button(page, P, 'Choose')).toBeVisible();
   const g = planCard(page, G.name);
@@ -672,7 +672,7 @@ test('BILL-038 the interval toggle: default, switching, and "Not available for t
   await expect(planCard(page, 'Free').locator('[data-slot="badge"]')).toHaveText('Current plan');
 
   await monthly.click();
-  await expect(monthly).toHaveAttribute('aria-checked', 'true');
+  await expect(monthly).toHaveAttribute('aria-selected', 'true');
   await expect(planCard(page, P.name).getByText('₹1,499.00 / month', { exact: true })).toBeVisible();
   await expect(g.getByText('₹499.00 / month', { exact: true })).toBeVisible();
   await expect(button(page, G, 'Choose')).toBeVisible();

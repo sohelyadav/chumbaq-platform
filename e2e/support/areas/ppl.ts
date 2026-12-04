@@ -8,6 +8,7 @@ import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, t
 import { newPersonContext } from '../fixtures';
 import { deriveCredentialsKey } from '../signing';
 import { LOG_DIR, assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the people, identity and consent specs (PPL): SDK identify with a
@@ -438,10 +439,12 @@ export async function ageDevice(id: string, age: string): Promise<void> {
 
 /** The value of one stat card on the people list, by its exact title. */
 export function statValue(page: Page, title: string): Locator {
-  return page
-    .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]').getByText(title, { exact: true }) })
-    .locator('[data-slot="card-content"]');
+  return hookValue(page, title);
+}
+
+/** The labels of the stat tiles, in page order. */
+export function statLabels(page: Page): Locator {
+  return page.locator('[data-slot="stat-label"]');
 }
 
 /** The people list's filter bar: the search box and the three selects, in order. */
@@ -471,16 +474,19 @@ export function waitForList(page: Page, projectId: string, params: Record<string
 
 // ---- Person profile (P1)
 
-/** A section of the profile page's main column ("Events", "Push Notifications"), by its heading. */
-export function profileSection(page: Page, heading: string): Locator {
-  return page
-    .getByRole('heading', { name: heading, exact: true })
-    .locator('xpath=ancestor::div[contains(@class, "rounded-xl")][1]');
+/** The title of one of the profile page's cards ("Profile", "Events", ...). */
+export function cardTitle(scope: Page, title: string): Locator {
+  return scope.locator('[data-slot="card-title"]').filter({ hasText: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) });
 }
 
-/** The "Profile Properties" cards in page order, as [label, value] pairs. */
+/** A card of the profile page ("Events", "Push notifications", "Profile properties"), by its title. */
+export function profileSection(page: Page, title: string): Locator {
+  return page.locator('[data-slot="card"]').filter({ has: cardTitle(page, title) });
+}
+
+/** The "Profile properties" cards in page order, as [label, value] pairs. */
 export async function profileProperties(page: Page): Promise<Array<[string, string]>> {
-  const cards = profileSection(page, 'Profile Properties').locator('.overflow-y-auto > div');
+  const cards = profileSection(page, 'Profile properties').locator('.overflow-y-auto > div');
   const out: Array<[string, string]> = [];
   for (const card of await cards.all()) {
     const parts = await card.locator('p').allTextContents();

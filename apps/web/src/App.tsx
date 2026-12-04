@@ -5,6 +5,7 @@ import { ReauthDialog } from '@/components/reauth-dialog';
 import { ThemeProvider } from '@/hooks/use-theme';
 import { BreadcrumbProvider } from '@/hooks/use-breadcrumb';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { ConfirmProvider } from '@/components/confirm';
 import { ImpersonationBanner } from '@/components/impersonation-banner';
 import { router } from '@/router';
 
@@ -26,8 +27,10 @@ export default function App() {
         <QueryClientProvider client={queryClient}>
           <AuthProvider>
             <TooltipProvider>
-              <ReauthDialog />
-              <RouterProvider router={router} />
+              <ConfirmProvider>
+                <ReauthDialog />
+                <RouterProvider router={router} />
+              </ConfirmProvider>
             </TooltipProvider>
           </AuthProvider>
         </QueryClientProvider>

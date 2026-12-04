@@ -403,7 +403,7 @@ test('ADMTEN-183 the banner is pinned above every page and counts down', async (
   await viewAs.goto(handoff.url);
   await expect(viewAs).toHaveURL(`${baseURL}/projects`);
   const banner = viewAsBanner(viewAs);
-  const text = new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as Super Admin · read-only · ends in (\\d+) min\\s*Exit$`);
+  const text = new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as super admin · read-only · ends in (\\d+) min\\s*Exit$`);
 
   for (const path of ['/projects', `/projects/${project.id}`, '/settings']) {
     await viewAs.goto(path);
@@ -534,7 +534,7 @@ test('ADMTEN-197 logging out from the account menu in view-as ends only view-as'
   });
   const toLogin = viewAs.waitForRequest((request) => request.isNavigationRequest() && new URL(request.url()).pathname === '/login');
   await viewAs.getByRole('button', { name: tenant.name }).click();
-  await viewAs.getByRole('menuitem', { name: 'Log out' }).click();
+  await viewAs.getByRole('menuitem', { name: 'Sign out' }).click();
   await toLogin;
   // On to the staff member's own projects: they are signed in to the customer app here.
   await expect(viewAs).toHaveURL(/\/projects$/);
@@ -546,7 +546,7 @@ test('ADMTEN-197 logging out from the account menu in view-as ends only view-as'
 
   await tabA.bringToFront();
   await tabA.reload();
-  await expect(tabA.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(tabA.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(tabA.getByText(own.name)).toBeVisible();
 });
 
@@ -568,10 +568,10 @@ test('ADMTEN-198 view-as hides account-only surfaces', async ({ page, browser, b
   }
 
   const viewAs = await openViewAsTab(page, tenant);
-  await expect(viewAs.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(viewAs.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(viewAs.getByRole('link', { name: 'See plans' })).toHaveCount(0);
   await viewAs.getByRole('button', { name: tenant.name }).click();
-  await expect(viewAs.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+  await expect(viewAs.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
   await expect(viewAs.getByRole('menuitem', { name: 'Billing' })).toHaveCount(0);
 });
 
@@ -1236,6 +1236,8 @@ test('ADMTEN-251 a view-as record with an unparseable expiry ends at once', asyn
     const navigation = await leaving;
     expect.soft(navigation.url(), run.id).toBe(run.target);
     expect.soft(authorizations, run.id).not.toContain(`Bearer ${token}`);
+    // The app's own navigation to the admin app is still in flight: let it commit before leaving the page.
+    await tab.waitForURL((u) => u.toString().startsWith(adminUrl('')), { waitUntil: 'commit' });
     await tab.goto('/logo.svg');
     expect.soft(await tab.evaluate(() => sessionStorage.getItem('chumbaq_impersonation')), run.id).toBeNull();
     await tab.close();

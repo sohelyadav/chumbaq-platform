@@ -127,7 +127,7 @@ test('SMSWA-162 composer with a provider that cannot list templates (Interakt)',
   await expect(message.locator('[data-slot="card-description"]')).toHaveText(
     'Business-started WhatsApp messages must be templates Meta has approved. Fill each value with text or personalisation such as {{firstName|there}}.',
   );
-  await expect(page.getByTitle('Refresh templates')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Refresh templates' })).toHaveCount(0);
   await expect(page.getByLabel('Campaign name (optional)')).toHaveAttribute('placeholder', 'Defaults to the template name');
   const code = labelledInput(message, 'Template code name');
   await expect(code).toHaveValue('');
@@ -247,7 +247,7 @@ test('SMSWA-168 template list from a listing provider (mocked)', async ({ page }
   await expect.poll(list.requests).toBeGreaterThan(0);
 
   const message = card(page, 'Message');
-  await expect(message.getByTitle('Refresh templates')).toBeVisible();
+  await expect(message.getByRole('button', { name: 'Refresh templates' })).toBeVisible();
   const select = message.getByRole('combobox');
   await expect(select).toHaveText('Choose an approved template');
   await expect(message.getByText('Template code name', { exact: true })).toHaveCount(0);
@@ -357,9 +357,9 @@ test('SMSWA-177 audience, reach and opt-in wording', async ({ page }) => {
 
   const audience = card(page, 'Audience');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   const segment = audience.getByRole('combobox').nth(1);
-  await expect(segment).toHaveText('Choose a segment');
+  await expect(segment).toHaveText('Choose an audience');
   await expect(send).toBeDisabled();
 
   await segment.click();
@@ -377,7 +377,7 @@ test('SMSWA-177 audience, reach and opt-in wording', async ({ page }) => {
   // S1 and S2 now; S3 opted out and S5 has no country code.
   await expect(reachLine(page)).toHaveText('2 recipient(s)');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await audience.getByRole('combobox').nth(1).click();
   await page.getByRole('option', { name: empty.name, exact: true }).click();
   await expect(reachLine(page)).toHaveText('Nobody here can be messaged.');
@@ -498,12 +498,13 @@ test('SMSWA-184 composer on a project without a provider', async ({ page }) => {
   await signIn(page, p.owner);
   await openWaComposer(page, p.project.id);
 
-  const notice = page.locator('[data-slot="card"]').filter({ hasText: COMPOSER_NOT_SET_UP });
+  const notice = page.locator('[data-slot="alert"]').filter({ hasText: COMPOSER_NOT_SET_UP });
   await expect(notice).toHaveText(COMPOSER_NOT_SET_UP);
   const message = card(page, 'Message');
   await expect(message.getByRole('combobox')).toHaveText('Choose an approved template');
-  await expect(message.getByText(NO_APPROVED, { exact: true })).toBeVisible();
-  await expect(message.getByTitle('Refresh templates')).toHaveCount(0);
+  // No provider: the template request is not made, so no "none" sentence either.
+  await expect(message.getByText(NO_APPROVED, { exact: true })).toHaveCount(0);
+  await expect(message.getByRole('button', { name: 'Refresh templates' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Send campaign' })).toBeDisabled();
   await card(page, 'Preview').getByPlaceholder('Send a test to +…').fill('+14155550111');
   await expect(card(page, 'Preview').getByRole('button', { name: 'Test', exact: true })).toBeDisabled();
@@ -785,7 +786,7 @@ test('SMSWA-215 SMS campaign detail', async ({ page }) => {
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText(
     "Reported by Twilio's delivery callbacks. Texts have no opens or clicks to report.",
   );
-  await expect(engagement.locator('div.rounded-lg.border div.text-xs')).toHaveText(['Delivered', 'Undelivered']);
+  await expect(engagement.locator('[data-slot="stat-label"]')).toHaveText(['Delivered', 'Undelivered']);
   await expect(engagement.getByText('Click-through rate')).toHaveCount(0);
   await expect(engagement.getByText('Nothing reported yet. Twilio reports deliveries to this API, which it can only reach on a public URL.', { exact: true })).toBeVisible();
 
@@ -793,9 +794,9 @@ test('SMSWA-215 SMS campaign detail', async ({ page }) => {
   await expect(delivery.locator('[data-slot="card-description"]')).toHaveText(
     'Accepted is what Twilio took from us; Delivered above is what the carrier confirmed reached the phone.',
   );
-  const accepted = delivery.locator('div.rounded-lg.border').filter({ hasText: 'Accepted by Twilio' });
-  await expect(accepted.locator('p.text-2xl')).toHaveText('3 / 4');
-  await expect(delivery.locator('div.rounded-lg.border').filter({ hasText: /^\s*Failed/ }).locator('p.text-2xl')).toHaveText('1');
+  const accepted = delivery.locator('[data-stat]').filter({ hasText: 'Accepted by Twilio' });
+  await expect(accepted.locator('[data-slot="stat-value"]')).toHaveText('3 / 4');
+  await expect(delivery.locator('[data-stat]').filter({ hasText: /^\s*Failed/ }).locator('[data-slot="stat-value"]')).toHaveText('1');
   await expect(delivery.getByRole('columnheader')).toHaveText(['Number', 'Twilio error']);
   await expect(delivery.getByRole('cell').first()).toHaveText('…4155550111');
 });
@@ -832,7 +833,7 @@ test('SMSWA-216 WhatsApp campaign detail', async ({ page }) => {
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText(
     "Reported by your WhatsApp provider's webhook. Read needs the person's read receipts on.",
   );
-  await expect(engagement.locator('div.rounded-lg.border div.text-xs')).toHaveText(['Delivered', 'Read', 'Failed']);
+  await expect(engagement.locator('[data-slot="stat-label"]')).toHaveText(['Delivered', 'Read', 'Failed']);
   await expect(
     engagement.getByText('Nothing reported yet. Your provider reports deliveries to this API, which it can only reach on a public URL.', { exact: true }),
   ).toBeVisible();
@@ -1118,8 +1119,9 @@ test('SMSWA-235 provider error text in the Reason tooltip is shown as text', asy
     expect([row.address, row.reason, row.detail]).toEqual(['+33612345678', 'bounced', payload(name)]);
     await openWhatsApp(page, p.project.id, 'Suppressions');
     const reason = page.getByRole('row').filter({ hasText: '+33612345678' }).getByRole('cell').nth(1);
-    await expect(reason).toHaveText('Not on WhatsApp');
-    await expect(reason).toHaveAttribute('title', payload(name));
+    // The reason and, under it, the provider's own words, shown as text.
+    await expect(reason.getByText('Not on WhatsApp', { exact: true })).toBeVisible();
+    await expect(reason.getByText(payload(name), { exact: true })).toBeVisible();
     await expect(page.locator('table img')).toHaveCount(0);
     expect(await page.evaluate(() => [(window as any).__x, (window as any).__y, (window as any).__z])).toEqual([undefined, undefined, undefined]);
   }

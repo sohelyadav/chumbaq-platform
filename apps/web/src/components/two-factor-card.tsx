@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { FactorCodeForm } from '@/components/factor-code-form';
 import { RecoveryCodes } from '@/components/recovery-codes';
@@ -62,12 +61,9 @@ export function TwoFactorCard() {
   if (!data.totpEnabled && !data.canEnrolTotp && !setup && !codes) return null;
 
   return (
-    <Card className="md:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldCheck className="h-5 w-5" />
-          Authenticator app
-        </CardTitle>
+        <CardTitle>Authenticator app</CardTitle>
         <CardDescription>
           Ask for a code from an app such as 1Password or Google Authenticator each time you sign
           in, so your password alone is not enough.
@@ -78,8 +74,9 @@ export function TwoFactorCard() {
           <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
         ) : setup ? (
           <div className="grid gap-6 sm:grid-cols-[auto_1fr]">
-            <div className="w-fit rounded-md border bg-white p-3">
-              <QRCodeSVG value={setup.uri} size={176} title="Setup code for your authenticator app" />
+            <div className="w-fit overflow-hidden rounded-md border">
+              {/* The code carries its own white margin, so it scans in the dark theme too. */}
+              <QRCodeSVG value={setup.uri} size={200} marginSize={4} title="Setup code for your authenticator app" />
             </div>
             <div className="space-y-4">
               <p className="text-sm">

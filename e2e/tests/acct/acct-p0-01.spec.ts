@@ -1,3 +1,4 @@
+import { shownDate } from '../../support/format';
 import { createAccount, newClientIp, PASSWORD } from '../../support/api';
 import {
   addAuthenticator,
@@ -74,8 +75,8 @@ test('ACCT-002 settings sends an anonymous visitor to /login', async ({ page, ba
   });
   await page.goto('/settings');
   await expect(page).toHaveURL(`${baseURL}/login`);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toHaveCount(0);
   expect(accountCalls).toEqual([]);
 });
 
@@ -102,8 +103,8 @@ test('ACCT-011 change password signs out and the new password works', async ({ p
       await route.fulfill({ response });
     });
   });
-  await page.getByRole('button', { name: 'Update Password' }).click();
-  await expect(page.getByRole('button', { name: 'Updating...' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByRole('button', { name: 'Changing...' })).toBeDisabled();
   release();
   const response = await answered;
   expect(response.status).toBe(200);
@@ -138,14 +139,14 @@ test('ACCT-012 a password change ends every other session', async ({ page, clien
     await signIn(page, account);
     await signIn(pageB, account);
     await pageB.goto('/settings');
-    await expect(pageB.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+    await expect(pageB.getByRole('heading', { name: 'Account settings' })).toBeVisible();
     expect((await call('GET', '/api/auth/me', undefined, { ip: clientIp, token: account.accessToken })).status).toBe(200);
 
     await page.goto('/settings');
     await passwordField(page, 'currentPassword').fill(PASSWORD);
     await passwordField(page, 'newPassword').fill(NEW_PASSWORD);
     await passwordField(page, 'confirmPassword').fill(NEW_PASSWORD);
-    await page.getByRole('button', { name: 'Update Password' }).click();
+    await page.getByRole('button', { name: 'Change password' }).click();
     await page.waitForURL(`${baseURL}/login?passwordChanged=1`);
 
     // The session the account was created with (through the API) is over too.
@@ -156,7 +157,7 @@ test('ACCT-012 a password change ends every other session', async ({ page, clien
     const refreshes = recordResponses(pageB, 'POST', '/api/auth/refresh');
     await pageB.reload();
     await expect(pageB).toHaveURL(`${baseURL}/login`);
-    await expect(pageB.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(pageB.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
     expect(refreshes.length).toBeGreaterThan(0);
     expect(refreshes.every((r) => r.status() === 401)).toBe(true);
 
@@ -185,7 +186,7 @@ test('ACCT-024 a wrong current password is refused and counted twice', async ({ 
   await passwordField(page, 'currentPassword').fill('wrong-password-1');
   await passwordField(page, 'newPassword').fill(NEW_PASSWORD);
   await passwordField(page, 'confirmPassword').fill(NEW_PASSWORD);
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
 
   const toast = toastTitled(page, 'Error');
   await expect(toast).toContainText('Invalid current password');
@@ -201,7 +202,7 @@ test('ACCT-024 a wrong current password is refused and counted twice', async ({ 
   ]);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   const activity = settingsCard(page, 'Recent security activity');
   const failed = activity.locator('p', { hasText: 'Sign-in attempt failed' });
   await expect(failed).toHaveCount(2);
@@ -409,10 +410,10 @@ test('ACCT-040 turning on the authenticator app signs out other devices', async 
 
     await pageB.reload();
     await expect(pageB).toHaveURL(`${baseURL}/login`);
-    await expect(pageB.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(pageB.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
     const devices = settingsCard(page, "Where you're signed in").getByRole('listitem');
     await expect(devices).toHaveCount(1);
     await expect(devices.first()).toContainText('This device');
@@ -464,8 +465,8 @@ test('ACCT-054 an unverified address cannot set up an authenticator app', async 
   await page.goto('/settings');
   const status = (await (await factors).json()) as { data: { canEnrolTotp: boolean } };
   expect(status.data.canEnrolTotp).toBe(false);
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
-  await expect(settingsCard(page, 'Change Password')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
+  await expect(settingsCard(page, 'Change password')).toBeVisible();
   await expect(settingsCard(page, 'Authenticator app')).toHaveCount(0);
 
   const token = await reauthWithPassword(account.accessToken, account.password, clientIp);
@@ -665,7 +666,7 @@ test('ACCT-074 add the first passkey', async ({ page, clientIp, baseURL }) => {
 
   await expect(toastTitled(page, 'Passkey added')).toBeVisible();
   await expect(recoveryCodeItems(card)).toHaveText(data.recoveryCodes);
-  const added = await page.evaluate((iso) => new Date(iso).toLocaleDateString(), data.createdAt);
+  const added = shownDate(new Date(data.createdAt));
   const row = card.getByRole('listitem').filter({ hasText: 'Work laptop' });
   await expect(row).toContainText(`This device or key only · Added ${added}`);
   await expect(row.getByRole('button', { name: 'Remove Work laptop' })).toBeVisible();

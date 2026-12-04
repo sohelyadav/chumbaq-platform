@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto';
+import { shownDate } from '../../support/format';
 import { createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { readDownload } from '../../support/browser-tools';
 import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
@@ -7,6 +8,7 @@ import {
   countLinks,
   labelledBlock,
   linkActionsButton,
+  statTile,
   openShortLink,
   openViewAs,
   rawApi,
@@ -37,8 +39,13 @@ async function ownerWithProject(ip: string, label = 'links'): Promise<{ owner: A
 }
 
 function shortDate(date: Date): string {
-  // date-fns 'MMM d, yyyy', as the dashboard formats it.
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(date);
+}
+
+/** The list's Created column ("27 Nov 2026", the dashboard's formatDate), in the browser's zone. */
+function listDate(date: Date): string {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 /** Holds matching requests for a moment, so the button's sending state can be seen. */
@@ -64,14 +71,14 @@ test('LINK-001 links list shows the project links newest first', async ({ page, 
   await sidebarLink(page, 'Links').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links$`));
   await expect(page.getByRole('heading', { name: 'Links', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create Link' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'New link' })).toBeVisible();
 
   const headers = page.getByRole('columnheader');
-  await expect(headers).toHaveText(['Title', 'Short Code', 'Clicks', 'Created', 'Status', '']);
+  await expect(headers).toHaveText(['Title', 'Short code', 'Clicks', 'Created', 'Status', '']);
 
   const rows = page.getByRole('table').locator('tbody').getByRole('row');
   await expect(rows).toHaveCount(3);
-  const today = shortDate(new Date());
+  const today = listDate(new Date());
   const expected = [
     { title: 'Third', code: codes[2] },
     { title: 'Second', code: codes[1] },
@@ -134,13 +141,13 @@ test('LINK-025 create a link with only a destination URL', async ({ page, client
   const { owner, project } = await ownerWithProject(clientIp);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'New link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/new$`));
   await page.getByLabel('Destination URL').fill('https://example.com/page');
 
   await slowDown(page, `**/api/projects/${project.id}/links`, 'POST');
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   await expect(page.getByRole('button', { name: 'Creating...' })).toBeVisible();
   const response = await created;
   expect(response.status()).toBe(201);
@@ -183,7 +190,7 @@ test('LINK-030 custom short code is created and used', async ({ page, clientIp }
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com/spring');
   await page.getByLabel('Custom short link').fill(code);
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
 
   await expect(toast(page, 'Link created')).toContainText(`Short code: ${code}`);
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
@@ -215,7 +222,7 @@ test('LINK-033 custom short code already taken', async ({ page, clientIp }) => {
     await page.getByLabel('Destination URL').fill('https://example.com/again');
     await page.getByLabel('Custom short link').fill(code);
     const answered = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${p1.id}/links`) && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Create Link' }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     expect((await answered).status()).toBe(409);
     const error = toast(page, 'Error').filter({ hasText: message });
     await expect(error).toBeVisible();
@@ -274,12 +281,12 @@ test('LINK-044 deep link URLs with http(s) are saved', async ({ page, clientIp }
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com/web');
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
   await page.getByPlaceholder('myapp://path').nth(0).fill('https://example.com/app/item/1');
   await page.getByPlaceholder('myapp://path').nth(1).fill('https://example.com/app/item/1');
   await page.getByPlaceholder('https://apps.apple.com/...').fill('https://apps.apple.com/app/id999');
   await page.getByPlaceholder('https://play.google.com/...').fill('https://play.google.com/store/apps/details?id=com.x');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
 
   await expect(toast(page, 'Link created')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
@@ -308,9 +315,9 @@ test('LINK-045 custom-scheme deep links are saved', async ({ page, clientIp }) =
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com');
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
   await page.getByPlaceholder('myapp://path').nth(0).fill('myapp://product/123');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   await expect(toast(page, 'Link created')).toBeVisible({ timeout: 5000 });
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
 });
@@ -320,9 +327,9 @@ test('LINK-048 deep link parameters: a JSON object is saved', async ({ page, cli
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com/product');
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
   await page.getByPlaceholder('{"screen": "product", "id": "123"}').fill('{"screen": "product", "id": "123"}');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   await expect(toast(page, 'Link created')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
   const linkId = page.url().split('/').pop()!;
@@ -334,9 +341,9 @@ test('LINK-048 deep link parameters: a JSON object is saved', async ({ page, cli
   expect(row.deep_link_params).toEqual(params);
 
   await page.goto(`/projects/${project.id}/links/${linkId}/edit`);
-  await expect(page.getByRole('heading', { name: 'Edit Link' })).toBeVisible();
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
-  const textarea = page.locator('div.space-y-2', { hasText: 'Deep Link Parameters (JSON)' }).locator('textarea');
+  await expect(page.getByRole('heading', { name: 'Edit link' })).toBeVisible();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
+  const textarea = page.locator('div.space-y-2', { hasText: 'Deep link parameters (JSON)' }).locator('textarea');
   // Pretty-printed, two spaces; jsonb keeps its own key order (shorter keys first).
   await expect(textarea).toHaveValue(/^\{\n {2}"/);
   const shown = await textarea.inputValue();
@@ -374,7 +381,7 @@ test('LINK-060 view-as cannot create a link', async ({ browser, baseURL, clientI
   await viewAs.goto(`/projects/${project.id}/links/new`);
   await viewAs.getByLabel('Destination URL').fill('https://example.com/while-viewing');
   const answered = viewAs.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await viewAs.getByRole('button', { name: 'Create Link' }).click();
+  await viewAs.getByRole('button', { name: 'Create link' }).click();
   const response = await answered;
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
@@ -439,7 +446,7 @@ test('LINK-066 bulk import creates links from a CSV', async ({ page, clientIp })
   const { owner, project } = await ownerWithProject(clientIp);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/bulk-import`);
-  await expect(page.getByRole('heading', { name: 'Bulk Import Links' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bulk import links' })).toBeVisible();
   const csv = [
     'longUrl,title,tags,iosUrl,androidUrl,ogTitle,ogDescription',
     'https://example.com/1,One,a;b,https://example.com/i,https://example.com/a,OG1,D1',
@@ -449,10 +456,10 @@ test('LINK-066 bulk import creates links from a CSV', async ({ page, clientIp })
   await expect(page.getByText('links.csv')).toBeVisible();
 
   await slowDown(page, `**/api/projects/${project.id}/links/bulk`, 'POST');
-  await page.getByRole('button', { name: 'Import Links' }).click();
+  await page.getByRole('button', { name: 'Import links' }).click();
   await expect(page.getByRole('button', { name: 'Uploading...' })).toBeVisible();
   await expect(toast(page, 'Created 2 of 2 links')).toBeVisible();
-  const results = page.locator('[data-slot="card"]', { hasText: 'Import Results' });
+  const results = page.locator('[data-slot="card"]', { hasText: 'Import results' });
   await expect(results).toContainText('2 created');
   await expect(results).not.toContainText('errors');
   await expect(results).not.toContainText('Row ');
@@ -481,8 +488,8 @@ test('LINK-070 bulk import validates URLs like the single create', async ({ page
   await page.goto(`/projects/${project.id}/links/bulk-import`);
   const csv = ['longUrl,title,tags,iosUrl', 'not a url,,,', 'javascript:alert(document.domain),,,', 'https://example.com,,,javascript:alert(1)'].join('\n');
   await page.locator('input[type=file]').setInputFiles({ name: 'bad.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  await page.getByRole('button', { name: 'Import Links' }).click();
-  const results = page.locator('[data-slot="card"]', { hasText: 'Import Results' });
+  await page.getByRole('button', { name: 'Import links' }).click();
+  const results = page.locator('[data-slot="card"]', { hasText: 'Import results' });
   await expect(results).toBeVisible();
   expect(await countLinks(project.id)).toBe(0);
   await expect(results).toContainText('0 created');
@@ -505,17 +512,17 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await page.getByRole('row', { name: /Launch/ }).click();
+  await page.getByRole('row', { name: /Launch/ }).getByRole('link', { name: /Launch/ }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/[0-9a-f-]{36}$`));
 
-  await expect(page.getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & Conversions', 'A/B Testing']);
+  await expect(page.getByRole('tablist').first().getByRole('tab')).toHaveText(['Overview', 'Geography', 'Referrers & conversions', 'A/B testing']);
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
   await expect(linkActionsButton(page)).toBeVisible();
-  for (const tile of ['Total Clicks', 'Unique Visitors', 'Store Redirects', 'Installs', 'Conversion']) {
+  for (const tile of ['Total clicks', 'Unique visitors', 'Store redirects', 'Installs', 'Conversion']) {
     await expect(page.getByText(tile, { exact: true })).toBeVisible();
   }
-  await expect(page.getByText('Click Trends', { exact: true })).toBeVisible();
-  for (const range of ['7d', '30d', '90d']) await expect(page.getByRole('button', { name: range, exact: true })).toBeVisible();
+  await expect(page.getByText('Click trends', { exact: true })).toBeVisible();
+  for (const range of ['7d', '30d', '90d']) await expect(page.getByRole('tab', { name: range, exact: true })).toBeVisible();
 
   const origin = new URL(page.url()).origin;
   await expect(labelledBlock(page, 'Short URL').locator('xpath=..').locator('code')).toHaveText(`${origin}/${code}`);
@@ -530,7 +537,7 @@ test('LINK-081 detail page loads with the Overview tab', async ({ page, clientIp
   const tags = page.locator('[data-slot="badge"][data-variant="secondary"]');
   await expect(tags.filter({ hasText: /^a$/ })).toBeVisible();
   await expect(tags.filter({ hasText: /^b$/ })).toBeVisible();
-  await expect(page.getByText('Devices & Browsers', { exact: true })).toBeVisible();
+  await expect(page.getByText('Devices & browsers', { exact: true })).toBeVisible();
 });
 
 test('LINK-084 unknown, foreign or malformed link id shows "Link not found"', async ({ page, clientIp }) => {
@@ -550,7 +557,7 @@ test('LINK-084 unknown, foreign or malformed link id shows "Link not found"', as
     await expect(page.getByText('foreign-secret')).toHaveCount(0);
     await expect(page.getByText(foreign.shortCode)).toHaveCount(0);
   }
-  await page.getByRole('button', { name: 'Back to links' }).click();
+  await page.getByRole('link', { name: 'Back to links' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p1.id}/links$`));
 });
 
@@ -577,11 +584,11 @@ test('LINK-086 stat tiles show the link summary', async ({ page, clientIp }) => 
 
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/${link.id}`);
-  await expect(labelledBlock(page, 'Total Clicks')).toHaveText(/^Total Clicks\s*4$/);
-  await expect(labelledBlock(page, 'Unique Visitors')).toHaveText(/^Unique Visitors\s*3$/);
-  await expect(labelledBlock(page, 'Store Redirects')).toHaveText(/^Store Redirects\s*0$/);
-  await expect(labelledBlock(page, 'Installs')).toHaveText(/^Installs\s*1$/);
-  await expect(labelledBlock(page, 'Conversion')).toHaveText(/^Conversion\s*25\.0%$/);
+  await expect(statTile(page, 'Total clicks')).toHaveText(/^Total clicks\s*4$/);
+  await expect(statTile(page, 'Unique visitors')).toHaveText(/^Unique visitors\s*3$/);
+  await expect(statTile(page, 'Store redirects')).toHaveText(/^Store redirects\s*0$/);
+  await expect(statTile(page, 'Installs')).toHaveText(/^Installs\s*1$/);
+  await expect(statTile(page, 'Conversion')).toHaveText(/^Conversion\s*25\.0%$/);
 });
 
 test('LINK-108 export CSV from the detail page', async ({ page, clientIp }) => {
@@ -638,16 +645,16 @@ test('LINK-112 add a variant', async ({ page, clientIp }) => {
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/a', shortCode: uniqueCode('ab') });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links/${link.id}`);
-  await page.getByRole('tab', { name: 'A/B Testing' }).click();
-  await page.getByRole('button', { name: 'Add First Variant' }).click();
+  await page.getByRole('tab', { name: 'A/B testing' }).click();
+  await page.getByRole('button', { name: 'Add first variant' }).click();
 
-  const dialog = page.getByRole('dialog', { name: 'Add A/B Test Variant' });
+  const dialog = page.getByRole('dialog', { name: 'Add A/B test variant' });
   await expect(dialog).toBeVisible();
   await dialog.getByPlaceholder('e.g., Variant B').fill('Variant B');
   await dialog.getByPlaceholder('https://example.com/page-b').fill('https://example.com/b');
   await dialog.locator('input[type=number]').fill('30');
   await slowDown(page, `**/api/links/${link.id}/variants`, 'POST');
-  await dialog.getByRole('button', { name: 'Add Variant' }).click();
+  await dialog.getByRole('button', { name: 'Add variant' }).click();
   await expect(dialog.getByRole('button', { name: 'Adding...' })).toBeVisible();
   await expect(dialog).toBeHidden();
 
@@ -659,7 +666,7 @@ test('LINK-112 add a variant', async ({ page, clientIp }) => {
   expect(stored).toEqual([{ name: 'Variant B', long_url: 'https://example.com/b', weight: 30 }]);
 
   // The form starts afresh next time.
-  await page.getByRole('button', { name: 'Add Variant', exact: true }).click();
+  await page.getByRole('button', { name: 'Add variant', exact: true }).click();
   await expect(dialog.getByPlaceholder('e.g., Variant B')).toHaveValue('');
   await expect(dialog.getByPlaceholder('https://example.com/page-b')).toHaveValue('');
   await expect(dialog.locator('input[type=number]')).toHaveValue('50');

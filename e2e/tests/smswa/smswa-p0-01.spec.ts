@@ -1,4 +1,6 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
+import { shownDateTime } from '../../support/format';
 import { connectFakeWhatsAppProvider, smsWebhookPath } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
 import { publicApiUrl } from '../../support/signing';
@@ -270,15 +272,10 @@ test('SMSWA-059 lift a suppression after confirming', async ({ page }) => {
   await openSms(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: '+919876543210' });
   await expect(row).toBeVisible();
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
-  await row.getByTitle('Resubscribe').click();
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Text +919876543210 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
   await expect(row).toHaveCount(0);
-  expect(message).toBe('Text +919876543210 again? Only do this if they asked to be resubscribed.');
 
   expect(await suppressionRows(p.project.id)).toHaveLength(0);
   const removed = await activityRows(p.project.id, 'suppression.removed');
@@ -423,8 +420,7 @@ test('SMSWA-086 schedule for later', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms$`));
   const row = page.getByRole('row').filter({ hasText: 'Weekend offer' });
   await expect(row).toContainText('Scheduled');
-  const month = expected.toLocaleString('en-US', { month: 'short' });
-  await expect(row.locator('span.text-blue-600')).toHaveText(`${month} 15, 10:30`);
+  await expect(row.locator('span.text-info:not([data-slot="badge"])')).toHaveText(shownDateTime(expected));
 
   const [stored] = await campaignRows(p.project.id);
   expect(stored.status).toBe('scheduled');
@@ -570,10 +566,10 @@ test('SMSWA-106 view-as: SMS pages read-only with secrets hidden', async ({ page
 
   // 4. Lifting one is refused; the row stays.
   const row = page.getByRole('row').filter({ hasText: '+14155550188' });
-  page.once('dialog', (dialog) => dialog.accept());
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
   const [lift] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().includes('/api/sms/suppressions/')),
-    row.getByTitle('Resubscribe').click(),
+    confirmDialog(page, 'Text +14155550188 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click(),
   ]);
   expect(lift.status()).toBe(403);
   await expect(row).toBeVisible();
@@ -585,7 +581,8 @@ test('SMSWA-106 view-as: SMS pages read-only with secrets hidden', async ({ page
   ]);
   expect(previewAnswer.status()).toBe(403);
   await expect(page.getByText('Read-only session', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Choose an audience to see its reach.', { exact: true })).toBeVisible();
+  // A refused count is said so, not shown as "choose an audience".
+  await expect(page.getByText('Could not count the audience.')).toBeVisible();
   const [send] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/sms/send')),
     page.getByRole('button', { name: 'Send text' }).click(),
@@ -701,8 +698,10 @@ test('SMSWA-115 dead-number codes suppress the number', async ({ page }) => {
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Suppressions');
   const cell = page.getByRole('row').filter({ hasText: numbers['21211'] }).getByRole('cell').nth(1);
-  await expect(cell).toHaveText('Number not reachable');
-  await expect(cell).toHaveAttribute('title', 'Twilio error 21211');
+  // The reason and, under it, the detail Twilio gave.
+  await expect(cell.getByText('Number not reachable', { exact: true })).toBeVisible();
+  await expect(cell.getByText('Twilio error 21211', { exact: true })).toBeVisible();
+  await expect(cell).toHaveText('Number not reachableTwilio error 21211');
 });
 
 test('SMSWA-116 error 21610 in a status report records an unsubscribe', async () => {
@@ -766,7 +765,8 @@ test('SMSWA-121 STOP reply suppresses the number', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Suppressions');
-  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  // The reason, with the detail Twilio's reply gave under it.
+  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('UnsubscribedReplied STOP');
 });
 
 test('SMSWA-123 START lifts a STOP only', async () => {

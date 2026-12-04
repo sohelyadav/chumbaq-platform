@@ -4,12 +4,15 @@ import { Button } from '@/components/ui/button';
 import {
   Card, CardContent, CardDescription, CardHeader, CardTitle,
 } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { toast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { QueryError } from '@/components/query-error';
+import { StatusBadge } from '@/components/status-badge';
 import {
   WHATSAPP_PROVIDER_LABEL,
   WhatsAppProviderName,
@@ -19,10 +22,8 @@ import {
 } from '@/hooks/use-whatsapp';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 function copy(text: string) {
   navigator.clipboard.writeText(text);
@@ -42,9 +43,9 @@ interface Field {
 const FIELDS: Record<WhatsAppProviderName, Field[]> = {
   meta: [
     { key: 'phoneNumberId', label: 'Phone number ID', placeholder: '1059545589544', hint: 'Under WhatsApp → API Setup in your Meta app. Not the phone number itself.' },
-    { key: 'businessAccountId', label: 'WhatsApp Business Account ID', placeholder: '2059545589544' },
+    { key: 'businessAccountId', label: 'WhatsApp Business account ID', placeholder: '2059545589544' },
     { key: 'accessToken', label: 'Access token', secret: true, hint: 'A system user token with whatsapp_business_messaging and whatsapp_business_management. Temporary tokens expire within a day.' },
-    { key: 'appSecret', label: 'App secret', secret: true, optional: true, hint: 'App settings → Basic. Signs webhooks; without it, delivery reports are only trusted for numbers your users already have.' },
+    { key: 'appSecret', label: 'App secret', secret: true, optional: true, hint: 'App settings → Basic. Signs webhooks; without it, delivery reports are only trusted for numbers your people already have.' },
   ],
   twilio_whatsapp: [
     { key: 'accountSid', label: 'Account SID', placeholder: 'AC…' },
@@ -59,7 +60,7 @@ const FIELDS: Record<WhatsAppProviderName, Field[]> = {
   ],
   interakt: [
     { key: 'apiKey', label: 'Secret key', secret: true, hint: 'Settings → Developer Setting. Public APIs need the Growth plan or above.' },
-    { key: 'webhookSecret', label: 'Webhook secret key', secret: true, optional: true, hint: 'The secret you set beside the webhook URL. Without it, events are only trusted for numbers your users already have.' },
+    { key: 'webhookSecret', label: 'Webhook secret key', secret: true, optional: true, hint: 'The secret you set beside the webhook URL. Without it, events are only trusted for numbers your people already have.' },
   ],
 };
 
@@ -82,7 +83,7 @@ function PolicyCard({ projectId }: { projectId: string }) {
     try {
       await update.mutateAsync({ requireOptIn: value });
     } catch (err) {
-      toast({ title: 'Could not save', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -99,14 +100,14 @@ function PolicyCard({ projectId }: { projectId: string }) {
       <CardContent>
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Only message people who opted in to WhatsApp</p>
+            <Label htmlFor="whatsapp-require-opt-in">Only message people who opted in to WhatsApp</Label>
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>whatsappOptIn: true</code>. Separate
               from SMS consent. Turn off only if you collect WhatsApp opt-in some
-              other way and everyone in your user base has given it.
+              other way and everyone you message has given it.
             </p>
           </div>
-          <Switch checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
+          <Switch id="whatsapp-require-opt-in" checked={requireOptIn} onCheckedChange={toggle} disabled={!manages || update.isPending} />
         </div>
       </CardContent>
     </Card>
@@ -143,7 +144,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
         Object.fromEntries(Object.entries(current).filter(([key]) => !key.startsWith(`${tab}.`))),
       );
     } catch (err) {
-      toast({ title: 'Could not connect', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not connect', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -164,7 +165,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsList>
             {(Object.keys(FIELDS) as WhatsAppProviderName[]).map((name) => (
               <TabsTrigger key={name} value={name}>
-                {WHATSAPP_PROVIDER_LABEL[name]} {active === name && <Badge className="ml-2">Active</Badge>}
+                {WHATSAPP_PROVIDER_LABEL[name]} {active === name && <StatusBadge kind="provider" status="active" />}
               </TabsTrigger>
             ))}
           </TabsList>
@@ -172,21 +173,23 @@ function ProviderCard({ projectId }: { projectId: string }) {
           <TabsContent value={tab} className="space-y-4 pt-4">
             {summary && (
               <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <CheckCircle2 className="h-4 w-4 text-success" />
                 {Object.entries(summary.identifiers).map(([key, value]) => `${key} ${shownValue(value, project)}`).join(', ')}
                 {summary.keyHint && ` · secret ending ${summary.keyHint}`}
                 {!summary.webhooksSigned && (
-                  <span className="text-yellow-700">
-                    · webhooks unsigned: events are checked against your users before they count, and a START reply cannot undo a STOP
+                  <span className="text-warning">
+                    · webhooks unsigned: events are checked against your people before they count, and a START reply cannot undo a STOP
                   </span>
                 )}
               </p>
             )}
             {tab === 'interakt' && (
-              <p className="rounded-md border border-yellow-300 bg-yellow-50 p-2 text-xs text-yellow-900">
-                Interakt has no API to list templates, so campaigns take the
-                template's code name and language as you typed them, unchecked.
-              </p>
+              <Alert variant="warning">
+                <AlertDescription>
+                  Interakt has no API to list templates, so campaigns take the
+                  template's code name and language as you typed them, unchecked.
+                </AlertDescription>
+              </Alert>
             )}
             {manages && (
             <>
@@ -224,26 +227,30 @@ function ProviderCard({ projectId }: { projectId: string }) {
             <p className="text-sm font-medium">Webhook</p>
             <p className="text-xs text-muted-foreground">{WEBHOOK_HELP[tab]}</p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{shownValue(webhook, project)}</code>
+              <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(webhook, project)}</code>
               {manages && (
-                <Button size="sm" variant="outline" onClick={() => copy(webhook)}>
-                  <Copy className="h-3 w-3" />
-                </Button>
+                <Tip label="Copy webhook URL">
+                    <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(webhook)}>
+                      <Copy className="size-3" />
+                    </Button>
+                  </Tip>
               )}
             </div>
             {tab === 'meta' && status?.verifyToken && (
               <div className="flex items-center gap-2">
                 <span className="text-xs text-muted-foreground">Verify token</span>
-                <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">{shownValue(status.verifyToken, project)}</code>
+                <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">{shownValue(status.verifyToken, project)}</code>
                 {manages && (
-                  <Button size="sm" variant="outline" onClick={() => copy(status.verifyToken!)}>
-                    <Copy className="h-3 w-3" />
-                  </Button>
+                  <Tip label="Copy verify token">
+                      <Button size="sm" variant="outline" aria-label="Copy verify token" onClick={() => copy(status.verifyToken!)}>
+                        <Copy className="size-3" />
+                      </Button>
+                    </Tip>
                 )}
               </div>
             )}
             {!status?.webhooksReachable && (
-              <p className="flex items-start gap-2 text-xs text-yellow-700">
+              <p className="flex items-start gap-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 This API's public URL is a local address, so no provider can reach
                 it. Messages still send, but delivery reports and STOP replies will
@@ -259,8 +266,13 @@ function ProviderCard({ projectId }: { projectId: string }) {
 }
 
 export function WhatsAppSettingsPanel({ projectId }: { projectId: string }) {
+  const { data: status, isLoading, error, refetch } = useWhatsAppSettings(projectId);
+
+  if (isLoading) return <Skeleton className="h-64 max-w-3xl rounded-xl" />;
+  if (error && !status) return <QueryError error={error} onRetry={() => refetch()} what="WhatsApp settings" />;
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <ProviderCard projectId={projectId} />
       <PolicyCard projectId={projectId} />
     </div>

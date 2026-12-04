@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../support/row-menu';
 import { createHmac, randomBytes } from 'crypto';
 import { api, apiUrl, newClientIp } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
@@ -278,14 +279,9 @@ test('SMSWA-157 add, invalid and lift a WhatsApp suppression', async ({ page }) 
   expect([api400.status, messageOf(api400)]).toEqual([400, 'Enter the number in international form, with its country code.']);
 
   // 3. Lift it after confirming.
-  let message = '';
-  page.once('dialog', async (dialog) => {
-    message = dialog.message();
-    await dialog.accept();
-  });
-  await row.getByTitle('Resubscribe').click();
+  await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Message +919876543210 on WhatsApp again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
-  expect(message).toBe('Message +919876543210 on WhatsApp again? Only do this if they asked to be resubscribed.');
   expect(await suppressionRows(p.project.id, 'whatsapp')).toHaveLength(0);
   expect((await activityRows(p.project.id, 'suppression.removed')).map((entry) => entry.details)).toEqual([
     { channel: 'whatsapp', address: '+91******10' },
@@ -478,7 +474,7 @@ test('SMSWA-191 view-as on the WhatsApp pages', async ({ page, browser, baseURL 
 
   // 3. Connect refused whatever was typed.
   await page.getByLabel('Phone number ID', { exact: true }).fill('not a number');
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill('x');
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill('x');
   await page.getByLabel('Access token', { exact: true }).fill('y');
   const [connect] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/whatsapp/providers')),
@@ -505,7 +501,8 @@ test('SMSWA-191 view-as on the WhatsApp pages', async ({ page, browser, baseURL 
   expect((await templatesAnswer).status()).toBe(200);
   expect((await previewAnswer).status()).toBe(403);
   await expect(page.getByText('Read-only session', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText('Choose an audience to see its reach.', { exact: true })).toBeVisible();
+  // A refused count is said so, not shown as "choose an audience".
+  await expect(page.getByText('Could not count the audience.')).toBeVisible();
 
   const after = await waSettingsRow(id);
   expect(after?.updated_at).toEqual(before?.updated_at);
@@ -807,7 +804,8 @@ test("SMSWA-220 detail of another project's campaign", async ({ page }) => {
 
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/push-notifications/${theirs.id}`);
-  await expect(page.getByText(/^Campaign not found\. It may have been deleted/)).toBeVisible();
+  await expect(page.getByText('Campaign not found.', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^It may have been deleted/)).toBeVisible();
   await expect(page.getByText('Their campaign')).toHaveCount(0);
 
   const underMine = await call('GET', `/api/push-notifications/campaign/${p.project.id}/${theirs.id}`, p.owner);
@@ -1073,7 +1071,7 @@ test("SMSWA-233 a STOP for an erased person's number that nobody holds is kept o
   await identifyPhone(p, p.owner.ip, { phone: '+14155550111', smsOptIn: true });
   await page.reload();
   await page.getByRole('tab', { name: 'Suppressions', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1).getByText('Unsubscribed', { exact: true })).toBeVisible();
   expect((await smsPreview(p.owner, p.project.id)).recipients).toBe(0);
 });
 

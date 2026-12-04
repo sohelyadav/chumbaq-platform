@@ -228,7 +228,7 @@ test('PUSH-232 unregister a token', async ({ page }) => {
   expect(await reachability(p.owner, p.project.id)).toMatchObject({ activeTokens: 0, appRequested: 1, providerRejected: 0, likelyUninstalls: 0 });
   await signIn(page, p.owner);
   await openPush(page, p.project.id, 'Settings');
-  await expect(statusValue(page, 'Logouts / opt-outs')).toHaveText('1');
+  await expect(statusValue(page, 'Sign-outs / opt-outs')).toHaveText('1');
   await expect(statusValue(page, 'Provider-rejected')).toHaveText('0');
   await expect(card(page, 'Reachability').getByText('Likely uninstalls', { exact: true }).locator('xpath=following-sibling::p[1]')).toHaveText('0');
 });
@@ -450,11 +450,11 @@ test('PUSH-252 event for a device outside the campaign’s audience is counted',
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
   await expect(listRow(page, title).getByRole('cell').nth(4)).toHaveText('1');
-  await listRow(page, title).click();
+  await listRow(page, title).getByRole('link').click();
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
   await expect(figureTile(page, 'Engagement', 'Delivered')).toHaveText('1');
   await expect(figureTile(page, 'Engagement', 'Clicks')).toHaveText('1');
-  await expect(figureTile(page, 'Engagement', 'Click-through rate')).toHaveText('100%');
+  await expect(figureTile(page, 'Engagement', 'Click-through rate')).toHaveText('100.0%');
 });
 
 test('PUSH-253 event naming an email or SMS campaign is accepted', async ({ page }) => {
@@ -559,7 +559,7 @@ test('PUSH-259 upper-case project ids are refused', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${upper}/push-notifications`);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('PUSH-261 weekly, every 2 weeks, on chosen days fires every week', async ({ page }) => {
@@ -596,11 +596,12 @@ test('PUSH-263 monthly on the 31st clamps, then stays on the clamped day', async
   test.setTimeout(150_000);
   const p = await pushProject('push-263', { fcm: true });
   await addDevice(p, p.owner.ip);
-  // D: the latest 31st at least two months back whose next month is shorter and the
-  // month after that has 31 days again (Aug 31: September, then October).
+  // D: the latest 31st at least three months back whose next month is shorter and the
+  // month after that has 31 days again (Aug 31: September, then October). Three months
+  // back keeps the third occurrence in the past whatever month the suite runs in.
   const now = new Date();
   let D = 0;
-  for (let back = 2; back < 15 && D === 0; back++) {
+  for (let back = 3; back < 15 && D === 0; back++) {
     const y = now.getUTCFullYear() + Math.floor((now.getUTCMonth() - back) / 12);
     const m0 = (((now.getUTCMonth() - back) % 12) + 12) % 12;
     const next = new Date(Date.UTC(y, m0 + 1, 1));
@@ -699,7 +700,7 @@ test('PUSH-265 a queued campaign with no job is failed after 15 minutes', async 
   page.on('request', (r) => {
     if (r.url().includes(`/api/push-notifications/campaign/${p.project.id}/${id}`)) reads.push(r.url());
   });
-  await listRow(page, title).click();
+  await listRow(page, title).getByRole('link').click();
   const errorCard = page.locator('[data-slot="card"].border-destructive\\/40');
   await expect(errorCard).toHaveText(ABANDONED);
   const seen = reads.length;
@@ -883,15 +884,16 @@ test('PUSH-279 free-form values that are not text break the detail page', async 
   // Current behaviour: the page does not render.
   for (const id of [dataOf(priority).id, dataOf(translated).id]) {
     await page.goto(`/projects/${p.project.id}/push-notifications/${id}`);
-    await expect(page.getByText('Unexpected Application Error!')).toBeVisible();
-    await expect(page.getByText(/Objects are not valid as a React child/).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Something went wrong' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Reload' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: /Object (priority|translation)/ })).toHaveCount(0);
   }
   await openPush(page, p.project.id);
   await expect(listRow(page, 'Object priority')).toBeVisible();
   await expect(listRow(page, 'Object translation')).toBeVisible();
 });
 
-test('PUSH-286 a failed campaign list looks like an empty list', async ({ page }) => {
+test('PUSH-286 a failed campaign list says it could not load', async ({ page }) => {
   const p = await pushProject('push-286', { fcm: true });
   await seedSentCampaign(p.project.id, 'Exists but unseen');
   let refused = 0;
@@ -905,15 +907,17 @@ test('PUSH-286 a failed campaign list looks like an empty list', async ({ page }
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
-  // Current behaviour: after the retry the card reads as if there were no campaigns.
-  await expect(card(page, 'Campaigns').getByText('No campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toBeVisible();
+  // After the retry the card says the list failed, with Retry, instead of reading as an empty list.
+  const failed = card(page, 'Campaigns').getByRole('alert');
+  await expect(failed).toContainText('Could not load campaigns.');
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
   expect(refused).toBeGreaterThanOrEqual(2);
-  await expect(card(page, 'Campaigns').getByText(/error|could not|unable/i)).toHaveCount(0);
+  await expect(card(page, 'Campaigns').getByText('No campaigns yet.', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
   await expect(page.getByText('Exists but unseen')).toHaveCount(0);
 });
 
-test('PUSH-287 a failed config status reads as "not configured"', async ({ page }) => {
+test('PUSH-287 a failed config status is reported with a retry, not as "not configured"', async ({ page }) => {
   const p = await pushProject('push-287', { fcm: true });
   await addDevice(p, p.owner.ip);
   await page.route(
@@ -923,19 +927,28 @@ test('PUSH-287 a failed config status reads as "not configured"', async ({ page 
 
   await signIn(page, p.owner);
   await openPush(page, p.project.id);
-  // Current behaviour: nothing says the status could not be loaded.
-  await expect(page.getByText(NOT_CONFIGURED_LIST, { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
+  await expect(page.getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+  await expect(page.getByText(NOT_CONFIGURED_LIST, { exact: true })).toHaveCount(0);
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
-  await expect(card(page, 'Connection status').getByText(NOT_CONFIGURED_STATUS, { exact: true })).toBeVisible();
-  for (const title of ['Delivery channels', 'Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
-  await expect(card(page, 'Upload credentials')).toBeVisible();
-  await expect(card(page, 'Replace credentials')).toHaveCount(0);
+  await expect(card(page, 'Connection status').getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(card(page, 'Connection status').getByRole('button', { name: 'Retry' })).toBeVisible();
+  // Guardrails and reachability need a configured status; the channel list and the credentials form do not.
+  for (const title of ['Delivery guardrails', 'Reachability']) await expect(card(page, title), title).toHaveCount(0);
+  const credentials = card(page, 'Firebase service account (Android and web)');
+  await expect(credentials).toBeVisible();
+  // Which button the card offers follows the channels request, which succeeded: FCM is configured, so it replaces.
+  await expect(credentials.getByRole('button', { name: 'Save and replace' })).toBeVisible();
+  await expect(credentials.getByRole('button', { name: 'Save service account' })).toHaveCount(0);
 
   await openComposer(page, p.project.id);
   await expect(reachFigure(page)).toHaveText('1');
-  await expect(page.getByText(NOT_CONFIGURED_COMPOSER, { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not load push status.', { exact: true })).toBeVisible();
+  await expect(page.getByText(NOT_CONFIGURED_COMPOSER, { exact: true })).toHaveCount(0);
   await nextButton(page).click();
   await field(card(page, 'Message'), 'Title *').getByRole('textbox').fill('Status unknown');
   await nextButton(page).click();

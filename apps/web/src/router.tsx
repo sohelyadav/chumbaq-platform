@@ -59,18 +59,22 @@ import CampaignEditorPage from '@/pages/in-app-messages/campaign-editor';
 import CampaignDetailPage from '@/pages/in-app-messages/campaign-detail';
 import ShortRedirectPage from '@/pages/short-redirect';
 import UserSettingsPage from '@/pages/settings/user-settings';
+import { Spinner } from '@/components/loading';
 import ImpersonatePage from '@/pages/impersonate';
+import { NotFound, RouteError } from '@/components/route-error';
 import { HANDOFF_PATH } from '@/lib/impersonation-handoff';
+
+const FULL_PAGE_SPINNER = (
+  <div className="flex min-h-screen items-center justify-center">
+    <Spinner className="size-8" />
+  </div>
+);
 
 function ProtectedRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return FULL_PAGE_SPINNER;
   }
 
   if (!isAuthenticated) {
@@ -84,11 +88,7 @@ function PublicRoute() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return FULL_PAGE_SPINNER;
   }
 
   if (isAuthenticated) {
@@ -112,6 +112,7 @@ function PublicRoute() {
 export const router = createBrowserRouter([
   {
     element: <PublicRoute />,
+    errorElement: <RouteError />,
     children: [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
@@ -120,23 +121,24 @@ export const router = createBrowserRouter([
   },
   // Public, but not under PublicRoute: that sends anyone signed in to /projects before
   // the page could read its token, and the person confirming an address usually is.
-  { path: '/verify-email', element: <VerifyEmailPage /> },
-  { path: '/reset-password', element: <ResetPasswordPage /> },
-  { path: '/complete-signup', element: <CompleteSignupPage /> },
+  { path: '/verify-email', element: <VerifyEmailPage />, errorElement: <RouteError /> },
+  { path: '/reset-password', element: <ResetPasswordPage />, errorElement: <RouteError /> },
+  { path: '/complete-signup', element: <CompleteSignupPage />, errorElement: <RouteError /> },
   // The button in the "Support issued a password reset link" email. Not under either
   // guard: it works from an existing session, and signs in first (coming back here)
   // when there is none.
-  { path: CANCEL_SUPPORT_LINK_PATH, element: <CancelSupportLinkPage /> },
+  { path: CANCEL_SUPPORT_LINK_PATH, element: <CancelSupportLinkPage />, errorElement: <RouteError /> },
   // The admin app's "View as" lands here in a new tab. Under neither guard: it works
   // whether or not this browser is signed in to the customer app, and never touches
   // that session. `impersonate` is a reserved short code in the links module.
-  { path: HANDOFF_PATH, element: <ImpersonatePage /> },
+  { path: HANDOFF_PATH, element: <ImpersonatePage />, errorElement: <RouteError /> },
   // An invite link, `/invite#token=...`. Under neither guard, like the two above: signed
   // out it keeps the token through sign-in or sign-up, signed in it shows the invite.
   // `invite` is a reserved short code in the links module.
-  { path: '/invite', element: <InvitePage /> },
+  { path: '/invite', element: <InvitePage />, errorElement: <RouteError /> },
   {
     element: <ProtectedRoute />,
+    errorElement: <RouteError />,
     children: [
       // Project selector and global user settings (no sidebar)
       {
@@ -204,6 +206,7 @@ export const router = createBrowserRouter([
           { path: 'team', element: <ProjectMembersPage /> },
           { path: 'activity', element: <ProjectActivityPage /> },
           { path: 'settings', element: <ProjectSettingsPage /> },
+          { path: '*', element: <NotFound /> },
         ],
       },
     ],
@@ -211,5 +214,6 @@ export const router = createBrowserRouter([
   {
     path: '/:shortCode',
     element: <ShortRedirectPage />,
+    errorElement: <RouteError />,
   },
 ]);

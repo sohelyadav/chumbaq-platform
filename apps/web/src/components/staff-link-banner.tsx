@@ -1,5 +1,6 @@
 import { useLocation } from 'react-router-dom';
 import { ShieldAlert } from 'lucide-react';
+import { NOTICE_BAR } from '@/components/notice-bar';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/use-toast';
 import { useCancelStaffLink, useStaffLinkPending } from '@/hooks/use-staff-link';
@@ -26,24 +27,15 @@ export function StaffLinkBanner() {
     });
 
   return (
-    <div className="px-4 pt-4 lg:px-6">
-      <div
-        role="alert"
-        className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-destructive/10 p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
-      >
-        <div className="flex gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
-          <div className="space-y-1">
-            <p className="font-medium">Support issued a link to reset your password.</p>
-            <p className="text-muted-foreground">
-              If you did not ask for it, cancel it now and contact support.
-            </p>
-          </div>
-        </div>
-        <Button variant="destructive" disabled={cancel.isPending} onClick={onCancel}>
-          {cancel.isPending ? 'Cancelling...' : 'Cancel'}
-        </Button>
-      </div>
+    <div role="alert" className={`${NOTICE_BAR} bg-destructive/10`}>
+      <ShieldAlert className="size-4 shrink-0 text-destructive" />
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">Support issued a link to reset your password.</span>{' '}
+        <span className="text-muted-foreground">If you did not ask for it, cancel it now and contact support.</span>
+      </p>
+      <Button variant="destructive" size="sm" disabled={cancel.isPending} onClick={onCancel}>
+        {cancel.isPending ? 'Cancelling...' : 'Cancel'}
+      </Button>
     </div>
   );
 }

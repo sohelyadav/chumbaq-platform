@@ -1,6 +1,7 @@
 import type { Page, Response } from '@playwright/test';
 import { createAccount, createProject, newClientIp, PASSWORD, signupLinkToken, uniqueEmail } from '../../support/api';
 import { enrolTotp } from '../../support/factors';
+import { formatInPage } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { extractLink, mailsTo, tokenFromLink, waitForMail } from '../../support/mailbox';
 import { runSecrets } from '../../support/stack';
@@ -62,7 +63,7 @@ const isApi = (path: string, method = 'POST') => (response: Response) =>
   new URL(response.url()).pathname === path && response.request().method() === method;
 
 /** A card title on the account pages (a styled div, not a heading). */
-const title = (page: Page, text: string) => page.locator('[data-slot="card-title"]', { hasText: text });
+const title = (page: Page, text: string) => page.getByRole('heading', { level: 1, name: text });
 
 const newPasswordField = (page: Page) => page.getByLabel('New password', { exact: true });
 const confirmNewPasswordField = (page: Page) => page.getByLabel('Confirm new password', { exact: true });
@@ -166,7 +167,7 @@ test('AUTH-095 completing sign-up from the link makes a verified account and sig
   expect(await response.headerValue('set-cookie')).toMatch(/^chumbaq_refresh=[^;]+;/);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(verifyBanner(page)).toHaveCount(0);
   const user = await userState(body.data.user.id);
   expect(user).toMatchObject({ name, email });
@@ -259,7 +260,7 @@ test('AUTH-107 a reload keeps the session through the refresh cookie', async ({ 
   expect(rotated).not.toBeNull();
   expect(rotated).not.toBe(before?.value);
 
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   expect((await refreshCookie(page))?.value).toBe(rotated);
   expect((await authEventsFor(account.email, since)).map((e) => e.type)).toContain('refresh.succeeded');
   const after = (await allSessions(account.userId)).find((s) => s.id === session.id);
@@ -298,7 +299,7 @@ test('AUTH-115 replaying a replaced refresh token after the grace window ends th
   expect((await refreshed).status()).toBe(200);
   const r2 = (await refreshCookie(page))!.value;
   expect(r2).not.toBe(r1);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
   // The 30-second grace for a replaced token, passed without waiting for it.
   await sql(`UPDATE auth_sessions SET rotated_at = rotated_at - interval '31 seconds' WHERE user_id = $1 AND rotated_at IS NOT NULL`, [
@@ -325,7 +326,7 @@ test('AUTH-115 replaying a replaced refresh token after the grace window ends th
 
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
 });
 
 test('AUTH-117 refresh ignores a token in the body', async ({ clientIp }) => {
@@ -389,7 +390,7 @@ async function pastSessionLimit(page: Page, clientIp: string, label: string) {
 test('AUTH-120 reaching the 30-day session limit ends the session', async ({ page, clientIp }) => {
   const { account, since, session, refreshes } = await pastSessionLimit(page, clientIp, 'auth120');
   await expect(page).toHaveURL(/\/login\?sessionLimit=/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   expect(refreshes).toHaveLength(1);
   expect(refreshes[0]).toMatchObject({ status: 401, json: { message: SESSION_LIMIT_MESSAGE } });
   expect(clearsRefreshCookie(refreshes[0].setCookie)).toBe(true);
@@ -427,12 +428,12 @@ test('AUTH-125 log out from the account menu', async ({ page, clientIp }) => {
   const [session] = await sessionsSince(account.userId, since);
   await page.getByRole('button', { name: account.name }).click();
   const loggedOut = page.waitForResponse(isApi('/api/auth/logout'));
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   const response = await loggedOut;
   expect(response.status()).toBe(204);
   expect(clearsRefreshCookie(await response.headerValue('set-cookie'))).toBe(true);
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('chumbaq_signed_in'))).toBeNull();
   expect(await refreshCookie(page)).toBeUndefined();
   const [row] = await sql<{ revoked_at: Date | null }>('SELECT revoked_at FROM auth_sessions WHERE id = $1', [session.id]);
@@ -450,7 +451,7 @@ test('AUTH-125 log out from the account menu', async ({ page, clientIp }) => {
   const [second] = await sessionsSince(account.userId, again);
   await page.locator('[data-sidebar="sidebar"]').getByRole('button', { name: new RegExp(account.email) }).click();
   const sidebarLogout = page.waitForResponse(isApi('/api/auth/logout'));
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
   expect((await sidebarLogout).status()).toBe(204);
   await expect(page).toHaveURL(/\/login$/);
   const [secondRow] = await sql<{ revoked_at: Date | null }>('SELECT revoked_at FROM auth_sessions WHERE id = $1', [second.id]);
@@ -484,7 +485,7 @@ test('AUTH-129 logout-all ends every session', async ({ page, clientIp }) => {
   await expect(page).toHaveURL(/\/login$/);
   expect(projectCalls.length).toBeGreaterThan(0);
   expect(projectCalls[0].status).toBe(401);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
 });
 
 // ---- Verify email
@@ -538,7 +539,7 @@ test('AUTH-132 verifying while already signed in as the owner', async ({ page, c
   await expect(page).toHaveURL(/\/verify-email$/);
   await page.getByRole('link', { name: 'Go to your projects' }).click();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(verifyBanner(page)).toHaveCount(0);
   expect((await userState(account.userId)).email_verified_at).not.toBeNull();
 });
@@ -619,7 +620,7 @@ test('AUTH-149 the forgot-password page and request', async ({ page, clientIp })
   await expect(title(page, 'Forgot password?')).toBeVisible();
   const description = page.getByText('Enter your email and we will send you a link to reset it.');
   await expect(description).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Back to login' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to sign in' })).toBeVisible();
   await page.getByLabel('Email').fill(account.email);
   const release = await holdRequests(page, '/api/auth/forgot-password');
   await page.getByRole('button', { name: 'Send reset link' }).click();
@@ -633,7 +634,7 @@ test('AUTH-149 the forgot-password page and request', async ({ page, clientIp })
   await expect(page.getByRole('status')).toHaveText(FORGOT_SENT);
   await expect(description).toHaveCount(0);
   await expect(page.getByLabel('Email')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Back to login' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Back to sign in' })).toBeVisible();
 
   // Account email is on in this stack, so the request is sent rather than not configured.
   const event = await waitForAuthEvent(account.email, since, 'password.reset_requested');
@@ -729,7 +730,7 @@ test('AUTH-155 a reset signs out every device', async ({ page, browser, baseURL,
   await other.reload();
   expect((await refresh).status()).toBe(401);
   await expect(other).toHaveURL(/\/login$/);
-  await expect(other.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await b.context.close();
 });
 
@@ -845,7 +846,7 @@ test('AUTH-168 a staff-issued link still waiting shows when it becomes usable', 
   await page.goto(`/reset-password#token=${token}`);
   const body = (await (await status).json()) as { data: { usableAt: string } };
   expect(body.data.usableAt).toBe(usable_after!.toISOString());
-  const local = await page.evaluate((iso) => new Date(iso).toLocaleString(), body.data.usableAt);
+  const local = await formatInPage(page, body.data.usableAt);
   await expect(page.getByRole('status')).toHaveText(`This link becomes usable at ${local}. Open the link again then.`);
   await expect(newPasswordField(page)).toHaveCount(0);
   await expect(page.getByRole('link', { name: 'Ask for a new link' })).toHaveCount(0);

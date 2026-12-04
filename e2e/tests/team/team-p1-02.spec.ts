@@ -1,9 +1,10 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Request, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { allowClipboard, readDownload } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   ACTIVITY_CSV_HEADER,
   INVALID_ACTIVITY_FILTER,
@@ -64,6 +65,8 @@ import {
   viewAsToken,
   withDb,
   type Person,
+  activityDatePicker,
+  setActivityDate,
 } from '../../support/areas/team';
 
 /**
@@ -73,8 +76,9 @@ import {
 
 test.describe.configure({ mode: 'parallel' });
 
+const EMPTY_LOG_TITLE = 'Nothing here yet.';
 const EMPTY_LOG =
-  'Nothing here yet. Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
+  'Changes to the team, keys, channels and privacy, and every campaign sent, are recorded here and kept for at least 180 days.';
 const NO_MATCH = 'No activity matches these filters.';
 const SEAT_LINE = /^\d+ (of \d+ )?seats?$/;
 const FULL_TITLE = 'Upgrade to invite teammates';
@@ -96,7 +100,7 @@ async function signInStale(page: Page, person: Person): Promise<void> {
     db.query(`UPDATE auth_sessions SET authenticated_at = now() - interval '20 minutes' WHERE user_id = $1`, [person.userId]),
   );
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** A fresh password sign-in through the API (the person's earlier sessions may be aged). */
@@ -167,7 +171,8 @@ async function choose(page: Page, label: string, option: string): Promise<void> 
 
 /** The red alert above the Activity card (download refusals). */
 function downloadAlert(page: Page) {
-  return page.locator('p[role="alert"]');
+  // The notice above the filters: the page's other alert (a failed load) has a title.
+  return page.getByRole('alert').filter({ hasNot: page.locator('[data-slot="alert-title"]') });
 }
 
 /** The download link's GET, with the URL it was asked for. */
@@ -187,7 +192,6 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
 
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}`);
-  await openSidebarGroup(page, 'Configure');
   await sidebarLink(page, 'Activity').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/activity$`));
   await expect(page.getByRole('heading', { name: 'Activity', exact: true })).toBeVisible();
@@ -197,9 +201,10 @@ test('TEAM-135 owner opens an empty activity log', async ({ page }) => {
   await expect(card.locator('[data-slot="card-description"]')).toHaveText('Newest first. Dates in the filters are UTC days.');
   await expect(page.getByLabel('Person')).toHaveText('Everyone');
   await expect(page.getByLabel('Kind')).toHaveText('All kinds');
-  await expect(page.getByLabel('From')).toHaveValue('');
-  await expect(page.getByLabel('To', { exact: true })).toHaveValue('');
+  await expect(activityDatePicker(page, 'From')).toHaveText('Any date');
+  await expect(activityDatePicker(page, 'To')).toHaveText('Any date');
   await expect(page.getByRole('button', { name: 'Clear filters' })).toHaveCount(0);
+  await expect(card.getByText(EMPTY_LOG_TITLE, { exact: true })).toBeVisible();
   await expect(card.getByText(EMPTY_LOG, { exact: true })).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
 });
@@ -394,18 +399,18 @@ test('TEAM-144 date filters are inclusive UTC days', async ({ page }) => {
   await signIn(page, owner);
   await openActivity(page, project.id);
   await expect(whatColumn(page)).toHaveText([sentence('Twelfth'), sentence('Eleventh'), sentence('Tenth')]);
-  await page.getByLabel('From').fill('2026-11-11');
-  await page.getByLabel('To', { exact: true }).fill('2026-11-11');
+  await setActivityDate(page, 'From', '2026-11-11');
+  await setActivityDate(page, 'To', '2026-11-11');
   await expect(page).toHaveURL(/\?from=2026-11-11&to=2026-11-11$/);
   await expect(whatColumn(page)).toHaveText([sentence('Eleventh')]);
 
-  await page.getByLabel('To', { exact: true }).fill('');
-  await page.getByLabel('From').fill('2026-11-12');
+  await setActivityDate(page, 'To', null);
+  await setActivityDate(page, 'From', '2026-11-12');
   await expect(page).toHaveURL(/\?from=2026-11-12$/);
   await expect(whatColumn(page)).toHaveText([sentence('Twelfth')]);
 
-  await page.getByLabel('From').fill('');
-  await page.getByLabel('To', { exact: true }).fill('2026-11-10');
+  await setActivityDate(page, 'From', null);
+  await setActivityDate(page, 'To', '2026-11-10');
   await expect(page).toHaveURL(/\?to=2026-11-10$/);
   await expect(whatColumn(page)).toHaveText([sentence('Tenth')]);
 
@@ -422,9 +427,9 @@ test('TEAM-145 backwards date range', async ({ page }) => {
   await openActivity(page, project.id);
   await expect(activityRowsOnPage(page)).toHaveCount(1);
   const lists = watchRequests(page, 'GET', `/api/projects/${project.id}/activity`);
-  await page.getByLabel('From').fill('2026-11-12');
+  await setActivityDate(page, 'From', '2026-11-12');
   await expect.poll(() => lists.length).toBe(1);
-  await page.getByLabel('To', { exact: true }).fill('2026-11-10');
+  await setActivityDate(page, 'To', '2026-11-10');
   await expect(page.getByText('The start date is after the end date.', { exact: true })).toBeVisible();
   await expect(page.getByText('The start date is after the end date.', { exact: true })).toHaveClass(/text-destructive/);
   await expect(page.getByRole('button', { name: 'Download CSV' })).toBeDisabled();
@@ -461,9 +466,10 @@ test('TEAM-148 malformed URL filters', async ({ page, browser, baseURL }) => {
     );
     await openActivity(page, project.id, query);
     expect((await (await listed).json()).message, query).toBe(INVALID_ACTIVITY_FILTER);
-    const shown = cardTitled(page, 'Activity log').getByText(INVALID_ACTIVITY_FILTER, { exact: true });
-    await expect(shown).toBeVisible();
-    await expect(shown).toHaveClass(/text-destructive/);
+    const failure = cardTitled(page, 'Activity log').getByRole('alert');
+    await expect(failure).toContainText('Could not load the activity log.');
+    await expect(failure.getByText(INVALID_ACTIVITY_FILTER, { exact: true })).toBeVisible();
+    await expect(failure).toHaveClass(/text-destructive/);
     await expect(page.getByRole('table')).toHaveCount(0);
   }
 });
@@ -552,9 +558,9 @@ test('TEAM-154 labels and details render as text', async ({ page }) => {
     `${payload} admin invited ${invitee} as a member`,
   ]);
   await expect(activityRowsOnPage(page).nth(1).locator('td:nth-child(3) p')).toHaveText([`${payload} admin`, admin.email]);
-  await activityRowsOnPage(page).first().click();
+  await activityRowsOnPage(page).first().getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dd').nth(1)).toHaveText(`member: ${payload} (${member.email})`);
-  await activityRowsOnPage(page).nth(1).click();
+  await activityRowsOnPage(page).nth(1).getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dd').nth(1)).toHaveText(`invitation: ${invitee}`);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(dialogs).toEqual([]);
@@ -615,7 +621,7 @@ test('TEAM-161 download refused over 50,000 rows', async ({ page }) => {
   expect(downloads).toBe(0);
   expect(await exportedCount(project.id)).toBe(0);
 
-  await page.getByLabel('From').fill(utcDay(-1));
+  await setActivityDate(page, 'From', utcDay(-1));
   await expect(downloadAlert(page)).toHaveCount(0);
   await expect(activityRowsOnPage(page)).toHaveCount(2);
   const download = page.waitForEvent('download');
@@ -648,19 +654,19 @@ test('TEAM-169 role refusal text reaches the UI', async ({ page }) => {
 
   await signIn(page, admin);
   await page.goto(`/projects/${project.id}/api-keys`);
-  await page.getByRole('button', { name: 'Create Key' }).click();
+  await page.getByRole('button', { name: 'New key' }).click();
   expect((await call('PATCH', `/api/projects/${project.id}/members/${admin.userId}`, { as: owner, body: { role: 'member' } })).status).toBe(200);
-  const dialog = page.getByRole('dialog', { name: 'Create API Key' });
+  const dialog = page.getByRole('dialog', { name: 'New API key' });
   await dialog.getByPlaceholder('e.g., Production API Key').fill('Demoted key');
   const created = nextResponse(page, 'POST', `/api/projects/${project.id}/api-keys`);
-  await dialog.getByRole('button', { name: 'Create', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Create key', exact: true }).click();
   const response = await created;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(ROLE_REFUSAL);
   const keys = await call('GET', `/api/projects/${project.id}/api-keys`, { as: owner });
   expect(keys.body.data).toEqual([]);
   // By text: the open dialog hides the notifications region from role queries.
-  await expect(page.getByText('Failed to create key', { exact: true })).toBeVisible();
+  await expect(page.getByText('Could not create key', { exact: true })).toBeVisible();
   // Wherever the page puts it (toast or inline), the API's own words arrive.
   await expect(page.getByText(ROLE_REFUSAL, { exact: true })).toBeVisible();
 });
@@ -703,19 +709,19 @@ test('TEAM-173 member-only pages and controls across the app', async ({ page }) 
 
   await openSettings(page, project.id);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
-  await expect(page.getByText('Danger Zone', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Danger zone', { exact: true })).toHaveCount(0);
   await expect(cardTitled(page, 'Leave project').getByRole('button', { name: 'Leave project' })).toBeVisible();
 
   await page.goto(`/projects/${project.id}/api-keys`);
   await expect(
     page.getByText('Only owners and admins can see and manage API keys. Ask one of them for the key your app needs.', { exact: true }),
   ).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Create Key' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New key' })).toHaveCount(0);
 
   await page.goto(`/projects/${project.id}/webhooks`);
   await expect(page.getByText('Only owners and admins can see this.', { exact: true })).toBeVisible();
   await expect(page.getByText('1.1.1.1')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Add Webhook' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New webhook' })).toHaveCount(0);
 });
 
 // ---- M. View-as on TEAM pages
@@ -884,7 +890,7 @@ test('TEAM-184 the billing owner\'s own seat refusal from a stale page', async (
 
   // Seats freed elsewhere, then a cancel here: the form comes back with what was typed.
   expect((await call('DELETE', `/api/projects/${second.id}/invitations/${elsewhere.id}`, { as: owner })).status).toBe(200);
-  await page.getByRole('button', { name: `Cancel the invite to ${held}` }).click();
+  await pickRowAction(pendingInviteRow(page, held), 'Cancel invite');
   await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveValue(typed);
   await expect(seatLine).toHaveText('2 of 4 seats');
@@ -913,13 +919,13 @@ test('TEAM-185 suspension as the Members page shows it', async ({ page }) => {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((await invitationsOf(project.id, coOwner)).map((i) => i.email)).toEqual([pending]);
 
-    await page.getByRole('button', { name: `Resend the invite to ${pending}` }).click();
+    await pickRowAction(pendingInviteRow(page, pending), 'Resend');
     const notResent = toastTitled(page, 'Invite not resent');
     await expect(notResent).toBeVisible();
     await expect(notResent).toContainText(INVITES_SUSPENDED);
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await page.getByRole('button', { name: `Cancel the invite to ${pending}` }).click();
+    await pickRowAction(pendingInviteRow(page, pending), 'Cancel invite');
     await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
     await expect(pendingInviteRow(page, pending)).toHaveCount(0);
 
@@ -969,7 +975,7 @@ test('TEAM-186 invite-link dialog dismissal and copy state', async ({ page }) =>
   const listed = JSON.stringify(await invitationsOf(project.id, owner));
   for (const link of [firstLink, secondLink]) expect(listed).not.toContain(new URL(link).hash.slice('#token='.length));
 
-  await page.getByRole('button', { name: `Resend the invite to ${first}` }).click();
+  await pickRowAction(pendingInviteRow(page, first), 'Resend');
   const resent = page.getByRole('dialog', { name: `Invite link for ${first}` });
   const resentLink = (await resent.locator('code').textContent())!.trim();
   expect(resentLink).not.toBe(firstLink);
@@ -1144,7 +1150,7 @@ test('TEAM-194 accept refused after the join page has shown', async ({ page }) =
   const masked = `This invite was sent to i***@${invitee.email.split('@')[1]}. Sign in with that address to accept it.`;
   expect((await answer.json()).message).toBe(masked);
   await expect(page.getByText('This invite is for another account', { exact: true })).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText(masked);
+  await expect(page.getByRole('status').filter({ hasText: 'This invite was sent to' })).toHaveText(masked);
   await expect(page.getByText(`You are signed in as ${invitee.email}.`, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out and use another account' })).toBeVisible();
   expect(await memberRoleIn(project.id, invitee)).toBeNull();
@@ -1203,7 +1209,7 @@ test('TEAM-198 the old billing owner\'s pages after a transfer', async ({ page, 
   await openSettings(page, project.id);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
   await expect(cardTitled(page, 'Take over billing')).toHaveCount(0);
-  await expect(page.getByText('Danger Zone', { exact: true })).toBeVisible();
+  await expect(page.getByText('Danger zone', { exact: true })).toBeVisible();
   const leaveCard = cardTitled(page, 'Leave project');
   await expect(leaveCard.locator('[data-slot="card-description"]')).toHaveText(
     'You lose access to this project. Pending invites you sent are cancelled.',
