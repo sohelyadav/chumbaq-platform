@@ -115,6 +115,38 @@ function formatRecurrence(recurrence: PushRecurrence): string {
 /** Why a rate is a dash: nothing to divide yet. Shown beside the dash, not in a tooltip. */
 const NO_RATE = 'No delivery reported yet. The app SDK reports these.';
 
+/**
+ * A failure's full value and its error as reported, opened on a click or tap rather than on hover. Escape is
+ * closed here as well: Radix's own Escape handling (DismissableLayer) intermittently ignored these popovers,
+ * leaving one open with focus inside it, so the key is handled where the focus is.
+ */
+function FailureDetails({ value, error, valueLabel, errorLabel }: { value: string; error: string; valueLabel: string; errorLabel: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button variant="link" className="h-auto p-0 font-mono text-xs text-muted-foreground">
+          …{value.slice(-10)}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-80 space-y-2 text-xs"
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape') return;
+          event.preventDefault();
+          setOpen(false);
+        }}
+      >
+        <p className="font-medium">{valueLabel}</p>
+        <p className="break-all font-mono">{value}</p>
+        <p className="font-medium">{errorLabel}</p>
+        <p className="break-all font-mono">{error}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 export default function PushCampaignDetailPage() {
   const { projectId, campaignId } = useParams<{ projectId: string; campaignId: string }>();
   const backToList = `/projects/${projectId}/push-notifications`;
@@ -558,20 +590,12 @@ export default function PushCampaignDetailPage() {
                       return (
                         <TableRow key={`${failure.token}-${i}`}>
                           <TableCell className="font-mono text-xs text-muted-foreground">
-                            {/* The full value is long, so it opens on a click or tap rather than on hover. */}
-                            <Popover>
-                              <PopoverTrigger asChild>
-                                <Button variant="link" className="h-auto p-0 font-mono text-xs text-muted-foreground">
-                                  …{failure.token.slice(-10)}
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent align="start" className="w-80 space-y-2 text-xs">
-                                <p className="font-medium">{failureNoun}</p>
-                                <p className="break-all font-mono">{failure.token}</p>
-                                <p className="font-medium">{failureErrorLabel}</p>
-                                <p className="break-all font-mono">{failure.error}</p>
-                              </PopoverContent>
-                            </Popover>
+                            <FailureDetails
+                              value={failure.token}
+                              error={failure.error}
+                              valueLabel={failureNoun}
+                              errorLabel={failureErrorLabel}
+                            />
                           </TableCell>
                           <TableCell className="text-xs">
                             <span className="font-mono">{code}</span>
