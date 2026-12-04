@@ -1886,11 +1886,12 @@ test('BILL-221 the invoice.expired webhook', async ({ page, clientIp }) => {
   await openBilling(page);
   const invoices = page.locator('[data-slot="card"]').filter({ has: page.locator('[data-slot="card-title"]').getByText('Invoices', { exact: true }) });
   const expiredBadge = invoices.getByRole('row').filter({ hasText: 'INV-EXP-1' }).locator('[data-slot="badge"]');
+  // An invoice status is a StatusBadge: expired is neutral (secondary), paid is success.
   await expect(expiredBadge).toHaveText('Expired');
-  await expect(expiredBadge).toHaveAttribute('data-variant', 'outline');
+  await expect(expiredBadge).toHaveAttribute('data-variant', 'secondary');
   const paidBadge = invoices.getByRole('row').filter({ hasText: 'INV-PAID-1' }).locator('[data-slot="badge"]');
   await expect(paidBadge).toHaveText('Paid');
-  await expect(paidBadge).toHaveAttribute('data-variant', 'secondary');
+  await expect(paidBadge).toHaveAttribute('data-variant', 'success');
 
   await openTenant(tenant);
   const card = tenantBillingCard(staffPage);
