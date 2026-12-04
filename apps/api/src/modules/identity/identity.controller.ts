@@ -13,6 +13,7 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { IdentityService } from './identity.service';
@@ -92,7 +93,7 @@ export class IdentityController {
   @Patch('projects/:projectId/users/:personId/consent')
   async updateConsent(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', ParseUUIDPipe) personId: string,
     @Body() dto: UpdateConsentDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() req: Request,

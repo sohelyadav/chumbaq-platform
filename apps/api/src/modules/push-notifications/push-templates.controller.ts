@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -52,7 +53,7 @@ export class PushTemplatesController {
   @RequireProjectPermission('project.read')
   async findOne(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.templatesService.findOne(projectId, id);
   }
@@ -61,7 +62,7 @@ export class PushTemplatesController {
   @RequireProjectPermission('messaging.write')
   async update(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdatePushTemplateDto,
   ) {
     return this.templatesService.update(projectId, id, dto);
@@ -71,7 +72,7 @@ export class PushTemplatesController {
   @RequireProjectPermission('messaging.write')
   async remove(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {

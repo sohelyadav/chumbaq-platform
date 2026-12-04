@@ -8,6 +8,7 @@ import {
   Param,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -40,7 +41,7 @@ export class JourneysController {
   @RequireProjectPermission('project.read')
   async get(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.journeysService.findOne(projectId, id);
   }
@@ -49,7 +50,7 @@ export class JourneysController {
   @RequireProjectPermission('project.read')
   async stats(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.journeysService.getStats(projectId, id);
   }
@@ -67,7 +68,7 @@ export class JourneysController {
   @RequireProjectPermission('messaging.write')
   async update(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateJourneyDto,
   ) {
     return this.journeysService.update(projectId, id, dto);
@@ -81,7 +82,7 @@ export class JourneysController {
   @RequireProjectPermission('messaging.write')
   async setStatus(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: SetJourneyStatusDto,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
@@ -93,7 +94,7 @@ export class JourneysController {
   @RequireProjectPermission('messaging.write')
   async remove(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {

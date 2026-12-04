@@ -7,6 +7,7 @@ import {
   Body,
   UseGuards,
   NotFoundException,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { PeopleService } from './people.service';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -55,7 +56,7 @@ export class PeopleController {
   @Get(':personId')
   async getPersonDetail(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', ParseUUIDPipe) personId: string,
   ) {
     const person = await this.peopleService.getPersonDetail(projectId, personId);
     if (!person) throw new NotFoundException('Person not found');
@@ -66,7 +67,7 @@ export class PeopleController {
   @Get(':personId/events')
   async getPersonEvents(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', ParseUUIDPipe) personId: string,
     @Query('page') page?: string,
     @Query('limit') limit?: string,
     @Query('eventName') eventName?: string,
@@ -82,7 +83,7 @@ export class PeopleController {
   @Patch(':personId/traits')
   async updatePersonTraits(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', ParseUUIDPipe) personId: string,
     @Body() traits: Record<string, unknown>,
   ) {
     const result = await this.peopleService.updatePersonTraits(projectId, personId, traits);

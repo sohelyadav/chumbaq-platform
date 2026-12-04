@@ -9,6 +9,7 @@ import {
   Query,
   UseGuards,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { requesterOf } from '../project-activity/messaging-activity';
@@ -57,7 +58,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('project.read')
   async findOne(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.messagesService.findOne(id, projectId);
   }
@@ -66,7 +67,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('messaging.write')
   async update(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateInAppMessageDto,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
@@ -78,7 +79,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('messaging.write')
   async remove(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {
@@ -90,7 +91,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('messaging.write')
   async activate(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {
@@ -101,7 +102,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('messaging.write')
   async pause(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {
@@ -112,7 +113,7 @@ export class InAppMessagesController {
   @RequireProjectPermission('messaging.write')
   async duplicate(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.messagesService.duplicate(id, projectId);
   }
