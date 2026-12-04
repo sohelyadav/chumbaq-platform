@@ -49,7 +49,7 @@ import {
 test.describe.configure({ mode: 'parallel' });
 
 const NOT_SET_UP_CARD = 'Email is not set up yet. Add a sender and connect a provider under Settings.';
-const CAMPAIGNS_DESCRIPTION = 'Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events.';
+const CAMPAIGNS_DESCRIPTION = 'Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events; a dash means none have arrived yet.';
 
 // ------------------------------------------------------------ A. Page shell ---
 

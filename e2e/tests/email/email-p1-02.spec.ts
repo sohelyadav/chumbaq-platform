@@ -624,18 +624,17 @@ test('EMAIL-125 delivery card and failures for email', async ({ page }) => {
   await expect(delivery.getByRole('columnheader')).toHaveText(['Address', 'Provider error']);
   for (const failure of failures) {
     const cell = delivery.getByRole('cell', { name: `…${failure.token.slice(-10)}`, exact: true });
-    await cell.locator('span').hover();
-    await expect(page.getByRole('tooltip')).toHaveText(failure.token);
+    // The full address opens on a click (or tap), in a popover.
+    await cell.getByRole('button').click();
+    await expect(page.getByRole('dialog').locator('p')).toHaveText(['Address', failure.token, 'Provider error', failure.error]);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await page.mouse.move(0, 0);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await expect(delivery.getByRole('cell', { name: error, exact: true })).toHaveCount(2);
 
-  const badge = delivery.getByText(`${error} × 2`, { exact: true });
-  await expect(badge).toBeVisible();
-  await badge.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Reported by your email provider');
+  const group = delivery.getByRole('listitem').filter({ hasText: `${error} × 2` });
+  await expect(group.getByText(`${error} × 2`, { exact: true })).toBeVisible();
+  await expect(group.getByText('Reported by your email provider', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-126 campaign stopped by setup or suspension shows the reason', async ({ page }) => {

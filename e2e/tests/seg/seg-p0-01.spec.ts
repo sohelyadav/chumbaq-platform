@@ -196,8 +196,8 @@ test('SEG-018 audience names, descriptions and errors render as text', async ({ 
   await expect(row.getByText(DESCRIPTION, { exact: true })).toBeVisible();
   await expect(row.getByText('Error', { exact: true })).toBeVisible();
 
-  await row.locator('svg.lucide-triangle-alert, svg.lucide-alert-triangle').hover();
-  await expect(page.getByRole('tooltip')).toHaveText(ERROR);
+  // The reason is on the row itself, readable without a pointer.
+  await expect(row.getByText(ERROR, { exact: true })).toBeVisible();
 
   await pickRowAction(row, 'Delete');
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(`Delete “${NAME}”?`);

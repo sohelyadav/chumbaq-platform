@@ -141,7 +141,7 @@ test('PUSH-002 unconfigured project shows the FCM warning and an empty list', as
   await expect(page.getByText('FCM is not configured, so nothing can be sent. Set it up under Settings.', { exact: true })).toBeVisible();
   await expect(
     campaignsCard(page).getByText(
-      'Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers.',
+      'Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers. A dash means nothing is reported yet: the app SDK reports these.',
       { exact: true },
     ),
   ).toBeVisible();

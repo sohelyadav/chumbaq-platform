@@ -713,7 +713,8 @@ test('EMAIL-138 clicking Unsubscribe suppresses the address', async ({ page }) =
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Suppressions');
   const row = page.getByRole('row').filter({ hasText: 'e1@example.test' });
-  await expect(row.getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  // The reason's first line (a detail, when the source gave one, sits under it).
+  await expect(row.getByRole('cell').nth(1).getByText('Unsubscribed', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-139 RFC 8058 one-click POST', async () => {

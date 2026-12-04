@@ -698,9 +698,10 @@ test('SMSWA-115 dead-number codes suppress the number', async ({ page }) => {
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Suppressions');
   const cell = page.getByRole('row').filter({ hasText: numbers['21211'] }).getByRole('cell').nth(1);
-  await expect(cell).toHaveText('Number not reachable');
-  await cell.getByText('Number not reachable').hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Twilio error 21211');
+  // The reason and, under it, the detail Twilio gave.
+  await expect(cell.getByText('Number not reachable', { exact: true })).toBeVisible();
+  await expect(cell.getByText('Twilio error 21211', { exact: true })).toBeVisible();
+  await expect(cell).toHaveText('Number not reachableTwilio error 21211');
 });
 
 test('SMSWA-116 error 21610 in a status report records an unsubscribe', async () => {
@@ -764,7 +765,8 @@ test('SMSWA-121 STOP reply suppresses the number', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Suppressions');
-  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  // The reason, with the detail Twilio's reply gave under it.
+  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('UnsubscribedReplied STOP');
 });
 
 test('SMSWA-123 START lifts a STOP only', async () => {

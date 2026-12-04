@@ -289,8 +289,9 @@ test('SEG-010 an audience in error shows a badge and its stored error in a toolt
   // The audience without an error has no warning icon.
   await expect(rowNamed(page, 'SEG-010 fine').locator('svg.text-destructive')).toHaveCount(0);
 
-  await row.locator('svg.text-destructive').hover();
-  await expect(page.getByRole('tooltip')).toHaveText(ERROR);
+  // The reason is on the row itself, readable without a pointer.
+  await expect(row.getByText(ERROR, { exact: true })).toBeVisible();
+  await expect(rowNamed(page, 'SEG-010 fine').getByText(ERROR, { exact: true })).toHaveCount(0);
 });
 
 test('SEG-012 the name and the Edit menu item open the editor', async ({ page, clientIp }) => {

@@ -1071,7 +1071,7 @@ test("SMSWA-233 a STOP for an erased person's number that nobody holds is kept o
   await identifyPhone(p, p.owner.ip, { phone: '+14155550111', smsOptIn: true });
   await page.reload();
   await page.getByRole('tab', { name: 'Suppressions', exact: true }).click();
-  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1)).toHaveText('Unsubscribed');
+  await expect(page.getByRole('row').filter({ hasText: '+14155550111' }).getByRole('cell').nth(1).getByText('Unsubscribed', { exact: true })).toBeVisible();
   expect((await smsPreview(p.owner, p.project.id)).recipients).toBe(0);
 });
 

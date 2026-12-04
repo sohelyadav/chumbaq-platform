@@ -128,8 +128,11 @@ test('PUSH-192 campaign copy and failure text are inert', async ({ page }) => {
   await expect(page.getByText(`${SCRIPT_TEXT} × 1`, { exact: true })).toBeVisible();
   const failureRow = page.getByRole('row').filter({ hasText: `…${token.slice(-10)}` });
   await expect(failureRow.locator('span.font-mono')).toHaveText(SCRIPT_TEXT);
-  await failureRow.getByRole('cell').first().locator('span').hover();
-  await expect(page.getByRole('tooltip')).toHaveText(token);
+  // The full token opens on a click (or tap), in a popover.
+  await failureRow.getByRole('button', { name: `…${token.slice(-10)}`, exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText(token);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main script')).toHaveCount(0);

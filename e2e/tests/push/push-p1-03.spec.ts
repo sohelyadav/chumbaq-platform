@@ -668,20 +668,14 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   await signIn(page, p.owner);
   await openCampaign(page, p.project.id, id);
   const delivery = card(page, 'Delivery');
-  // Each badge is a tooltip trigger, which takes over its data-slot.
-  const badges = delivery.locator('[data-slot="tooltip-trigger"].font-mono');
-  await expect(badges).toHaveText(['UNREGISTERED × 3', 'SENDER_ID_MISMATCH × 1', 'weird × 1']);
-  const tips: Array<[string, string]> = [
-    ['UNREGISTERED × 3', 'Requested entity was not found.'],
-    ['SENDER_ID_MISMATCH × 1', 'Token belongs to a different Firebase project'],
-    ['weird × 1', 'Reported by Firebase'],
-  ];
-  for (const [badge, tip] of tips) {
-    await badges.filter({ hasText: badge }).hover();
-    await expect(page.getByRole('tooltip')).toHaveText(tip);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-  }
+  // Each failure code is a badge with its meaning written beside it.
+  const groups = delivery.getByRole('listitem');
+  await expect(groups.locator('[data-slot="badge"]')).toHaveText(['UNREGISTERED × 3', 'SENDER_ID_MISMATCH × 1', 'weird × 1']);
+  await expect(groups).toHaveText([
+    'UNREGISTERED × 3Requested entity was not found.',
+    'SENDER_ID_MISMATCH × 1Token belongs to a different Firebase project',
+    'weird × 1Reported by Firebase',
+  ]);
 
   await expect(delivery.getByRole('columnheader')).toHaveText(['Token', 'FCM error']);
   const rows = delivery.locator('tbody tr');
@@ -696,19 +690,15 @@ test('PUSH-191 failure breakdown', async ({ page }) => {
   for (const [i, [code, gloss]] of expected.entries()) {
     const cells = rows.nth(i).getByRole('cell');
     await expect(cells.nth(0)).toHaveText(`…${failures[i].token.slice(-10)}`);
-    await cells.nth(0).locator('span').hover();
-    await expect(page.getByRole('tooltip')).toHaveText(failures[i].token);
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await page.mouse.move(0, 0);
     await expect(cells.nth(1).locator('span.font-mono')).toHaveText(code);
     if (gloss) await expect(cells.nth(1).locator('span.text-muted-foreground')).toHaveText(gloss);
-    else await expect(cells.nth(1).locator('span')).toHaveCount(2); // the tooltip trigger and the code
-    await cells.nth(1).locator('span').first().hover();
-    await expect(page.getByRole('tooltip')).toHaveText(failures[i].error);
+    else await expect(cells.nth(1).locator('span')).toHaveCount(1); // the code alone
+    // The full token and the error as reported open on a click (or tap), in a popover.
+    await cells.nth(0).getByRole('button').click();
+    const details = page.getByRole('dialog');
+    await expect(details.locator('p')).toHaveText(['Token', failures[i].token, 'FCM error', failures[i].error]);
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('tooltip')).toHaveCount(0);
-    await page.mouse.move(0, 0);
+    await expect(details).toHaveCount(0);
   }
   await expect(delivery.getByText('Showing 5 of 250 failures — the rest were not sampled.', { exact: true })).toBeVisible();
 });

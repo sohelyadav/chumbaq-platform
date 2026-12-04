@@ -1119,9 +1119,9 @@ test('SMSWA-235 provider error text in the Reason tooltip is shown as text', asy
     expect([row.address, row.reason, row.detail]).toEqual(['+33612345678', 'bounced', payload(name)]);
     await openWhatsApp(page, p.project.id, 'Suppressions');
     const reason = page.getByRole('row').filter({ hasText: '+33612345678' }).getByRole('cell').nth(1);
-    await expect(reason).toHaveText('Not on WhatsApp');
-    await reason.getByText('Not on WhatsApp').hover();
-    await expect(page.getByRole('tooltip')).toHaveText(payload(name));
+    // The reason and, under it, the provider's own words, shown as text.
+    await expect(reason.getByText('Not on WhatsApp', { exact: true })).toBeVisible();
+    await expect(reason.getByText(payload(name), { exact: true })).toBeVisible();
     await expect(page.locator('table img')).toHaveCount(0);
     expect(await page.evaluate(() => [(window as any).__x, (window as any).__y, (window as any).__z])).toEqual([undefined, undefined, undefined]);
   }

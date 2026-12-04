@@ -707,10 +707,10 @@ test('PUSH-120 silent push sends a data-only campaign', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/push-notifications/${sent.data.id}`);
   const badge = page.getByRole('heading', { level: 1 }).locator('..').getByText('Silent', { exact: true });
   await expect(badge).toBeVisible();
-  await badge.hover();
-  await expect(page.getByRole('tooltip')).toHaveText(
-    'Data-only push — nothing was shown to the person directly; the app handled it in the background.',
-  );
+  // What silent means is written in the header, not only in a tooltip.
+  await expect(
+    page.getByText('Data-only push: nothing was shown to the person directly; the app handled it in the background.', { exact: true }),
+  ).toBeVisible();
 });
 
 test('PUSH-124 add translations', async ({ page }) => {
