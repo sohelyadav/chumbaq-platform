@@ -24,15 +24,17 @@ const alertVariants = cva(
   }
 )
 
+// Only an error interrupts a screen reader; every other notice is announced politely. A caller's role still wins.
 function Alert({
   className,
   variant,
+  role,
   ...props
 }: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
   return (
     <div
       data-slot="alert"
-      role="alert"
+      role={role ?? (variant === "destructive" ? "alert" : "status")}
       className={cn(alertVariants({ variant }), className)}
       {...props}
     />

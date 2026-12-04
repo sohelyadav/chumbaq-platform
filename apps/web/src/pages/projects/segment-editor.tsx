@@ -765,7 +765,8 @@ export default function SegmentEditorPage() {
             </div>
 
             {problem && (
-              <Alert variant="destructive">
+              // Updates as the rules are edited: announced politely, not as an interruption.
+              <Alert variant="destructive" role="status">
                 <AlertTriangle />
                 <AlertDescription>{problem}</AlertDescription>
               </Alert>

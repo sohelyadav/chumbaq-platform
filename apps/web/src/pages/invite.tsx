@@ -102,7 +102,8 @@ export default function InvitePage() {
   if (!token) {
     return (
       <AccountPageShell title="This invite link is incomplete">
-        <Alert variant="destructive">
+        {/* Present from the start, not the result of anything the person did: announced politely. */}
+        <Alert variant="destructive" role="status">
           Open the link from the invite email again, or ask whoever invited you for a new one.
         </Alert>
         {isAuthenticated && toProjects}
