@@ -94,7 +94,9 @@ test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', asy
   );
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('SMSWA-004 ready project with no campaigns shows the create button', async ({ page }) => {

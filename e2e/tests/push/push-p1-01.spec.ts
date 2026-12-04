@@ -147,7 +147,9 @@ test('PUSH-002 unconfigured project shows the FCM warning and an empty list', as
   ).toBeVisible();
   await expect(campaignsCard(page).getByText('No campaigns yet.', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('PUSH-005 configured, no campaigns: first-campaign call to action', async ({ page }) => {

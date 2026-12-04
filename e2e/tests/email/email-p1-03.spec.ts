@@ -967,7 +967,9 @@ test('EMAIL-216 settings that fail to load do not claim "not set up"', async ({ 
   await expect.poll(() => attempts).toBeGreaterThanOrEqual(2);
   await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('tab', { name: 'Campaigns', exact: true })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
   await expect(toasts(page)).toHaveCount(0);
 
   // The list page says the request failed, in place of its warning.

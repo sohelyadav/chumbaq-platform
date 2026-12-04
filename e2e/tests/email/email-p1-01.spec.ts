@@ -114,7 +114,9 @@ test('EMAIL-003 not set up: warning card on Campaigns', async ({ page }) => {
   await expect(card(page, 'Campaigns')).toContainText(CAMPAIGNS_DESCRIPTION);
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('EMAIL-004 sender saved but no provider still counts as not set up', async ({ page }) => {

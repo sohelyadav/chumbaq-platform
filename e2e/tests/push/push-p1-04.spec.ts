@@ -930,7 +930,9 @@ test('PUSH-287 a failed config status is reported with a retry, not as "not conf
   await expect(page.getByText('Could not load push status.', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
   await expect(page.getByText(NOT_CONFIGURED_LIST, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('disabled', '');
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 
   await page.getByRole('tab', { name: 'Settings', exact: true }).click();
   await expect(card(page, 'Connection status').getByText('Could not load push status.', { exact: true })).toBeVisible();
