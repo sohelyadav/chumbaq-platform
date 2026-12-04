@@ -1150,7 +1150,7 @@ test('TEAM-194 accept refused after the join page has shown', async ({ page }) =
   const masked = `This invite was sent to i***@${invitee.email.split('@')[1]}. Sign in with that address to accept it.`;
   expect((await answer.json()).message).toBe(masked);
   await expect(page.getByText('This invite is for another account', { exact: true })).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText(masked);
+  await expect(page.getByRole('status').filter({ hasText: 'This invite was sent to' })).toHaveText(masked);
   await expect(page.getByText(`You are signed in as ${invitee.email}.`, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Sign out and use another account' })).toBeVisible();
   expect(await memberRoleIn(project.id, invitee)).toBeNull();

@@ -723,7 +723,8 @@ test('TEAM-092 wrong account', async ({ page }) => {
   expect((await preview.json()).data).toMatchObject({ matchesAccount: false, invitedEmailMasked: 's***@e2e.example.test' });
 
   await expect(page.getByText('This invite is for another account', { exact: true })).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText(
+  // A warning, not an error: a status the screen reader reads politely.
+  await expect(page.getByRole('status').filter({ hasText: 'This invite was sent to' })).toHaveText(
     'This invite was sent to s***@e2e.example.test. Sign in with that address to accept it.',
   );
   await expect(page.getByText(`You are signed in as ${other.email}.`, { exact: true })).toBeVisible();

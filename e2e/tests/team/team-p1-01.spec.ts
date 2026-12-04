@@ -875,9 +875,11 @@ test('TEAM-097 link with no token', async ({ page }) => {
       await page.goto('about:blank');
       await page.goto(link);
       await expect(page.getByText('This invite link is incomplete', { exact: true }), link).toBeVisible();
-      await expect(page.getByRole('alert'), link).toHaveText(
+      // A notice present on load, so it is a status, not an alert.
+      await expect(page.getByRole('status').filter({ hasText: 'Open the link from the invite email again' }), link).toHaveText(
         'Open the link from the invite email again, or ask whoever invited you for a new one.',
       );
+      await expect(page.getByRole('alert'), link).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Go to your projects' }), link).toHaveCount(signedIn ? 1 : 0);
     }
   };
