@@ -1290,7 +1290,7 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
 
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Win back');
-  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer exists');
+  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer existsIt may have been deleted.');
   await pickRowAction(row, 'Pause');
   await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
   await expect(toastTitled(page, 'Journey paused')).toBeVisible();

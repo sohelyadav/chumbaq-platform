@@ -409,11 +409,11 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
 
   await page.goto(`/projects/${pid}/journeys`);
-  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer exists');
+  // Why, written under it rather than in a tooltip only a pointer reaches.
+  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer existsIt may have been deleted.');
   const gone = winBack.getByText('an audience that no longer exists', { exact: true });
   await expect(gone).toHaveClass(/text-destructive/);
-  await gone.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('This audience may have been deleted');
+  await expect(winBack.getByText('It may have been deleted.', { exact: true })).toBeVisible();
 });
 
 // ---- Audience editor: create
