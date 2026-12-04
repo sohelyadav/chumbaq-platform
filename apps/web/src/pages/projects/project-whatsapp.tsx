@@ -261,11 +261,18 @@ export default function ProjectWhatsAppPage() {
         title="WhatsApp"
         description="Approved-template campaigns through your own Meta, Twilio, Gupshup or Interakt account, with the same audiences, schedules and experiments as every other channel."
         actions={
-          <Button asChild disabled={!ready}>
-            <Link to={`/projects/${projectId}/whatsapp/new`}>
+          !ready ? (
+            // Not set up: a real disabled button; a link styled as disabled would still open the composer.
+            <Button disabled>
               <Plus /> New campaign
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link to={`/projects/${projectId}/whatsapp/new`}>
+                <Plus /> New campaign
+              </Link>
+            </Button>
+          )
         }
       />
 

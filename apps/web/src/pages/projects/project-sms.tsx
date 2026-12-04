@@ -259,11 +259,18 @@ export default function ProjectSmsPage() {
         title="SMS"
         description="Text campaigns sent through your own Twilio account, with the same audiences, schedules and experiments as push and email."
         actions={
-          <Button asChild disabled={!ready}>
-            <Link to={`/projects/${projectId}/sms/new`}>
+          !ready ? (
+            // Not set up: a real disabled button; a link styled as disabled would still open the composer.
+            <Button disabled>
               <Plus /> New campaign
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link to={`/projects/${projectId}/sms/new`}>
+                <Plus /> New campaign
+              </Link>
+            </Button>
+          )
         }
       />
 

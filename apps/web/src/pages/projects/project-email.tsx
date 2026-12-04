@@ -265,11 +265,18 @@ export default function ProjectEmailPage() {
         title="Email"
         description="Campaigns sent through your own Amazon SES, Resend or Brevo account, with the same audiences, schedules and experiments as push."
         actions={
-          <Button asChild disabled={!ready}>
-            <Link to={`/projects/${projectId}/email/new`}>
+          !ready ? (
+            // Not set up: a real disabled button; a link styled as disabled would still open the composer.
+            <Button disabled>
               <Plus /> New campaign
-            </Link>
-          </Button>
+            </Button>
+          ) : (
+            <Button asChild>
+              <Link to={`/projects/${projectId}/email/new`}>
+                <Plus /> New campaign
+              </Link>
+            </Button>
+          )
         }
       />
 

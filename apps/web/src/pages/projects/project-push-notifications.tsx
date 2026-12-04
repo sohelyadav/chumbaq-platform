@@ -55,11 +55,18 @@ export default function ProjectPushNotificationsPage() {
 
   const isConfigured = configStatus?.configured && configStatus?.isActive;
   const newCampaign = (
-    <Button asChild disabled={!isConfigured}>
-      <Link to={`/projects/${projectId}/push-notifications/new`}>
+    !isConfigured ? (
+      // Not set up: a real disabled button; a link styled as disabled would still open the composer.
+      <Button disabled>
         <Plus /> New campaign
-      </Link>
-    </Button>
+      </Button>
+    ) : (
+      <Button asChild>
+        <Link to={`/projects/${projectId}/push-notifications/new`}>
+          <Plus /> New campaign
+        </Link>
+      </Button>
+    )
   );
 
   return (
