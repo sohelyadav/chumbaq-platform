@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/use-toast';
 import { usePushLogs, type NotificationStatus } from '@/hooks/use-push-notifications';
 import {
@@ -73,7 +72,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
 
       <TableCard
         title="Campaigns"
-        description="Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events."
+        description="Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events; a dash means none have arrived yet."
       >
         {isLoading ? (
           <TableLoading columns={8} />
@@ -134,12 +133,7 @@ function CampaignList({ projectId, ready }: { projectId: string; ready: boolean 
                     <TableCell className="text-right tabular-nums text-muted-foreground">{count(engagement?.impressions)}</TableCell>
                     <TableCell className="text-right tabular-nums">
                       {engagement?.clickThroughRate == null ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span className="text-muted-foreground">—</span>
-                          </TooltipTrigger>
-                          <TooltipContent>No delivery events received yet</TooltipContent>
-                        </Tooltip>
+                        <span className="text-muted-foreground">—</span>
                       ) : (
                         <span className="font-medium">{formatNumber(engagement.clickThroughRate, 1)}%</span>
                       )}
@@ -237,16 +231,8 @@ function SuppressionList({ projectId }: { projectId: string }) {
                   <TableRow key={row.id}>
                     <TableCell>{row.address}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {row.detail ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span>{reason}</span>
-                          </TooltipTrigger>
-                          <TooltipContent>{row.detail}</TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        reason
-                      )}
+                      <span className="block">{reason}</span>
+                      {row.detail && <span className="block text-xs">{row.detail}</span>}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(row.createdAt)}</TableCell>
                     <TableCell className="text-right">

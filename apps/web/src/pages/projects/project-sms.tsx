@@ -11,7 +11,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { toast } from '@/components/ui/use-toast';
 import { usePushLogs, type NotificationStatus } from '@/hooks/use-push-notifications';
 import {
@@ -226,16 +225,8 @@ function SuppressionList({ projectId }: { projectId: string }) {
                   <TableRow key={row.id}>
                     <TableCell>{row.address}</TableCell>
                     <TableCell className="text-muted-foreground">
-                      {row.detail ? (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <span>{reason}</span>
-                          </TooltipTrigger>
-                          <TooltipContent>{row.detail}</TooltipContent>
-                        </Tooltip>
-                      ) : (
-                        reason
-                      )}
+                      <span className="block">{reason}</span>
+                      {row.detail && <span className="block text-xs">{row.detail}</span>}
                     </TableCell>
                     <TableCell className="text-muted-foreground">{formatDate(row.createdAt)}</TableCell>
                     <TableCell className="text-right">

@@ -7,7 +7,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import {
   usePushConfigStatus,
   usePushLogs,
@@ -110,7 +109,7 @@ export default function ProjectPushNotificationsPage() {
           <TableCard
             title="Campaigns"
             // ui-rules-ok: title-case "Delivered" names the column
-            description="Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers."
+            description="Accepted is what Firebase took from us; Delivered is what a handset confirmed. They are different numbers. A dash means nothing is reported yet: the app SDK reports these."
           >
             {logsLoading ? (
               <TableLoading columns={7} />
@@ -172,12 +171,7 @@ export default function ProjectPushNotificationsPage() {
                       <TableCell className="text-right tabular-nums">
                         {log.engagement.clickThroughRate === null ? (
                           // Not 0%: nothing has reported yet, and 0% would read as a campaign that flopped.
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="text-muted-foreground">—</span>
-                            </TooltipTrigger>
-                            <TooltipContent>No delivery reported yet — the app SDK reports these</TooltipContent>
-                          </Tooltip>
+                          <span className="text-muted-foreground">—</span>
                         ) : (
                           <span className="font-medium">{formatNumber(log.engagement.clickThroughRate, 1)}%</span>
                         )}

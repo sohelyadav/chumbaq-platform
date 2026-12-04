@@ -181,15 +181,13 @@ export default function SegmentsListPage() {
                     <MemberCount segment={segment} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex items-center gap-1.5">
+                    <div className="space-y-1">
                       <StatusBadge kind="audience" status={segment.status} />
                       {segment.errorMessage && (
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <AlertTriangle className="size-4 text-destructive" aria-label="Error details" />
-                          </TooltipTrigger>
-                          <TooltipContent className="max-w-xs">{segment.errorMessage}</TooltipContent>
-                        </Tooltip>
+                        <p className="flex max-w-xs items-start gap-1.5 text-xs text-muted-foreground">
+                          <AlertTriangle className="mt-0.5 size-3.5 shrink-0 text-destructive" aria-hidden />
+                          <span className="break-words">{segment.errorMessage}</span>
+                        </p>
                       )}
                     </div>
                   </TableCell>

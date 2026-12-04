@@ -17,7 +17,7 @@ import {
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter,
 } from '@/components/ui/dialog';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import {
   useCampaign,
   useCampaignReport,
@@ -112,17 +112,8 @@ function formatRecurrence(recurrence: PushRecurrence): string {
   return sentence;
 }
 
-/** A rate with nothing to divide yet: a dash that says why. */
-function NoRate() {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <span className="text-muted-foreground">—</span>
-      </TooltipTrigger>
-      <TooltipContent>No delivery reported yet — the app SDK reports these</TooltipContent>
-    </Tooltip>
-  );
-}
+/** Why a rate is a dash: nothing to divide yet. Shown beside the dash, not in a tooltip. */
+const NO_RATE = 'No delivery reported yet. The app SDK reports these.';
 
 export default function PushCampaignDetailPage() {
   const { projectId, campaignId } = useParams<{ projectId: string; campaignId: string }>();
@@ -228,6 +219,8 @@ export default function PushCampaignDetailPage() {
       : isEmail
         ? 'your email provider'
         : 'Firebase';
+  const failureNoun = isAddressed ? 'Number' : isEmail ? 'Address' : 'Token';
+  const failureErrorLabel = isSms ? 'Twilio error' : isEmail || isWhatsApp ? 'Provider error' : 'FCM error';
   const listPath = isEmail
     ? `/projects/${projectId}/email`
     : isSms
@@ -318,37 +311,14 @@ export default function PushCampaignDetailPage() {
             )}
             <StatusBadge kind="campaign" status={campaign.status} />
             {campaign.silent && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge variant="outline">
-                    <BellOff /> Silent
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent>
-                  Data-only push — nothing was shown to the person directly;
-                  the app handled it in the background.
-                </TooltipContent>
-              </Tooltip>
+              <Badge variant="outline">
+                <BellOff /> Silent
+              </Badge>
             )}
             {campaign.variantKey && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  {campaign.parentCampaignId ? (
-                    <Link to={`/projects/${projectId}/push-notifications/${campaign.parentCampaignId}`}>
-                      <Badge variant="outline">
-                        <FlaskConical /> Variant {campaign.variantKey}
-                      </Badge>
-                    </Link>
-                  ) : (
-                    <Badge variant="outline">
-                      <FlaskConical /> Variant {campaign.variantKey}
-                    </Badge>
-                  )}
-                </TooltipTrigger>
-                <TooltipContent>
-                  One arm of an A/B experiment{campaign.parentCampaignId && ' — click to open the parent campaign'}.
-                </TooltipContent>
-              </Tooltip>
+              <Badge variant="outline">
+                <FlaskConical /> Variant {campaign.variantKey}
+              </Badge>
             )}
           </div>
         }
@@ -362,6 +332,27 @@ export default function PushCampaignDetailPage() {
               <span className="mt-1 flex items-center gap-1 text-xs">
                 <ExternalLink className="size-3" />
                 Opens <span className="font-mono">{campaign.deepLinkUrl}</span>
+              </span>
+            )}
+            {campaign.silent && (
+              <span className="mt-1 block text-xs">
+                Data-only push: nothing was shown to the person directly; the app handled it in the background.
+              </span>
+            )}
+            {campaign.variantKey && (
+              <span className="mt-1 block text-xs">
+                One arm of an A/B experiment
+                {campaign.parentCampaignId && (
+                  <>
+                    {' '}·{' '}
+                    <Link
+                      to={`/projects/${projectId}/push-notifications/${campaign.parentCampaignId}`}
+                      className="underline underline-offset-4 hover:text-foreground"
+                    >
+                      Open the parent campaign
+                    </Link>
+                  </>
+                )}
               </span>
             )}
           </>
@@ -478,11 +469,12 @@ export default function PushCampaignDetailPage() {
                     campaignReport.isLoading ? (
                       <Skeleton className="h-8 w-12" />
                     ) : report?.clickThroughRate === null || report?.clickThroughRate === undefined ? (
-                      <NoRate />
+                      '—'
                     ) : (
                       `${formatNumber(report.clickThroughRate, 1)}%`
                     )
                   }
+                  hint={!campaignReport.isLoading && report?.clickThroughRate == null && NO_RATE}
                 />
               )}
             </StatGrid>
@@ -539,26 +531,24 @@ export default function PushCampaignDetailPage() {
 
           {failureGroups.length > 0 && (
             <div className="space-y-3">
-              <div className="flex flex-wrap gap-2">
+              <ul className="space-y-1.5">
                 {failureGroups.map(([code, { count, message }]) => (
-                  <Tooltip key={code}>
-                    <TooltipTrigger asChild>
-                      <Badge variant="destructive" className="font-mono">
-                        {code} × {count}
-                      </Badge>
-                    </TooltipTrigger>
-                    <TooltipContent>
+                  <li key={code} className="flex flex-wrap items-center gap-2 text-xs">
+                    <Badge variant="destructive" className="font-mono">
+                      {code} × {count}
+                    </Badge>
+                    <span className="text-muted-foreground">
                       {message ?? FCM_ERROR_LABELS[code] ?? `Reported by ${providerName}`}
-                    </TooltipContent>
-                  </Tooltip>
+                    </span>
+                  </li>
                 ))}
-              </div>
+              </ul>
               <div className="max-h-64 overflow-y-auto rounded-lg border">
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{isAddressed ? 'Number' : isEmail ? 'Address' : 'Token'}</TableHead>
-                      <TableHead>{isSms ? 'Twilio error' : isEmail || isWhatsApp ? 'Provider error' : 'FCM error'}</TableHead>
+                      <TableHead>{failureNoun}</TableHead>
+                      <TableHead>{failureErrorLabel}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -568,23 +558,24 @@ export default function PushCampaignDetailPage() {
                       return (
                         <TableRow key={`${failure.token}-${i}`}>
                           <TableCell className="font-mono text-xs text-muted-foreground">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>…{failure.token.slice(-10)}</span>
-                              </TooltipTrigger>
-                              <TooltipContent className="break-all">{failure.token}</TooltipContent>
-                            </Tooltip>
+                            {/* The full value is long, so it opens on a click or tap rather than on hover. */}
+                            <Popover>
+                              <PopoverTrigger asChild>
+                                <Button variant="link" className="h-auto p-0 font-mono text-xs text-muted-foreground">
+                                  …{failure.token.slice(-10)}
+                                </Button>
+                              </PopoverTrigger>
+                              <PopoverContent align="start" className="w-80 space-y-2 text-xs">
+                                <p className="font-medium">{failureNoun}</p>
+                                <p className="break-all font-mono">{failure.token}</p>
+                                <p className="font-medium">{failureErrorLabel}</p>
+                                <p className="break-all font-mono">{failure.error}</p>
+                              </PopoverContent>
+                            </Popover>
                           </TableCell>
                           <TableCell className="text-xs">
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <span>
-                                  <span className="font-mono">{code}</span>
-                                  {gloss && <span className="ml-2 text-muted-foreground">— {gloss}</span>}
-                                </span>
-                              </TooltipTrigger>
-                              <TooltipContent className="max-w-md break-all">{failure.error}</TooltipContent>
-                            </Tooltip>
+                            <span className="font-mono">{code}</span>
+                            {gloss && <span className="ml-2 text-muted-foreground">— {gloss}</span>}
                           </TableCell>
                         </TableRow>
                       );
@@ -696,7 +687,7 @@ export default function PushCampaignDetailPage() {
                           <TableCell className="text-right tabular-nums">{formatNumber(arm.engagement.clicks)}</TableCell>
                           <TableCell className="text-right tabular-nums">
                             {arm.engagement.clickThroughRate === null ? (
-                              <NoRate />
+                              <span className="text-muted-foreground">—</span>
                             ) : (
                               `${formatNumber(arm.engagement.clickThroughRate, 1)}%`
                             )}
@@ -707,6 +698,9 @@ export default function PushCampaignDetailPage() {
                   </TableBody>
                 </Table>
               </div>
+            )}
+            {experiment.arms.some((arm) => arm.engagement.clickThroughRate === null) && (
+              <p className="text-xs text-muted-foreground">A dash in CTR means: {NO_RATE}</p>
             )}
           </CardContent>
         </Card>
