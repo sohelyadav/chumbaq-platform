@@ -503,10 +503,10 @@ test('PUSH-183 campaign not found', async ({ page }) => {
     expect([answer.status, messageOf(answer)]).toEqual([404, CAMPAIGN_NOT_FOUND]);
     expect(answer.text).not.toContain('Theirs 183');
   }
-  // Current behaviour: an id that is not a uuid gets a generic 500 with no detail.
+  // An id that is not a uuid is refused before it reaches the database, with no detail from it.
   const malformed = await call('GET', `/api/push-notifications/campaign/${p.project.id}/abc`, p.owner);
-  expect([malformed.status, messageOf(malformed)]).toEqual([500, 'Internal server error']);
-  expect(malformed.text).not.toMatch(/uuid|syntax|postgres|query/i);
+  expect([malformed.status, messageOf(malformed)]).toEqual([400, 'Validation failed (uuid is expected)']);
+  expect(malformed.text).not.toMatch(/syntax|postgres|query/i);
 
   await signIn(page, p.owner);
   await openCampaign(page, p.project.id, own);
@@ -519,11 +519,12 @@ test('PUSH-183 campaign not found', async ({ page }) => {
     const back = page.getByRole('link', { name: 'Back to campaigns' });
     await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/push-notifications`);
   }
-  // The 500 for a malformed id is a failed load, not a missing campaign: it says so and offers a retry.
+  // A malformed id names no campaign: the page says not found, as for a missing one, with no retry.
   await openCampaign(page, p.project.id, 'abc');
-  await expect(page.getByText('Could not load this campaign.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
-  await page.getByRole('link', { name: 'Push notifications', exact: true }).first().click();
+  await expect(page.getByText(NOT_FOUND_TITLE, { exact: true })).toBeVisible();
+  await expect(page.getByText(NOT_FOUND_PAGE, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Back to campaigns' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications$`));
 });
 

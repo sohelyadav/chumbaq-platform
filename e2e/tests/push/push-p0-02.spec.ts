@@ -313,11 +313,11 @@ test('PUSH-225 template API: tenant scoping', async () => {
   const intoTheirs = await call('GET', `${TEMPLATES(other.project.id)}/${theirs.id}`, p.owner);
   expect([intoTheirs.status, messageOf(intoTheirs)]).toEqual([404, PROJECT_NOT_FOUND]);
 
-  // A template id that is not a uuid reaches the database (current behaviour), and the
-  // answer carries no detail.
+  // A template id that is not a uuid is refused before it reaches the database, with no
+  // detail from it.
   const malformed = await call('GET', `${TEMPLATES(p.project.id)}/abc`, p.owner);
-  expect([malformed.status, messageOf(malformed)]).toEqual([500, 'Internal server error']);
-  expect(malformed.text).not.toMatch(/uuid|syntax|postgres|query/i);
+  expect([malformed.status, messageOf(malformed)]).toEqual([400, 'Validation failed (uuid is expected)']);
+  expect(malformed.text).not.toMatch(/syntax|postgres|query/i);
 });
 
 test('PUSH-226 templates: member and view-as', async ({ page, browser, baseURL }) => {

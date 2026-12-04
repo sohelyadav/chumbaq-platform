@@ -713,11 +713,11 @@ test('PPL-102 Consent edit on unknown or other-project person', async ({ clientI
 });
 
 test('PPL-102 Consent edit with a malformed person id', { annotation: { type: 'issue', description: 'PPL-102' } }, async ({ clientIp }) => {
-  test.fail();
   const p = await peopleProject(clientIp);
+  // Refused before it reaches the database, as every person route refuses a malformed id.
   const malformed = await raw('PATCH', `/api/identity/projects/${p.project.id}/users/abc/consent`, { emailOptIn: false }, { ip: clientIp, token: p.owner.accessToken });
-  expect(malformed.status).toBe(404);
-  expect(malformed.body.message).toBe('Person not found');
+  expect(malformed.status).toBe(400);
+  expect(malformed.body.message).toBe('Validation failed (uuid is expected)');
 });
 
 test('PPL-103 Consent edit refused in view-as and to outsiders', async ({ browser, baseURL, clientIp }) => {

@@ -1328,10 +1328,10 @@ test('SEG-144 a journey that is not found', async ({ page, clientIp }) => {
     expect(response.status).toBe(404);
     expect(messageOf(response)).toBe(JOURNEY_NOT_FOUND);
   }
-  // As the case records for today: a malformed id reaches the database and answers 500.
+  // A malformed id is refused before it reaches the database.
   const malformed = await raw('GET', `/api/projects/${pid}/journeys/not-a-uuid`, undefined, as(p, clientIp));
-  expect(malformed.status).toBe(500);
-  expect(messageOf(malformed)).toBe('Internal server error');
+  expect(malformed.status).toBe(400);
+  expect(messageOf(malformed)).toBe('Validation failed (uuid is expected)');
 
   await signIn(page, p.owner);
   const release = await holdRequests(page, 'GET', `/api/projects/${pid}/journeys/${missing}`);
@@ -1343,15 +1343,11 @@ test('SEG-144 a journey that is not found', async ({ page, clientIp }) => {
   for (const id of [missing, foreign.id, 'not-a-uuid']) {
     const gets = id === missing ? missingGets : recordRequests(page, 'GET', `/api/projects/${pid}/journeys/${id}`);
     if (id !== missing) await page.goto(`/projects/${pid}/journeys/${id}`);
-    if (id === 'not-a-uuid') {
-      // The API answers a malformed id with a 500: a failed load with Retry, not a missing journey.
-      await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load this journey.' })).toHaveCount(1);
-      await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
-    } else {
-      await expect(page.getByText('Journey not found.', { exact: true })).toBeVisible();
-      await expect(page.getByText('It may have been deleted.', { exact: true })).toBeVisible();
-      await expect(page.getByRole('link', { name: 'Back to journeys' })).toBeVisible();
-    }
+    // A missing, foreign or malformed id (the API's 400) is the same not-found page.
+    await expect(page.getByText('Journey not found.', { exact: true })).toBeVisible();
+    await expect(page.getByText('It may have been deleted.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to journeys' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
     await expect(page.getByText('SEG-144 foreign journey')).toHaveCount(0);
     // No retry: a query that retries stays loading until its last attempt fails, so
     // when the not-found page shows, every GET it would make has been made.

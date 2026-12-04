@@ -886,10 +886,10 @@ test('ANLY-070 conversion attribution route edge cases', async () => {
   expect(crossed.status).toBe(200);
   expect(crossed.body.data).toEqual([]);
 
-  // Current behaviour as the case states it.
+  // A malformed id is refused before it reaches the database.
   const malformed = await getAs(p.owner, `${base}/not-a-uuid/attribution`);
-  expect(malformed.status).toBe(500);
-  expect(malformed.body).toMatchObject({ statusCode: 500, error: 'Internal Server Error', message: 'Internal server error' });
+  expect(malformed.status).toBe(400);
+  expect(malformed.body).toMatchObject({ statusCode: 400, error: 'Bad Request', message: 'Validation failed (uuid is expected)' });
   expect(Object.keys(malformed.body).sort()).toEqual(['error', 'message', 'path', 'statusCode', 'timestamp']);
   expect(JSON.stringify(malformed.body)).not.toMatch(/syntax|QueryFailed|invalid input|attribution_results/i);
 
