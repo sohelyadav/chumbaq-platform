@@ -15,9 +15,6 @@ import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
 import {
-  Tooltip, TooltipContent, TooltipTrigger,
-} from '@/components/ui/tooltip';
-import {
   useJourneys,
   useJourneyStats,
   useSetJourneyStatus,
@@ -59,13 +56,8 @@ function TriggerLabel({
   if (!segment) {
     return (
       <>
-        When someone enters{' '}
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <span className="text-destructive">an audience that no longer exists</span>
-          </TooltipTrigger>
-          <TooltipContent>This audience may have been deleted</TooltipContent>
-        </Tooltip>
+        When someone enters <span className="text-destructive">an audience that no longer exists</span>
+        <span className="block text-xs">It may have been deleted.</span>
       </>
     );
   }
