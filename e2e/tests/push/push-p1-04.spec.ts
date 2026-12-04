@@ -596,11 +596,12 @@ test('PUSH-263 monthly on the 31st clamps, then stays on the clamped day', async
   test.setTimeout(150_000);
   const p = await pushProject('push-263', { fcm: true });
   await addDevice(p, p.owner.ip);
-  // D: the latest 31st at least two months back whose next month is shorter and the
-  // month after that has 31 days again (Aug 31: September, then October).
+  // D: the latest 31st at least three months back whose next month is shorter and the
+  // month after that has 31 days again (Aug 31: September, then October). Three months
+  // back keeps the third occurrence in the past whatever month the suite runs in.
   const now = new Date();
   let D = 0;
-  for (let back = 2; back < 15 && D === 0; back++) {
+  for (let back = 3; back < 15 && D === 0; back++) {
     const y = now.getUTCFullYear() + Math.floor((now.getUTCMonth() - back) / 12);
     const m0 = (((now.getUTCMonth() - back) % 12) + 12) % 12;
     const next = new Date(Date.UTC(y, m0 + 1, 1));
