@@ -11,11 +11,13 @@ import { PeopleController } from '../modules/people/people.controller';
 import { PushNotificationsController } from '../modules/push-notifications/push-notifications.controller';
 import { PushTemplatesController } from '../modules/push-notifications/push-templates.controller';
 import { SegmentsController } from '../modules/segments/segments.controller';
+import { PersonIdPipe } from '../modules/people/person-id.pipe';
 
 /**
  * A malformed id must be a 400 from the pipe, not a 500 from Postgres refusing the cast.
  * Every route param of these controllers that names a row by its uuid primary key goes
- * through ParseUUIDPipe.
+ * through ParseUUIDPipe. A person id goes through PersonIdPipe instead, which answers a
+ * malformed one as an unknown person (404 "Person not found").
  */
 const ID_PARAMS = new Set(['id', 'personId', 'campaignId', 'conversionId']);
 const CONTROLLERS = [
@@ -38,7 +40,11 @@ function idParams(controller: new (...args: never[]) => unknown) {
     const args: Record<string, RouteArg> = Reflect.getMetadata(ROUTE_ARGS_METADATA, controller, method) ?? {};
     for (const [key, arg] of Object.entries(args)) {
       if (Number(key.split(':')[0]) !== RouteParamtypes.PARAM || typeof arg.data !== 'string' || !ID_PARAMS.has(arg.data)) continue;
-      const parsed = (arg.pipes ?? []).some((pipe) => pipe === ParseUUIDPipe || pipe instanceof ParseUUIDPipe);
+      const pipes = arg.pipes ?? [];
+      const parsed =
+        arg.data === 'personId'
+          ? pipes.includes(PersonIdPipe)
+          : pipes.some((pipe) => pipe === ParseUUIDPipe || pipe instanceof ParseUUIDPipe);
       found.push({ route: `${controller.name}.${method}`, name: arg.data, parsed });
     }
   }
@@ -54,5 +60,15 @@ describe('uuid route params', () => {
 
   it('parses every one of them as a uuid', () => {
     expect(all.filter((p) => !p.parsed).map((p) => `${p.route} :${p.name}`)).toEqual([]);
+  });
+
+  it('answers a malformed person id as an unknown person', async () => {
+    expect(all.filter((p) => p.name === 'personId')).toHaveLength(5);
+    await expect(PersonIdPipe.transform('abc', { type: 'param', data: 'personId' })).rejects.toMatchObject({
+      status: 404,
+      message: 'Person not found',
+    });
+    const id = 'a1111111-0000-4000-8000-000000000001';
+    await expect(PersonIdPipe.transform(id, { type: 'param', data: 'personId' })).resolves.toBe(id);
   });
 });

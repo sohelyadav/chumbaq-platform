@@ -39,6 +39,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { activityContext } from '../project-activity/activity-context';
 import { requesterOf } from '../project-activity/messaging-activity';
 import { queryLimit } from '../../common/query-limit';
+import { PersonIdPipe } from '../people/person-id.pipe';
 
 @Controller('push-notifications')
 @UseGuards(JwtAuthGuard)
@@ -204,7 +205,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('people.read')
   async getPersonHistory(
     @Param('projectId') projectId: string,
-    @Param('personId', ParseUUIDPipe) personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
   ) {
     const [identity] = await this.identityService.findByIds([personId]);
     // Checked against the project as well as existing: an id from another

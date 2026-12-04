@@ -13,7 +13,6 @@ import {
   HttpCode,
   HttpStatus,
   BadRequestException,
-  ParseUUIDPipe,
 } from '@nestjs/common';
 import { Request } from 'express';
 import { IdentityService } from './identity.service';
@@ -31,6 +30,7 @@ import { PersonObjectionsService } from '../consent/person-objections.service';
 import { CreatePersonObjectionDto, PersonObjectionTargetDto } from '../consent/dto/person-objection.dto';
 import { requesterOf } from '../project-activity/messaging-activity';
 import { IdentityVerificationService } from './identity-verification.service';
+import { PersonIdPipe } from '../people/person-id.pipe';
 
 function assertProjectScope(req: Request, dtoProjectId: string): void {
   const apiKeyProjectId = (req as Request & { projectId?: string }).projectId;
@@ -93,7 +93,7 @@ export class IdentityController {
   @Patch('projects/:projectId/users/:personId/consent')
   async updateConsent(
     @Param('projectId') projectId: string,
-    @Param('personId', ParseUUIDPipe) personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
     @Body() dto: UpdateConsentDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() req: Request,
