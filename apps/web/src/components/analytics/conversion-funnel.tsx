@@ -1,28 +1,34 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { TrendingUp } from 'lucide-react';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
 import { useLinkAnalytics } from '@/hooks/use-analytics';
+import { formatPercent } from '@/lib/format';
+import { chartTooltipStyle } from './chart-style';
 
 interface ConversionFunnelProps {
   linkId: string;
 }
 
 export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
-  const { data, isLoading } = useLinkAnalytics(linkId);
+  const { data, isLoading, error, refetch } = useLinkAnalytics(linkId);
 
   if (isLoading) {
-    return <div className="h-64 animate-pulse rounded bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
+  }
+
+  if (error && !data) {
+    return <QueryError error={error} onRetry={() => refetch()} what="the conversion funnel" />;
   }
 
   if (!data || data.totalClicks === 0) {
-    return (
-      <div className="h-40 flex items-center justify-center text-muted-foreground">
-        No conversion data available
-      </div>
-    );
+    return <EmptyState icon={TrendingUp} title="No conversion data available" />;
   }
 
   const funnelData = [
     { stage: 'Clicks', value: data.totalClicks },
-    { stage: 'Store Redirects', value: data.storeRedirects },
+    { stage: 'Store redirects', value: data.storeRedirects },
     { stage: 'Installs', value: data.matchedInstalls },
     { stage: 'Conversions', value: data.conversionsByType.reduce((sum, c) => sum + c.count, 0) },
   ];
@@ -32,7 +38,7 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
       <ResponsiveContainer width="100%" height={300}>
         <BarChart data={funnelData} layout="vertical">
           <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-          <XAxis type="number" tick={{ fill: 'var(--muted-foreground)' }} />
+          <XAxis type="number" tick={{ fill: 'var(--muted-foreground)' }} allowDecimals={false} />
           <YAxis
             type="category"
             dataKey="stage"
@@ -40,12 +46,7 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
             tick={{ fill: 'var(--muted-foreground)' }}
           />
           <Tooltip
-            contentStyle={{
-              backgroundColor: 'var(--card)',
-              border: '1px solid var(--border)',
-              borderRadius: '0.5rem',
-              fontSize: '0.875rem',
-            }}
+            contentStyle={chartTooltipStyle}
           />
           <Bar dataKey="value" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
         </BarChart>
@@ -53,28 +54,18 @@ export function ConversionFunnel({ linkId }: ConversionFunnelProps) {
 
       {/* Funnel metrics */}
       <div className="grid gap-4 sm:grid-cols-3">
-        {data.totalClicks > 0 && (
-          <>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-sm text-muted-foreground">Store Redirect Rate</p>
-              <p className="text-lg font-bold">
-                {((data.storeRedirects / data.totalClicks) * 100).toFixed(1)}%
-              </p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-sm text-muted-foreground">Install Rate</p>
-              <p className="text-lg font-bold">
-                {((data.matchedInstalls / data.totalClicks) * 100).toFixed(1)}%
-              </p>
-            </div>
-            <div className="text-center p-3 rounded-lg bg-muted">
-              <p className="text-sm text-muted-foreground">Conversion Rate</p>
-              <p className="text-lg font-bold">
-                {(data.conversionRate * 100).toFixed(1)}%
-              </p>
-            </div>
-          </>
-        )}
+        <div className="rounded-lg bg-muted p-3 text-center">
+          <p className="text-sm text-muted-foreground">Store redirect rate</p>
+          <p className="text-lg font-semibold tabular-nums">{formatPercent(data.storeRedirects, data.totalClicks)}</p>
+        </div>
+        <div className="rounded-lg bg-muted p-3 text-center">
+          <p className="text-sm text-muted-foreground">Install rate</p>
+          <p className="text-lg font-semibold tabular-nums">{formatPercent(data.matchedInstalls, data.totalClicks)}</p>
+        </div>
+        <div className="rounded-lg bg-muted p-3 text-center">
+          <p className="text-sm text-muted-foreground">Conversion rate</p>
+          <p className="text-lg font-semibold tabular-nums">{formatPercent(data.conversionRate, 1)}</p>
+        </div>
       </div>
     </div>
   );

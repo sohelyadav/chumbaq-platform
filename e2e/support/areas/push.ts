@@ -10,6 +10,7 @@ import { newPersonContext } from '../fixtures';
 import { failStub, stubCalls } from '../provider-stub';
 import { runJobNow, type WorkerJob } from '../jobs';
 import { assertE2eDatabase, LOG_DIR, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 export { campaignRecipients } from '../seed';
 
@@ -304,7 +305,7 @@ export async function tokenExchangesFor(clientEmail: string) {
 /** Opens the push page on a tab. */
 export async function openPush(page: Page, projectId: string, tab: 'Campaigns' | 'Templates' | 'Settings' = 'Campaigns'): Promise<void> {
   await page.goto(`/projects/${projectId}/push-notifications`);
-  await page.getByRole('heading', { name: 'Push Notifications', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Push notifications', exact: true }).waitFor();
   if (tab !== 'Campaigns') {
     const trigger = page.getByRole('tab', { name: tab, exact: true });
     await trigger.click();
@@ -316,7 +317,7 @@ export async function openPush(page: Page, projectId: string, tab: 'Campaigns' |
 export function card(page: Page, title: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) });
+    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) });
 }
 
 /**
@@ -506,11 +507,7 @@ export async function projectReach(as: Caller, projectId: string): Promise<numbe
 
 /** One figure tile of the campaign detail's Engagement or Delivery card (its value line). */
 export function figureTile(page: Page, cardTitle: string, label: string): Locator {
-  return card(page, cardTitle)
-    .locator('div.rounded-lg.border')
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .locator('p')
-    .first();
+  return hookValue(card(page, cardTitle), label);
 }
 
 /**
@@ -605,12 +602,12 @@ export async function holdRequests(page: Page, matches: (url: string) => boolean
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** date-fns `MMM d, HH:mm` (`MMM d, yyyy HH:mm` with `year`) in UTC, for pages run with timezoneId UTC. */
-export function formatUtc(value: Date | string, year = false): string {
+/** The dashboard's date-time ("27 Nov 2026, 09:16") in UTC, for pages run with timezoneId UTC. */
+export function shownUtc(value: Date | string): string {
   const d = new Date(value);
   const hh = String(d.getUTCHours()).padStart(2, '0');
   const mm = String(d.getUTCMinutes()).padStart(2, '0');
-  return `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()},${year ? ` ${d.getUTCFullYear()}` : ''} ${hh}:${mm}`;
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${hh}:${mm}`;
 }
 
 /**
@@ -649,12 +646,12 @@ export function stepButton(page: Page, label: 'Audience' | 'Message' | 'Delivery
 
 /** The message in the composer's sticky action bar. */
 export function actionBar(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0 p').first();
+  return page.locator('[data-slot="page-action-bar"] p').first();
 }
 
 /** The composer's Next button, in its action bar (not the preview's or a calendar's). */
 export function nextButton(page: Page): Locator {
-  return page.locator('div.sticky.bottom-0').getByRole('button', { name: 'Next', exact: true });
+  return page.locator('[data-slot="page-action-bar"]').getByRole('button', { name: 'Next', exact: true });
 }
 
 /** The switch in a bordered row whose shadcn Label is `label`. */
@@ -798,9 +795,9 @@ export function timingLine(page: Page): Locator {
   return page.getByRole('heading', { level: 1 }).locator('xpath=../following-sibling::p[1]');
 }
 
-/** The back arrow beside a campaign detail page's heading (a link with only an icon). */
+/** The back link above a campaign detail page's heading: the link named for the list it returns to, with the arrow. */
 export function backArrow(page: Page): Locator {
-  return page.getByRole('heading', { level: 1 }).locator('xpath=ancestor::div[contains(@class, "items-start")][1]').locator('a').first();
+  return page.getByRole('link', { name: 'Push notifications', exact: true }).filter({ has: page.locator('svg.lucide-arrow-left') });
 }
 
 // ---- P1 chunk 4: push worker jobs on demand, channel credentials, worker log

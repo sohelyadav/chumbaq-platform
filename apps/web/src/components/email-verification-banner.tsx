@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { X } from 'lucide-react';
 import type { ResendVerificationResponse } from '@chumbaq/shared';
 import { useAuth } from '@/hooks/use-auth';
+import { NOTICE_BAR } from '@/components/notice-bar';
 import { Button } from '@/components/ui/button';
 import { apiPost } from '@/lib/api';
 import { getImpersonation } from '@/lib/auth';
 import { shouldShowVerificationBanner } from '@/lib/account-links';
+import { Tip } from '@/components/tip';
 
 const dismissedKey = (userId: string) => `chumbaq_verify_banner_dismissed:${userId}`;
 
@@ -55,7 +57,7 @@ export function EmailVerificationBanner() {
     <div
       role="region"
       aria-label="Confirm your email address"
-      className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b bg-muted px-4 py-2 text-sm"
+      className={`${NOTICE_BAR} bg-muted`}
     >
       <p className="min-w-0 flex-1">
         Confirm {user.email} so you can recover this account.
@@ -64,9 +66,11 @@ export function EmailVerificationBanner() {
       <Button type="button" variant="outline" size="sm" onClick={resend} disabled={sending}>
         {sending ? 'Sending...' : 'Resend email'}
       </Button>
-      <Button type="button" variant="ghost" size="icon" onClick={dismiss} aria-label="Dismiss">
-        <X className="size-4" />
-      </Button>
+      <Tip label="Dismiss">
+        <Button type="button" variant="ghost" size="icon-sm" onClick={dismiss} aria-label="Dismiss">
+          <X className="size-4" />
+        </Button>
+      </Tip>
     </div>
   );
 }

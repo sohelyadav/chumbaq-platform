@@ -62,7 +62,7 @@ const isApi = (path: string, method = 'POST') => (response: Response) =>
   new URL(response.url()).pathname === path && response.request().method() === method;
 
 /** A card title on the account pages (a styled div, not a heading). */
-const title = (page: Page, text: string) => page.locator('[data-slot="card-title"]', { hasText: text });
+const title = (page: Page, text: string) => page.getByRole('heading', { level: 1, name: text });
 
 /** Every request the page sends to `path`, as it happens. */
 function recordRequests(page: Page, path: string): Request[] {
@@ -246,7 +246,7 @@ test('AUTH-104 completing a sign-up while signed in as another account', async (
   expect((await answered).status()).toBe(201);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText(aProject.name, { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: b.name })).toBeVisible();
   await expect(page.getByRole('button', { name: a.name })).toHaveCount(0);
@@ -297,7 +297,7 @@ test('AUTH-109 a missing cookie on restore signs out cleanly', async ({ page, cl
   expect(((await response.json()) as { message: string }).message).toBe(REFRESH_REFUSED);
 
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   expect(await page.evaluate(() => [localStorage.getItem('chumbaq_signed_in'), localStorage.getItem('chumbaq_session_limit')])).toEqual([
     null,
     null,
@@ -321,7 +321,7 @@ test('AUTH-111 legacy token keys are removed on load', async ({ page }) => {
   });
 
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await expect
     .poll(() => page.evaluate(() => [localStorage.getItem('chumbaq_access_token'), localStorage.getItem('chumbaq_refresh_token')]))
     .toEqual([null, null]);
@@ -360,7 +360,7 @@ test('AUTH-113 an expired access token is renewed silently', async ({ page, clie
   });
 
   await page.goto('/projects');
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page).toHaveURL(/\/projects$/);
   expect(swapped).toBe('/api/auth/me');
   const me = answers.filter((a) => a.path === '/api/auth/me').map((a) => a.status);
@@ -375,7 +375,7 @@ test('AUTH-114 simultaneous refreshes in two tabs share one rotation', async ({ 
   await signIn(page, account);
   const second = await page.context().newPage();
   await second.goto('/projects');
-  await expect(second.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const [session] = (await allSessions(account.userId)).filter((s) => !s.revoked_at).slice(-1);
   const since = await dbNow();
 
@@ -391,8 +391,8 @@ test('AUTH-114 simultaneous refreshes in two tabs share one rotation', async ({ 
     await route.continue();
   });
   await Promise.all([page.reload(), second.reload()]);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
-  await expect(second.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await page.context().unroute('**/api/auth/refresh');
   expect(cookies).toHaveLength(2);
   expect(cookies[0]).toBe(cookies[1]);
@@ -404,9 +404,9 @@ test('AUTH-114 simultaneous refreshes in two tabs share one rotation', async ({ 
 
   // Both tabs keep working afterwards, from the one cookie now in the jar.
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await second.reload();
-  await expect(second.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(second.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   expect((await authEventsFor(account.email, since)).map((e) => e.type)).not.toContain('refresh.reuse_detected');
 });
 
@@ -429,7 +429,7 @@ test('AUTH-126 the back button after logging out', async ({ page, clientIp }) =>
   });
   const first = await page.goBack();
   expect(first && new URL(first.url()).pathname).toBe('/login');
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
 
   // Back again reaches /projects (within this document, so the app's router handles it), and
   // the guard puts /login in its place without the list being fetched.
@@ -449,9 +449,9 @@ test('AUTH-126 the back button after logging out', async ({ page, clientIp }) =>
   expect(after.length).toBeGreaterThan(0);
   expect(after.filter((navigation) => navigation !== 'replace /login')).toEqual([]);
   expect(dataAnswers.filter((status) => status === 200)).toEqual([]);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await expect(page.getByText(project.name, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toHaveCount(0);
 });
 
 test('AUTH-128 logging out leaves other devices signed in', async ({ page, browser, baseURL, clientIp }) => {
@@ -634,7 +634,7 @@ test('AUTH-148 the banner is hidden and resend refused in view-as', async ({ pag
   const staffSide = await newPersonContext(browser, baseURL);
   const viewing = await staffSide.context.newPage();
   await viewAsInBrowser(viewing, tenant.userId, staffSide.ip);
-  await expect(viewing.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(viewing.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(verificationBanner(viewing)).toHaveCount(0);
 
   const viewAs = await viewAsAccessTokenIn(viewing);
@@ -658,8 +658,8 @@ test('AUTH-156 a reset while signed in on the same browser', async ({ page, clie
   await page.getByRole('button', { name: 'Set new password' }).click();
 
   await expect(page).toHaveURL(/\/login\?passwordChanged=1$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('chumbaq_signed_in'))).toBeNull();
   expect((await passwordStep({ email: account.email, password: NEW_PASSWORD }, newClientIp())).status).toBe(200);
 });
@@ -818,7 +818,7 @@ test('AUTH-181 the staff link banner is not shown on the cancel page or in view-
   const staffSide = await newPersonContext(browser, baseURL);
   const viewing = await staffSide.context.newPage();
   await viewAsInBrowser(viewing, owner.userId, staffSide.ip);
-  await expect(viewing.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(viewing.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(staffLinkBanner(viewing)).toHaveCount(0);
   const viewAs = await viewAsAccessTokenIn(viewing);
   const me = await call('GET', '/api/auth/me', undefined, { ip: newClientIp(), token: viewAs });
@@ -864,7 +864,7 @@ test('AUTH-185 "Not you? Sign in again" on the cancel page', async ({ page, clie
   await page.getByRole('button', { name: 'Not you? Sign in again' }).click();
   expect((await loggedOut).status()).toBe(204);
   await expect(page).toHaveURL(/\/login\?next=%2Faccount%2Fcancel-support-link$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   const [row] = await sql<{ revoked_at: Date | null }>('SELECT revoked_at FROM auth_sessions WHERE id = $1', [session.id]);
   expect(row.revoked_at).not.toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('chumbaq_signed_in'))).toBeNull();

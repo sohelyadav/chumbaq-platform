@@ -1,23 +1,28 @@
+import { Link2 } from 'lucide-react';
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@/components/ui/table';
+import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
 import { useLinkReferrers } from '@/hooks/use-analytics';
+import { formatNumber, formatPercent } from '@/lib/format';
 
 interface ReferrerTableProps {
   linkId: string;
 }
 
 export function ReferrerTable({ linkId }: ReferrerTableProps) {
-  const { data, isLoading } = useLinkReferrers(linkId);
+  const { data, isLoading, error, refetch } = useLinkReferrers(linkId);
 
   if (isLoading) {
-    return <div className="h-64 animate-pulse rounded bg-muted" />;
+    return <Skeleton className="h-64 rounded-lg" />;
+  }
+
+  if (error && !data) {
+    return <QueryError error={error} onRetry={() => refetch()} what="referrers" />;
   }
 
   if (!data || data.length === 0) {
-    return (
-      <div className="h-40 flex items-center justify-center text-muted-foreground">
-        No referrer data available
-      </div>
-    );
+    return <EmptyState icon={Link2} title="No referrer data available" />;
   }
 
   const total = data.reduce((sum, r) => sum + r.count, 0);
@@ -37,9 +42,9 @@ export function ReferrerTable({ linkId }: ReferrerTableProps) {
             <TableCell className="font-medium">
               {entry.referrer || 'Direct / Unknown'}
             </TableCell>
-            <TableCell className="text-right">{entry.count.toLocaleString()}</TableCell>
-            <TableCell className="text-right text-muted-foreground">
-              {total > 0 ? ((entry.count / total) * 100).toFixed(1) : 0}%
+            <TableCell className="text-right tabular-nums">{formatNumber(entry.count)}</TableCell>
+            <TableCell className="text-right tabular-nums text-muted-foreground">
+              {formatPercent(entry.count, total)}
             </TableCell>
           </TableRow>
         ))}

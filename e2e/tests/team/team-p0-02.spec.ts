@@ -1,9 +1,11 @@
+import { pickRowAction } from '../../support/row-menu';
 import { readdirSync, readFileSync } from 'fs';
 import path from 'path';
 import type { Browser, Page, Request } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { adminUrl, enrolAndSignInStaff, grantSuperAdmin } from '../../support/admin';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDate } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { LOG_DIR } from '../../support/stack';
 import {
@@ -22,7 +24,6 @@ import {
   invitationRecord,
   invitationRowsAsText,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRoleIn,
   membersOf,
@@ -70,7 +71,7 @@ async function personPage(browser: Browser, baseURL: string | undefined, person:
 async function fillSignIn(page: Page, person: Person): Promise<void> {
   await page.getByLabel('Email').fill(person.email);
   await page.getByLabel('Password', { exact: true }).fill(person.password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 }
 
 /** Holds requests matching `method` and a URL ending until `release` is called. */
@@ -87,9 +88,9 @@ async function holdRequests(page: Page, method: string, urlEnd: string): Promise
   return release;
 }
 
-/** A pending-invite expiry the way the table shows it (`MMM d, yyyy`). */
+/** A pending-invite expiry the way the table shows it (`27 Nov 2026`). */
 function expiresLabel(iso: string | Date): string {
-  return joinedLabel(new Date(iso));
+  return shownDate(new Date(iso));
 }
 
 function sessionToken(page: Page): Promise<string | null> {
@@ -347,7 +348,7 @@ test('TEAM-063 resend makes a new link and kills the old one', async ({ page }) 
   await expect(row.locator('td').nth(3)).toHaveText(expiresLabel(aged.expires_at));
 
   const resent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${first.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee.email}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee.email), 'Resend');
   const response = await resent;
   expect(response.status()).toBe(201);
   const created = (await response.json()).data;
@@ -381,7 +382,7 @@ test('TEAM-068 cancel an invite', async ({ page }) => {
   await openMembers(page, project.id);
   await expect(page.getByText(SEAT_LINE)).toHaveText('2 seats');
   const deleted = page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/invitations/${invite.id}`));
-  await page.getByRole('button', { name: `Cancel the invite to ${invitee.email}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee.email), 'Cancel invite');
   const response = await deleted;
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual([]);
@@ -531,14 +532,14 @@ test('TEAM-079 seat refusal shown to an admin of someone else\'s project', async
   const removed = await call('DELETE', `/api/projects/${project.id}/members/${member.userId}`, { as: owner });
   expect(removed.status).toBe(200);
   const refetched = page.waitForResponse((r) => r.request().method() === 'GET' && new URL(r.url()).pathname === '/api/projects');
-  await page.getByRole('button', { name: `Resend the invite to ${pending}` }).click();
+  await pickRowAction(pendingInviteRow(page, pending), 'Resend');
   expect((await refetched).status()).toBe(200);
   await page.getByRole('dialog', { name: `Invite link for ${pending}` }).getByRole('button', { name: 'Done' }).click();
   await expect(full).toBeVisible();
   await expect(page.getByLabel('Email address')).toHaveCount(0);
 
   // Freeing a seat from this page brings the form back.
-  await page.getByRole('button', { name: `Cancel the invite to ${pending}` }).click();
+  await pickRowAction(pendingInviteRow(page, pending), 'Cancel invite');
   await expect(toastTitled(page, 'Invite cancelled')).toBeVisible();
   await expect(full).toHaveCount(0);
   await expect(page.getByLabel('Email address')).toBeVisible();
@@ -722,7 +723,8 @@ test('TEAM-092 wrong account', async ({ page }) => {
   expect((await preview.json()).data).toMatchObject({ matchesAccount: false, invitedEmailMasked: 's***@e2e.example.test' });
 
   await expect(page.getByText('This invite is for another account', { exact: true })).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveText(
+  // A warning, not an error: a status the screen reader reads politely.
+  await expect(page.getByRole('status').filter({ hasText: 'This invite was sent to' })).toHaveText(
     'This invite was sent to s***@e2e.example.test. Sign in with that address to accept it.',
   );
   await expect(page.getByText(`You are signed in as ${other.email}.`, { exact: true })).toBeVisible();

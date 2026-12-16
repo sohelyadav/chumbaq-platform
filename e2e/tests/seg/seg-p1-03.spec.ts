@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { pickRowAction } from '../../support/row-menu';
 import { newClientIp } from '../../support/api';
 import { seedFcmConfig } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -843,14 +844,14 @@ test('SEG-188 a late count never overwrites a newer one', async ({ page, clientI
   const firstSent = page.waitForRequest((r) => isPreview(r.url(), r.method()) && r.postDataJSON().definition.children[0].withinDays === 30);
   await choose(eventSelect(page), 'purchase');
   await firstSent;
-  await expect(countFigure(page)).toHaveText('…');
-  await expect(countCaption(page)).toHaveText('counting…');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Counting who matches…');
 
   const second = page.waitForResponse((r) => isPreview(r.url(), r.request().method()) && r.request().postDataJSON().definition.children[0].withinDays === 31);
   await ruleCards(page).first().locator('input[type="number"]').nth(1).fill('31');
   await second;
   await expect(countFigure(page)).toHaveText('2');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('people match.');
 
   const first = page.waitForResponse((r) => isPreview(r.url(), r.request().method()) && r.request().postDataJSON().definition.children[0].withinDays === 30);
   release();
@@ -858,7 +859,7 @@ test('SEG-188 a late count never overwrites a newer one', async ({ page, clientI
   // Two frames for React to commit anything the late answer would have set.
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(countFigure(page)).toHaveText('2');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('people match.');
   expect(calls).toBe(2);
 });
 
@@ -947,7 +948,7 @@ test('SEG-198 audience names with markup render as text on journey surfaces', as
   await expect(selects.segment).toHaveText(MARKUP);
   expect(await selectOptions(selects.segment)).toEqual([MARKUP]);
   await expect(selects.member).toHaveText(`2. Exit the journey`);
-  expect(await selectOptions(selects.member)).toEqual([`1. If in "${MARKUP}"`, '2. Exit the journey', '3. Wait 1 hours']);
+  expect(await selectOptions(selects.member)).toEqual([`1. If in "${MARKUP}"`, '2. Exit the journey', '3. Wait 1 hour']);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(dialogs).toEqual([]);
 });
@@ -965,7 +966,7 @@ test('SEG-199 saving in a tab that missed an activation is refused', async ({ pa
   // Another tab activates it from the list.
   const other = await page.context().newPage();
   await openJourneys(other, pid);
-  await rowNamed(other, 'Welcome').getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(rowNamed(other, 'Welcome'), 'Activate');
   await other.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
   await expect(toastTitled(other, 'Journey activated')).toBeVisible();
   expect((await journeyRow(welcome.id))?.status).toBe('active');
@@ -1014,7 +1015,7 @@ test('SEG-203 a stale Activate on a journey archived elsewhere starts a new wate
   for (const journey of [draft, paused]) await setJourneyStatus(p.owner, pid, clientIp, journey.id, 'archived');
 
   const activateFrom = async (tab: Page, journey: { id: string; name: string }, button: string, copy: string) => {
-    await rowNamed(tab, journey.name).getByRole('button', { name: button }).click();
+    await pickRowAction(rowNamed(tab, journey.name), button);
     const dialog = tab.getByRole('dialog');
     await expect(dialog).toContainText(copy);
     const before = Date.now();
@@ -1275,7 +1276,7 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
 
   await signIn(page, p.owner);
   await openAudiences(page, pid);
-  await rowNamed(page, 'Lapsed').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'Lapsed'), 'Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
   expect(await segmentRow(lapsed.id)).toBeUndefined();
@@ -1289,13 +1290,13 @@ test('SEG-224 an active journey whose trigger audience is deleted', async ({ pag
 
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Win back');
-  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
-  await row.getByRole('button', { name: 'Pause' }).click();
+  await expect(row.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer existsIt may have been deleted.');
+  await pickRowAction(row, 'Pause');
   await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
   await expect(toastTitled(page, 'Journey paused')).toBeVisible();
   expect((await journeyRow(winBack.id))?.status).toBe('paused');
 
-  await row.getByRole('button', { name: 'Resume' }).click();
+  await pickRowAction(row, 'Resume');
   await page.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
   const refused = toastTitled(page, 'Could not activate journey');
   await expect(refused).toBeVisible();
@@ -1452,7 +1453,7 @@ test('SEG-235 creating, editing and previewing an audience writes no activity', 
   await expect(toastTitled(page, 'Audience created')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'SEG-235 editor', exact: true })).toBeVisible();
   await audienceName(page).fill('SEG-235 editor saved');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Audience saved')).toBeVisible();
 
   // Journeys likewise: create and edit write nothing.

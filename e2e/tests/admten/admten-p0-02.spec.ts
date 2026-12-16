@@ -1,3 +1,4 @@
+import { pickHeaderAction } from '../../support/row-menu';
 import { randomBytes, randomUUID } from 'crypto';
 import type { Page, Request } from '@playwright/test';
 import { adminUrl, enrolAndSignInStaff } from '../../support/admin';
@@ -14,7 +15,6 @@ import {
   factorResetRows,
   handoffRows,
   jwtClaims,
-  linkActionsButton,
   makeStaffSignInStale,
   makeSuperAdmin,
   openTenantPage,
@@ -108,7 +108,7 @@ test('ADMTEN-167 opening the link lands read-only in the tenant dashboard', asyn
   // A full page load into the dashboard, not a client-side route change.
   expect(documents).toContain(`${baseURL}/projects`);
   await expect(viewAsBanner(viewAs)).toHaveText(
-    new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as Super Admin · read-only · ends in 30 min\\s*Exit$`),
+    new RegExp(`^Viewing ${escapeRegExp(tenant.email)} as super admin · read-only · ends in 30 min\\s*Exit$`),
   );
   await expect(viewAs.getByText(project.name)).toBeVisible();
 
@@ -240,7 +240,7 @@ test('ADMTEN-171 a code works once', async ({ page, context, clientIp }) => {
   await tab.goto(handoff.url);
   const failure = tab.getByRole('alert');
   await expect(failure).toContainText(LINK_INVALID);
-  await expect(failure.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
+  await expect(tab.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
   await expect(viewAsBanner(tab)).toHaveCount(0);
   expect(await storedViewAs(tab)).toBeNull();
 
@@ -260,7 +260,7 @@ test('ADMTEN-173 an expired code is refused', async ({ page, context, clientIp }
   expect((await answered).status()).toBe(400);
   const failure = tab.getByRole('alert');
   await expect(failure).toContainText(LINK_INVALID);
-  await expect(failure.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
+  await expect(tab.getByRole('link', { name: 'Back to the admin app' })).toHaveAttribute('href', adminUrl(''));
   expect(await storedViewAs(tab)).toBeNull();
 
   const [after] = await handoffRows({ targetId: tenant.userId });
@@ -433,9 +433,8 @@ test('ADMTEN-186 writes are refused with a read-only toast', async ({ page, clie
   await viewAs.goto(`/projects/${project.id}/links/${link.id}`);
   await expect(viewAs.getByText('Kept in view-as').first()).toBeVisible();
 
-  await linkActionsButton(viewAs).click();
-  await viewAs.getByRole('menuitem', { name: 'Delete Link' }).click();
-  const dialog = viewAs.getByRole('dialog', { name: 'Delete Link' });
+  await pickHeaderAction(viewAs, 'Delete link');
+  const dialog = viewAs.getByRole('dialog', { name: 'Delete link' });
   const [response] = await Promise.all([
     viewAs.waitForResponse((r) => r.url().endsWith(`/api/links/${link.id}`) && r.request().method() === 'DELETE'),
     dialog.getByRole('button', { name: 'Delete', exact: true }).click(),
@@ -519,7 +518,7 @@ test('ADMTEN-189 view-as is per tab', async ({ page, context, baseURL, clientIp 
   const ownView = async () => {
     await tabA.bringToFront();
     await tabA.goto('/projects');
-    await expect(tabA.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(tabA.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(tabA.getByText(own.name)).toBeVisible();
     await expect(tabA.getByText(theirs.name)).toHaveCount(0);
     await expect(viewAsBanner(tabA)).toHaveCount(0);

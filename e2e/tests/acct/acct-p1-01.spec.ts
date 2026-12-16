@@ -56,7 +56,7 @@ const NEW_PASSWORD = 'New-Passw0rd!';
 const TOO_SHORT = 'Password must be at least 8 characters';
 const TOO_LONG =
   'Password is too long: use at most 72 bytes (about 72 letters or digits; some symbols and non-English letters count as more)';
-const CARD_ORDER = ['Profile Details', 'Change Password', 'Authenticator app', 'Passkeys', "Where you're signed in", 'Recent security activity'];
+const CARD_ORDER = ['Profile details', 'Change password', 'Authenticator app', 'Passkeys', "Where you're signed in", 'Recent security activity'];
 
 const confirmDialog = (page: Page) => page.getByRole('dialog', { name: 'Confirm it is you' });
 const pathIs = (path: string) => (r: { url(): string }) => new URL(r.url()).pathname === path;
@@ -105,11 +105,11 @@ test('ACCT-001 settings page renders for a tenant', async ({ page, clientIp }) =
   await page.goto('/settings');
   for (const response of await Promise.all(reads)) expect(response.status(), new URL(response.url()).pathname).toBe(200);
 
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   await expect(page.getByText('Manage your personal profile and security preferences.', { exact: true })).toBeVisible();
   await expect(page.locator('[data-slot="card-title"]')).toHaveText(CARD_ORDER);
-  await expect(settingsCard(page, 'Profile Details').locator('[data-slot="card-description"]')).toHaveText('Your personal information');
-  await expect(settingsCard(page, 'Change Password').locator('[data-slot="card-description"]')).toHaveText('Update your login password here.');
+  await expect(settingsCard(page, 'Profile details').locator('[data-slot="card-description"]')).toHaveText('Your personal information');
+  await expect(settingsCard(page, 'Change password').locator('[data-slot="card-description"]')).toHaveText('Update your password here.');
   await expect(settingsCard(page, 'Recovery codes')).toHaveCount(0);
   await expect(page.getByRole('alert').filter({ hasText: 'Support will remove' })).toHaveCount(0);
 
@@ -124,11 +124,11 @@ test('ACCT-003 a reload keeps the settings page', async ({ page, clientIp, baseU
   const account = await createAccount(clientIp, 'acct003');
   await signIn(page, account);
   await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
 
   const refreshes = recordResponses(page, 'POST', '/api/auth/refresh');
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   await expect(page).toHaveURL(`${baseURL}/settings`);
   expect(refreshes.map((r) => r.status())).toEqual([200]);
   const devices = settingsCard(page, "Where you're signed in").getByRole('listitem');
@@ -142,13 +142,9 @@ test('ACCT-008 the profile shows name and email read-only', async ({ page, clien
   const account = await createAccount(clientIp, 'acct008', 'Petra Profile');
   await signIn(page, account);
   await page.goto('/settings');
-  const card = settingsCard(page, 'Profile Details');
-  const inputs = card.locator('input');
-  await expect(inputs).toHaveCount(2);
-  await expect(inputs.nth(0)).toHaveValue('Petra Profile');
-  await expect(inputs.nth(0)).toBeDisabled();
-  await expect(inputs.nth(1)).toHaveValue(account.email);
-  await expect(inputs.nth(1)).toBeDisabled();
+  const card = settingsCard(page, 'Profile details');
+  await expect(card.locator('input')).toHaveCount(0);
+  await expect(card.locator('dd')).toHaveText(['Petra Profile', account.email]);
   await expect(card.getByText('To change your email or name, please contact support.', { exact: true })).toBeVisible();
   await expect(card.getByRole('button')).toHaveCount(0);
 });
@@ -164,7 +160,7 @@ test('ACCT-009 a profile name with markup shows as text', async ({ page, clientI
   });
   await signIn(page, account);
   await page.goto('/settings');
-  await expect(settingsCard(page, 'Profile Details').locator('input').first()).toHaveValue(name);
+  await expect(settingsCard(page, 'Profile details').locator('dd').first()).toHaveText(name);
   const headerButton = page.locator('header').getByRole('button', { name: /onerror/ });
   await expect(headerButton).toContainText(name);
   await expect(headerButton.locator('div').first()).toHaveText('<');
@@ -187,12 +183,12 @@ test('ACCT-013 Back after a password change does not restore the session', async
   const account = await createAccount(clientIp, 'acct013');
   await signIn(page, account);
   await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   // The refresh cookie the settings page was loaded with, to replay after the change.
   const before = (await page.context().cookies()).find((c) => c.name.endsWith('chumbaq_refresh'));
   expect(before, 'refresh cookie before the change').toBeTruthy();
   await fillPasswordForm(page, { current: PASSWORD, next: NEW_PASSWORD, confirm: NEW_PASSWORD });
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   await page.waitForURL(`${baseURL}/login?passwordChanged=1`);
   const since = await dbNow();
 
@@ -203,8 +199,8 @@ test('ACCT-013 Back after a password change does not restore the session', async
   });
   await page.goBack();
   await expect(page).toHaveURL(`${baseURL}/login`);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toHaveCount(0);
   expect(visited[0]).toBe('/settings');
   expect(sessionReads.filter((r) => r.ok())).toEqual([]);
 
@@ -223,10 +219,10 @@ test('ACCT-014 the current password is required', async ({ page, clientIp }) => 
   await page.goto('/settings');
   const patches = recordRequests(page, 'PATCH', '/api/users/me/password');
   await fillPasswordForm(page, { current: '', next: NEW_PASSWORD, confirm: NEW_PASSWORD });
-  await page.getByRole('button', { name: 'Update Password' }).click();
-  await expect(settingsCard(page, 'Change Password').getByText('Current password is required', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(settingsCard(page, 'Change password').getByText('Current password is required', { exact: true })).toBeVisible();
   await expect(messageUnder(page, 'currentPassword')).toHaveText('Current password is required');
-  await expect(page.getByRole('button', { name: 'Update Password' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Change password' })).toBeEnabled();
   expect(patches).toEqual([]);
 });
 
@@ -236,10 +232,10 @@ test('ACCT-015 a new password under 8 characters is refused in the form', async 
   await page.goto('/settings');
   const patches = recordRequests(page, 'PATCH', '/api/users/me/password');
   await fillPasswordForm(page, { current: PASSWORD, next: 'short7!', confirm: 'short7!' });
-  await page.getByRole('button', { name: 'Update Password' }).click();
-  await expect(settingsCard(page, 'Change Password').getByText(TOO_SHORT, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(settingsCard(page, 'Change password').getByText(TOO_SHORT, { exact: true })).toBeVisible();
   await expect(messageUnder(page, 'newPassword')).toHaveText(TOO_SHORT);
-  await expect(page.getByRole('button', { name: 'Update Password' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Change password' })).toBeEnabled();
   expect(patches).toEqual([]);
 });
 
@@ -248,14 +244,14 @@ test('ACCT-016 a new password over 72 bytes is refused in the form', async ({ pa
   await signIn(page, account);
   await page.goto('/settings');
   const patches = recordRequests(page, 'PATCH', '/api/users/me/password');
-  const card = settingsCard(page, 'Change Password');
+  const card = settingsCard(page, 'Change password');
   // 37 characters, 74 bytes; then 19 code points, 76 bytes.
   for (const tooLong of ['é'.repeat(37), '😀'.repeat(19)]) {
     await fillPasswordForm(page, { current: PASSWORD, next: tooLong, confirm: tooLong });
-    await page.getByRole('button', { name: 'Update Password' }).click();
+    await page.getByRole('button', { name: 'Change password' }).click();
     await expect(card.getByText(TOO_LONG, { exact: true })).toBeVisible();
     await expect(messageUnder(page, 'newPassword')).toHaveText(TOO_LONG);
-    await expect(page.getByRole('button', { name: 'Update Password' })).toBeEnabled();
+    await expect(page.getByRole('button', { name: 'Change password' })).toBeEnabled();
   }
   expect(patches).toEqual([]);
 });
@@ -265,17 +261,17 @@ test('ACCT-017 the confirmation is required and must match', async ({ page, clie
   await signIn(page, account);
   await page.goto('/settings');
   const patches = recordRequests(page, 'PATCH', '/api/users/me/password');
-  const card = settingsCard(page, 'Change Password');
+  const card = settingsCard(page, 'Change password');
 
   await fillPasswordForm(page, { current: PASSWORD, next: NEW_PASSWORD, confirm: '' });
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   await expect(messageUnder(page, 'confirmPassword')).toHaveText('Please confirm your new password');
 
   await passwordField(page, 'confirmPassword').fill('Different-Passw0rd!');
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   const mismatch = card.getByText("Passwords don't match", { exact: true });
   await expect(mismatch).toBeVisible();
-  // Under Confirm New Password: the message follows that field.
+  // Under Confirm new password: the message follows that field.
   await expect(messageUnder(page, 'confirmPassword')).toHaveText("Passwords don't match");
   await expect(card.getByText('Please confirm your new password', { exact: true })).toHaveCount(0);
   expect(patches).toEqual([]);
@@ -330,13 +326,13 @@ test('ACCT-026 a password change clears the team-managed flag', async ({ page, c
   await signIn(page, account);
   await page.goto('/settings');
   expect(((await (await factors).json()) as { data: { canEnrolTotp: boolean } }).data.canEnrolTotp).toBe(false);
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   await expect(settingsCard(page, "Where you're signed in")).toBeVisible();
   await expect(settingsCard(page, 'Authenticator app')).toHaveCount(0);
   await expect(settingsCard(page, 'Passkeys')).toHaveCount(0);
 
   await fillPasswordForm(page, { current: PASSWORD, next: NEW_PASSWORD, confirm: NEW_PASSWORD });
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   await page.waitForURL('**/login?passwordChanged=1');
   expect(await managedByTeam(account.userId)).toBeNull();
 
@@ -381,7 +377,7 @@ test('ACCT-028 a super admin password change also ends staff sessions', async ({
 
     await page.goto('/settings');
     await fillPasswordForm(page, { current: PASSWORD, next: NEW_PASSWORD, confirm: NEW_PASSWORD });
-    await page.getByRole('button', { name: 'Update Password' }).click();
+    await page.getByRole('button', { name: 'Change password' }).click();
     await page.waitForURL(`${baseURL}/login?passwordChanged=1`);
 
     await adminPage.getByRole('link', { name: 'Tenants' }).click();
@@ -620,7 +616,7 @@ test('ACCT-055 a team-managed account cannot set up an authenticator app', async
   await signIn(page, account);
   await page.goto('/settings');
   expect(((await (await factors).json()) as { data: { canEnrolTotp: boolean } }).data.canEnrolTotp).toBe(false);
-  await expect(settingsCard(page, 'Change Password')).toBeVisible();
+  await expect(settingsCard(page, 'Change password')).toBeVisible();
   await expect(settingsCard(page, 'Authenticator app')).toHaveCount(0);
 
   const token = await reauthWithPassword(account.accessToken, account.password, clientIp);

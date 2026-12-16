@@ -16,6 +16,11 @@ import { loginPathFor } from './staff-link';
 import { toast } from '../components/ui/use-toast';
 import { adminTenantUrl } from './admin-app';
 
+/** A missing, foreign or malformed id: the API answers 404, or 400 for an id that is not a uuid. */
+export function isNotFound(error: unknown): boolean {
+  return axios.isAxiosError(error) && [400, 404].includes(error.response?.status ?? 0);
+}
+
 const ACCOUNT_SUSPENDED = 'Account suspended';
 const IMPERSONATION_READ_ONLY = 'Impersonation sessions are read-only';
 /** RecentAuthGuard's refusal. Matched exactly, like the two above. */

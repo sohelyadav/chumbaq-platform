@@ -23,6 +23,7 @@ import {
   pushProject,
   reachFigure,
   reviewValue,
+  shownUtc,
   sql,
   stepButton,
   submitCampaign,
@@ -50,7 +51,7 @@ test.use({ timezoneId: TZ, locale: 'en-US' });
 const DAY = 86_400_000;
 const NOT_CONFIGURED_WARNING =
   'FCM is not configured for this project, so nothing can be sent yet. Set it up under Settings on the push notifications page.';
-const REACH_ERROR = 'Couldn’t calculate reach for this audience. Try changing the audience or reloading the page.';
+const REACH_ERROR = 'Could not load reach for this audience.';
 
 /** Opens the composer and waits for the project-wide reach to be counted. */
 async function composer(page: Page, p: PushProject, reach: number): Promise<void> {
@@ -271,19 +272,19 @@ test('PUSH-101 choose a segment', async ({ page }) => {
 
   await signIn(page, p.owner);
   await composer(page, p, 3);
-  await choose(page, field(page, 'Send to').getByRole('combobox'), 'A segment');
-  await expect(page.getByText('Pick a segment to see its reach.', { exact: true })).toBeVisible();
-  await expect(actionBar(page)).toHaveText('Choose a segment.');
-  await expect(stepButton(page, 'Audience')).toContainText('Choose a segment.');
+  await choose(page, field(page, 'Send to').getByRole('combobox'), 'An audience');
+  await expect(page.getByText('Pick an audience to see its reach.', { exact: true })).toBeVisible();
+  await expect(actionBar(page)).toHaveText('Choose an audience.');
+  await expect(stepButton(page, 'Audience')).toContainText('Choose an audience.');
   await expect(nextButton(page)).toBeDisabled();
 
   const [preview] = await Promise.all([
     page.waitForRequest((r) => r.url().endsWith('/api/push-notifications/audience-preview') && (r.postData() ?? '').includes(segmentId)),
-    choose(page, field(page, 'Segment').getByRole('combobox'), 'Pro plan'),
+    choose(page, page.getByRole('combobox', { name: 'Audience', exact: true }), 'Pro plan'),
   ]);
   expect(preview.postDataJSON()).toEqual({ projectId: p.project.id, segmentId });
   await expect(reachFigure(page)).toHaveText('2');
-  await expect(page.getByText('devices will be reached — the segment matches 4, the rest have no push token.', { exact: true })).toBeVisible();
+  await expect(page.getByText('devices will be reached — the audience matches 4, the rest have no push token.', { exact: true })).toBeVisible();
   await expect(nextButton(page)).toBeEnabled();
   await expect(actionBar(page)).toHaveText('Who receives it');
 });
@@ -706,10 +707,10 @@ test('PUSH-120 silent push sends a data-only campaign', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/push-notifications/${sent.data.id}`);
   const badge = page.getByRole('heading', { level: 1 }).locator('..').getByText('Silent', { exact: true });
   await expect(badge).toBeVisible();
-  await badge.hover();
-  await expect(page.getByRole('tooltip')).toHaveText(
-    'Data-only push — nothing was shown to the user directly; the app handled it in the background.',
-  );
+  // What silent means is written in the header, not only in a tooltip.
+  await expect(
+    page.getByText('Data-only push: nothing was shown to the person directly; the app handled it in the background.', { exact: true }),
+  ).toBeVisible();
 });
 
 test('PUSH-124 add translations', async ({ page }) => {
@@ -1060,7 +1061,7 @@ test('PUSH-148 fixed countdown checks', async ({ page }) => {
   const sendDay = new Date(Date.now() + 2 * DAY);
   await pickDateTime(page, sendAtTrigger(page), sendDay, TZ, '10:00');
   const { y, m, d } = zonedParts(sendDay, TZ);
-  const sendsAt = zonedInstant(y, m, d, '10:00', TZ).toLocaleString('en-US', { timeZone: TZ });
+  const sendsAt = shownUtc(zonedInstant(y, m, d, '10:00', TZ));
   const late = `The countdown ends before this campaign sends on ${sendsAt}, so it would arrive already expired.`;
   await expect(stepButton(page, 'Message')).toContainText(late);
   await expect(stepButton(page, 'Message').locator('svg.lucide-circle-alert, svg.lucide-alert-circle')).toHaveCount(1);
@@ -1132,7 +1133,7 @@ test('PUSH-154 send at in the future, in the past, or empty', async ({ page }) =
 
   // (b) Next month at 10:30: held.
   const later = nextMonthAt('10:30');
-  const shown = later.at.toLocaleString('en-US', { timeZone: TZ });
+  const shown = shownUtc(later.at);
   await composer(page, p, 1);
   await toMessage(page, 'Next month');
   await nextButton(page).click();

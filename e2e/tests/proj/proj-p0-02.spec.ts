@@ -2,7 +2,7 @@ import { randomBytes } from 'crypto';
 import type { Page } from '@playwright/test';
 import { createAccount, createApiKey, createProject, type Account } from '../../support/api';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addMember,
@@ -60,10 +60,17 @@ function proofBox(page: Page) {
 }
 
 function proofText(domain: string, token: string): string {
-  return (
-    `To open app links on ${domain}, prove you control it: add a TXT record named _chumbaq-verify.${domain} ` +
-    `with the value chumbaq-verify=${token}, then verify.`
-  );
+  return [
+    `To open app links on ${domain}, prove you control it: add a TXT record with this name and value, then verify.`,
+    `_chumbaq-verify.${domain}`,
+    `chumbaq-verify=${token}`,
+  ].join('|');
+}
+
+/** The proof box's sentence and its two copyable records, as rendered (spaces included), joined by "|". */
+async function proofBoxText(page: Page): Promise<string | null> {
+  await expect(proofBox(page)).toBeVisible();
+  return proofBox(page).evaluate((el) => [el.textContent, ...Array.from(el.parentElement?.querySelectorAll('code') ?? []).map((c) => c.textContent)].join('|'));
 }
 
 /** The project's activity, less the `staff.viewed_as` entry a view-as session writes when it starts. */
@@ -73,7 +80,7 @@ async function activityApartFromViewAs(projectId: string) {
 
 async function openSettings(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/settings`);
-  await expect(page.getByRole('button', { name: /^Save Changes$|^Saving\.\.\.$/ }).or(page.getByText('Only owners can change these settings.'))).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Save changes$|^Saving\.\.\.$/ }).or(page.getByText('Only owners can change these settings.'))).toBeVisible();
 }
 
 // ---------------------------------------------------------------------------
@@ -101,48 +108,48 @@ test('PROJ-069 settings page loads the project for an owner', async ({ page, cli
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}`);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-  await sidebarLink(page, 'Project Settings').click();
+  await sidebarLink(page, 'Project settings').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/settings$`));
 
-  await expect(page.locator('button:has(svg.lucide-arrow-left)')).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(fields.name);
+  await expect(page.locator('button:has(svg.lucide-arrow-left)')).toHaveCount(0);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
   await expect(page.getByText('Only owners can change these settings.')).toHaveCount(0);
 
   const general = cardTitled(page, 'General');
   await expect(general).toContainText('Basic project settings');
-  await expect(settingsInput(page, 'Project Name')).toHaveValue(fields.name);
+  await expect(settingsInput(page, 'Project name')).toHaveValue(fields.name);
   await expect(settingsInput(page, 'Domain')).toHaveValue(domain);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(general.getByRole('button', { name: 'Verify domain' })).toBeEnabled();
-  await expect(settingsInput(page, 'Web Fallback URL')).toHaveValue(fields.webFallbackUrl);
+  await expect(settingsInput(page, 'Web fallback URL')).toHaveValue(fields.webFallbackUrl);
 
-  const ios = cardTitled(page, 'iOS Configuration');
+  const ios = cardTitled(page, 'iOS configuration');
   await expect(ios).toContainText('Configure iOS app settings for deep linking');
   await expect(settingsInput(page, 'Bundle ID')).toHaveValue(fields.iosBundleId);
   await expect(settingsInput(page, 'Team ID')).toHaveValue(fields.iosTeamId);
   await expect(settingsInput(page, 'App Store URL')).toHaveValue(fields.iosAppStoreUrl);
   await expect(settingsInput(page, 'App Store ID')).toHaveValue(fields.iosAppStoreId);
 
-  const android = cardTitled(page, 'Android Configuration');
+  const android = cardTitled(page, 'Android configuration');
   await expect(android).toContainText('Configure Android app settings for deep linking');
-  await expect(settingsInput(page, 'Package Name')).toHaveValue(fields.androidPackageName);
+  await expect(settingsInput(page, 'Package name')).toHaveValue(fields.androidPackageName);
   await expect(settingsInput(page, 'Play Store URL')).toHaveValue(fields.androidPlayStoreUrl);
-  await expect(settingsInput(page, 'SHA-256 Fingerprints')).toHaveValue(fields.androidSha256Fingerprints);
+  await expect(settingsInput(page, 'SHA-256 fingerprints')).toHaveValue(fields.androidSha256Fingerprints);
   await expect(android).toContainText('Used for Android App Links verification (assetlinks.json)');
 
-  await expect(page.getByRole('button', { name: 'Save Changes' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Save changes' })).toBeEnabled();
   await expect(cardTitled(page, 'Billing owner')).toBeVisible();
   const leave = cardTitled(page, 'Leave project');
   await expect(leave).toContainText('This project is billed to you, so you cannot leave it. Move billing to another owner first.');
   await expect(leave.getByRole('button', { name: 'Leave project' })).toHaveCount(0);
-  const danger = cardTitled(page, 'Danger Zone');
+  const danger = cardTitled(page, 'Danger zone');
   await expect(danger).toContainText('Deleting a project will also delete all its links and analytics data.');
-  await expect(danger.getByRole('button', { name: 'Delete Project' })).toBeVisible();
+  await expect(danger.getByRole('button', { name: 'Delete project' })).toBeVisible();
 });
 
 async function expectReadOnlySettings(page: Page, domain: string, token: string): Promise<void> {
   await expect(page.getByRole('status').filter({ hasText: 'Only owners can change these settings.' })).toBeVisible();
-  const name = settingsInput(page, 'Project Name');
+  const name = settingsInput(page, 'Project name');
   await expect(name).toBeDisabled();
   await expect(page.locator('fieldset')).toHaveAttribute('disabled', '');
   const inputs = page.locator('fieldset input');
@@ -153,11 +160,11 @@ async function expectReadOnlySettings(page: Page, domain: string, token: string)
   await page.keyboard.type('typed');
   await expect(name).not.toHaveValue(/typed/);
 
-  await expect(page.getByRole('button', { name: 'Save Changes' })).toHaveCount(0);
-  await expect(cardTitled(page, 'Danger Zone')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Delete Project' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
+  await expect(cardTitled(page, 'Danger zone')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Delete project' })).toHaveCount(0);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(page.getByRole('button', { name: 'Verify domain' })).toHaveCount(0);
   const leave = cardTitled(page, 'Leave project');
   await expect(leave).toContainText('You lose access to this project. Pending invites you sent are cancelled.');
@@ -178,7 +185,8 @@ for (const [id, role] of [
 
     await signIn(page, person);
     await openSettings(page, project.id);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(project.name);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+    await expect(settingsInput(page, 'Project name')).toHaveValue(project.name);
     await expectReadOnlySettings(page, domain, token);
     expect((await projectRow(project.id))!.name).toBe(project.name);
   });
@@ -230,13 +238,14 @@ test('PROJ-075 rename a project', async ({ page, clientIp }) => {
 
   await signIn(page, owner);
   await openSettings(page, project.id);
-  await expect(settingsInput(page, 'Project Name')).toHaveValue(alpha);
+  await expect(settingsInput(page, 'Project name')).toHaveValue(alpha);
   await holdRequests(page, `**/api/projects/${project.id}`, 'PATCH');
-  await settingsInput(page, 'Project Name').fill(beta);
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await settingsInput(page, 'Project name').fill(beta);
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('button', { name: 'Saving...' })).toBeDisabled();
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText(beta);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Project settings');
+  await expect(settingsInput(page, 'Project name')).toHaveValue(beta);
   const switcher = page.locator('[data-sidebar="header"] [data-sidebar="menu-button"]');
   await expect(switcher).toContainText(beta);
 
@@ -348,7 +357,7 @@ test('PROJ-084 an unverified domain shows the TXT instructions', async ({ page, 
 
   await signIn(page, owner);
   await openSettings(page, project.id);
-  await expect(proofBox(page)).toHaveText(proofText(domain, token));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(domain, token));
   await expect(page.getByRole('button', { name: 'Verify domain' })).toBeEnabled();
   await expect(page.getByText(`${domain} is verified for app links.`)).toHaveCount(0);
 });
@@ -390,7 +399,7 @@ test('PROJ-088 changing the domain drops the proof and issues a new token', asyn
   await openSettings(page, project.id);
   await expect(page.getByText(`${first} is verified for app links.`)).toBeVisible();
   await settingsInput(page, 'Domain').fill(second);
-  await page.getByRole('button', { name: 'Save Changes' }).click();
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(toastWith(page, 'Project updated').first()).toBeVisible();
 
   const after = (await projectRow(project.id))!;
@@ -399,7 +408,7 @@ test('PROJ-088 changing the domain drops the proof and issues a new token', asyn
   const t2 = after.domain_verification_token!;
   expect(t2).toMatch(/^[0-9a-f]{32}$/);
   expect(t2).not.toBe(t1);
-  await expect(proofBox(page)).toHaveText(proofText(second, t2));
+  await expect.poll(() => proofBoxText(page)).toBe(proofText(second, t2));
   await expect(page.getByText(`${first} is verified for app links.`)).toHaveCount(0);
   expect((await activityRows(project.id)).map((row) => [row.action, row.details])).toEqual([
     ['project.app_links_changed', { fields: ['domain'] }],
@@ -443,8 +452,8 @@ test('PROJ-091 a platform host cannot be verified', async ({ clientIp }) => {
 // ---------------------------------------------------------------------------
 
 async function openDeleteDialog(page: Page) {
-  await cardTitled(page, 'Danger Zone').getByRole('button', { name: 'Delete Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Delete Project' });
+  await cardTitled(page, 'Danger zone').getByRole('button', { name: 'Delete project' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Delete project' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -477,7 +486,7 @@ test('PROJ-096 delete a project with a recent sign-in', async ({ page, clientIp 
   await holdRequests(page, `**/api/projects/${project.id}`, 'DELETE');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}`) && r.request().method() === 'DELETE'),
-    dialog.getByRole('button', { name: 'Delete Project' }).click(),
+    dialog.getByRole('button', { name: 'Delete project' }).click(),
     expect(dialog.getByRole('button', { name: 'Deleting...' })).toBeDisabled(),
   ]);
   expect(response.status()).toBe(200);
@@ -513,7 +522,7 @@ async function signInLongAgo(page: Page, account: Account): Promise<void> {
   await signIn(page, account);
   await ageSignIn(account.userId);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 test('PROJ-097 delete without a recent sign-in asks to confirm it is you', async ({ page, clientIp }) => {
@@ -529,7 +538,7 @@ test('PROJ-097 delete without a recent sign-in asks to confirm it is you', async
   const dialog = await openDeleteDialog(page);
   const [refused] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}`) && r.request().method() === 'DELETE'),
-    dialog.getByRole('button', { name: 'Delete Project' }).click(),
+    dialog.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(refused.status()).toBe(403);
   expect(((await refused.json()) as { message: string }).message).toBe(REAUTH_REQUIRED);
@@ -555,13 +564,13 @@ test('PROJ-098 cancelling the confirmation keeps the project', async ({ page, cl
     if (r.url().endsWith(`/api/projects/${project.id}`) && r.request().method() === 'DELETE') deletes.push(r.status());
   });
   const dialog = await openDeleteDialog(page);
-  await dialog.getByRole('button', { name: 'Delete Project' }).click();
+  await dialog.getByRole('button', { name: 'Delete project' }).click();
   const reauth = page.getByRole('dialog', { name: 'Confirm it is you' });
   await expect(reauth).toBeVisible();
   expect(deletes).toEqual([403]);
   await reauth.getByRole('button', { name: 'Cancel' }).click();
   await expect(reauth).toHaveCount(0);
-  await expect(page.getByRole('dialog', { name: 'Delete Project' })).toHaveCount(0);
+  await expect(page.getByRole('dialog', { name: 'Delete project' })).toHaveCount(0);
   await expect(toastWith(page, 'Project not deleted')).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/settings$`));
   // Cancelling sends nothing more.
@@ -601,7 +610,7 @@ test('PROJ-103 delete is refused in view-as before any sign-in check', async ({ 
   const dialog = await openDeleteDialog(page);
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}`) && r.request().method() === 'DELETE'),
-    dialog.getByRole('button', { name: 'Delete Project' }).click(),
+    dialog.getByRole('button', { name: 'Delete project' }).click(),
   ]);
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
@@ -636,7 +645,7 @@ test('PROJ-104 the selector in view-as lists only the tenant\'s billed projects'
   const viewAs = await staffForViewAs(browser, baseURL, tenant);
   await openViewAs(page, viewAs, tenant);
   await expect(page.getByRole('region', { name: 'Impersonation session' })).toContainText(
-    new RegExp(`Viewing ${tenant.email.replace(/[.+]/g, '\\$&')} as Super Admin · read-only · ends in \\d+ min`),
+    new RegExp(`Viewing ${tenant.email.replace(/[.+]/g, '\\$&')} as super admin · read-only · ends in \\d+ min`),
   );
   for (const project of [pt1, pt2]) {
     const card = page.locator('[data-slot="card"]').filter({ has: page.getByText(project.name, { exact: true }) });
@@ -661,7 +670,7 @@ test('PROJ-105 view-as cannot open a project the tenant only joined', async ({ p
   await openViewAs(page, viewAs, tenant);
   await page.goto(`/projects/${po.id}`);
   await expect(page).toHaveURL(/\/projects$/, { timeout: 20_000 });
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByText(po.name)).toHaveCount(0);
 
   const token = await viewAs.token();
@@ -696,13 +705,13 @@ test('PROJ-106 creating a project in view-as is refused', async ({ page, browser
   await expect(page.getByRole('link', { name: 'See plans' })).toHaveCount(0);
 
   const name = `PROJ-106 view-as ${hex()}`;
-  await page.getByRole('button', { name: 'New Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Project' });
+  await page.getByRole('button', { name: 'New project' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
   await dialog.getByPlaceholder('My App').fill(name);
   await dialog.getByPlaceholder('example.com').fill(uniqueDomain('p106'));
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith('/api/projects') && r.request().method() === 'POST'),
-    dialog.getByRole('button', { name: 'Create Project' }).click(),
+    dialog.getByRole('button', { name: 'Create project' }).click(),
   ]);
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
@@ -723,17 +732,17 @@ test('PROJ-107 a settings save in view-as is refused', async ({ page, browser, b
   await openSettings(page, project.id);
 
   // View-as reads as the owner, so the form is editable.
-  const nameInput = settingsInput(page, 'Project Name');
+  const nameInput = settingsInput(page, 'Project name');
   await expect(nameInput).toBeEnabled();
   await nameInput.fill(`${name} renamed`);
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}`) && r.request().method() === 'PATCH'),
-    page.getByRole('button', { name: 'Save Changes' }).click(),
+    page.getByRole('button', { name: 'Save changes' }).click(),
   ]);
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);
   await expect(toastWith(page, 'Read-only session').first()).toContainText(READ_ONLY);
-  await expect(toastWith(page, 'Failed to update project').first()).toContainText('Error');
+  await expect(toastWith(page, 'Could not update project').first()).toContainText('Error');
   expect((await projectRow(project.id))!.name).toBe(name);
   expect(await activityApartFromViewAs(project.id)).toEqual([]);
 });
@@ -786,7 +795,6 @@ test('PROJ-110 a suspended account is signed out of its projects', async ({ page
     }
     await route.fulfill({ response });
   });
-  await openSidebarGroup(page, 'Main');
   await sidebarLink(page, 'Links').click();
   await expect(page).toHaveURL(/\/login\?suspended=1$/);
   expect(refusals.length).toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 import { DEFAULT_EMAIL_SENDER, emailWebhookPath, seedEmailCredentials } from '../../support/channels';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { stubCalls } from '../../support/provider-stub';
 import { publicApiUrl } from '../../support/signing';
 import {
@@ -49,7 +49,7 @@ import {
 test.describe.configure({ mode: 'parallel' });
 
 const NOT_SET_UP_CARD = 'Email is not set up yet. Add a sender and connect a provider under Settings.';
-const CAMPAIGNS_DESCRIPTION = 'Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events.';
+const CAMPAIGNS_DESCRIPTION = 'Sent is what your provider accepted. Delivered, opened and bounced come from its delivery events; a dash means none have arrived yet.';
 
 // ------------------------------------------------------------ A. Page shell ---
 
@@ -57,17 +57,15 @@ test(
   'EMAIL-001 Email in the sidebar opens the Email page',
   { annotation: { type: 'issue', description: 'EMAIL-001' } },
   async ({ page }) => {
-    test.fail();
     const p = await emailProject('email-001', { provider: 'brevo' });
     await signIn(page, p.owner);
     await page.goto(`/projects/${p.project.id}`);
 
-    await openSidebarGroup(page, 'Engagement');
     const group = page
-      .locator('[data-sidebar="menu-item"]')
-      .filter({ has: page.getByRole('button', { name: 'Engagement', exact: true }) });
+      .locator('[data-sidebar="group"]')
+      .filter({ has: page.locator('[data-sidebar="group-label"]', { hasText: /^Engage$/ }) });
     await expect(group.getByRole('link')).toHaveText(
-      ['Audiences', 'In-App Messages', 'Push Notifications', 'Email', 'SMS', 'WhatsApp', 'Journeys'],
+      ['Push notifications', 'In-app messages', 'Email', 'SMS', 'WhatsApp', 'Journeys', 'Audiences'],
       { timeout: 5_000 },
     );
 
@@ -76,7 +74,7 @@ test(
     await expect(page.getByRole('heading', { name: 'Email', exact: true })).toBeVisible();
     await expect(sidebarLink(page, 'Email')).toHaveAttribute('data-active', 'true');
 
-    await page.getByRole('link', { name: 'New email' }).click();
+    await page.getByRole('link', { name: 'New campaign' }).click();
     await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
     await expect(sidebarLink(page, 'Email')).toHaveAttribute('data-active', 'true');
   },
@@ -94,7 +92,7 @@ test('EMAIL-002 open the Email page by URL', async ({ page }) => {
       { exact: true },
     ),
   ).toBeVisible();
-  const newEmail = page.getByRole('link', { name: 'New email' });
+  const newEmail = page.getByRole('link', { name: 'New campaign' });
   await expect(newEmail).toBeVisible();
   await expect(newEmail).not.toHaveAttribute('disabled');
   for (const name of ['Campaigns', 'Suppressions', 'Settings']) {
@@ -115,8 +113,10 @@ test('EMAIL-003 not set up: warning card on Campaigns', async ({ page }) => {
   await expect(page.getByText(NOT_SET_UP_CARD, { exact: true })).toBeVisible();
   await expect(card(page, 'Campaigns')).toContainText(CAMPAIGNS_DESCRIPTION);
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first email' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New email' })).toHaveAttribute('disabled');
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('EMAIL-004 sender saved but no provider still counts as not set up', async ({ page }) => {
@@ -194,9 +194,9 @@ test('EMAIL-011 configured, no campaigns: first-email call to action', async ({ 
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Campaigns');
   await expect(page.getByText('No email campaigns yet.', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'Create your first email' }).click();
+  await page.getByRole('link', { name: 'Create your first campaign' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/email/new$`));
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
 });
 
 test('EMAIL-013 columns and row content', async ({ page }) => {
@@ -216,7 +216,7 @@ test('EMAIL-013 columns and row content', async ({ page }) => {
   await expect(headers).toHaveText(['Subject', 'Status', 'Sent', 'Delivered', 'Opened', 'CTR', 'Bounced', 'When']);
   const row = campaignRow(page, 'Spring sale');
   await expect(row).toBeVisible();
-  expect(await cellTexts(row)).toEqual(['Spring sale', 'Sent', '9/10', '4', '3', '25%', '1', whenLabel(new Date(log.sentAt))]);
+  expect(await cellTexts(row)).toEqual(['Spring sale', 'Sent', '9/10', '4', '3', '25.0%', '1', whenLabel(new Date(log.sentAt))]);
 });
 
 test('EMAIL-014 status labels for every status', async ({ page }) => {
@@ -228,7 +228,7 @@ test('EMAIL-014 status labels for every status', async ({ page }) => {
     sent: 'Sent',
     failed: 'Failed',
     partial: 'Partial',
-    expanded: 'Split',
+    expanded: 'By timezone',
     cancelled: 'Cancelled',
   };
   for (const status of Object.keys(labels) as CampaignStatus[]) {
@@ -244,7 +244,6 @@ test('EMAIL-014 status labels for every status', async ({ page }) => {
   for (const [status, label] of Object.entries(labels)) {
     await expect(campaignRow(page, `Status ${status}`).getByRole('cell').nth(1), status).toHaveText(label);
   }
-  await expect(card(page, 'Campaigns').getByText('By timezone', { exact: true })).toHaveCount(0);
 });
 
 test('EMAIL-017 only email campaigns appear; push campaigns do not', async ({ page }) => {
@@ -277,7 +276,7 @@ test('EMAIL-019 clicking a row opens the shared campaign page', async ({ page })
 
   await signIn(page, p.owner);
   await openEmail(page, p.project.id, 'Campaigns');
-  await campaignRow(page, 'Row to open').click();
+  await campaignRow(page, 'Row to open').getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${id}$`));
   const title = page.getByRole('heading', { name: 'Row to open', level: 1 });
   await expect(title).toBeVisible();
@@ -330,7 +329,8 @@ test('EMAIL-021 empty suppression list', async ({ page }) => {
   );
   await expect(list.getByPlaceholder('someone@example.com')).toBeVisible();
   await expect(list.getByRole('button', { name: 'Suppress' })).toBeDisabled();
-  await expect(list.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
+  // The empty state sits in the table card under the form card.
+  await expect(page.getByText('Nobody is suppressed.', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-030 invalid address: toast and nothing stored', async ({ page }) => {

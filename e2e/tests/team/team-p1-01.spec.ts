@@ -1,9 +1,11 @@
+import { pickRowAction, withRowMenu } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Request, Response } from '@playwright/test';
 import { PASSWORD, createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
-import { expect, newPersonContext, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { shownDate } from '../../support/format';
+import { expect, newPersonContext, sidebarLink, signIn, test } from '../../support/fixtures';
 import { extractLink, waitForMail } from '../../support/mailbox';
 import {
   ALREADY_MEMBER,
@@ -28,7 +30,6 @@ import {
   chooseRole,
   invitationRecord,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRoleIn,
   memberRow,
@@ -85,7 +86,7 @@ async function signInStale(page: Page, person: Person): Promise<void> {
   await signIn(page, person);
   await ageSignIn(person);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** Records the statuses of the requests matching `method` and a URL path ending. */
@@ -367,13 +368,12 @@ test('TEAM-036 removed member\'s open tab loses the project', async ({ page }) =
   const refused = page.waitForResponse(
     (r) => new URL(r.url()).pathname.startsWith(`/api/projects/${project.id}`) && r.status() === 404,
   );
-  await openSidebarGroup(page, 'Main');
   await sidebarLink(page, 'Analytics').click();
   expect((await (await refused).json()).message).toBe(PROJECT_NOT_FOUND);
 
   await page.reload();
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   await expect(page.getByText(project.name)).toHaveCount(0);
   expect((await projectsOf(member)).map((p) => p.id)).not.toContain(project.id);
 });
@@ -581,7 +581,7 @@ test('TEAM-057 pending invites list content and order', async ({ page }) => {
   await expect(card.getByRole('columnheader')).toHaveText(['Email', 'Role', 'Invited by', 'Expires', '']);
   const rows = card.locator('tbody tr');
   await expect(rows).toHaveCount(4);
-  const expires = (iso: string) => joinedLabel(new Date(iso));
+  const expires = (iso: string) => shownDate(new Date(iso));
   const byId = new Map(listed.map((i) => [i.id, i as unknown as { expiresAt: string }]));
   const expected = [
     [i1.email, 'Member', 'Omar Owner', expires(byId.get(i1.id)!.expiresAt)],
@@ -606,11 +606,11 @@ test('TEAM-059 admin sees no Resend/Cancel on owner invites', async ({ page }) =
   await signIn(page, people.admin);
   await openMembers(page, project.id);
   await expect(pendingInviteRow(page, ownerInvite.email)).toBeVisible();
-  await expect(page.getByRole('button', { name: `Resend the invite to ${ownerInvite.email}` })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: `Cancel the invite to ${ownerInvite.email}` })).toHaveCount(0);
   await expect(pendingInviteRow(page, ownerInvite.email).getByRole('button')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: `Resend the invite to ${memberInvite.email}` })).toBeVisible();
-  await expect(page.getByRole('button', { name: `Cancel the invite to ${memberInvite.email}` })).toBeVisible();
+  await withRowMenu(pendingInviteRow(page, memberInvite.email), async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Resend', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: 'Cancel invite', exact: true })).toBeVisible();
+  });
 });
 
 test('TEAM-062 invite to a tripwire address answers like any other', async () => {
@@ -653,19 +653,19 @@ test('TEAM-064 resending an expired invite revives it, checked like a new seat',
   await expect(row.locator('td').nth(3)).toHaveText('Expired');
 
   const refused = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${invite.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee), 'Resend');
   expect((await refused).status()).toBe(403);
   await expect(toastTitled(page, 'Invite not resent')).toContainText(SEAT_LIMIT_MESSAGE);
   await expect(row.locator('td').nth(3)).toHaveText('Expired');
 
   await setSeatLimit(owner, 3);
   const resent = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith(`/invitations/${invite.id}/resend`));
-  await page.getByRole('button', { name: `Resend the invite to ${invitee}` }).click();
+  await pickRowAction(pendingInviteRow(page, invitee), 'Resend');
   const response = await resent;
   expect(response.status()).toBe(201);
   const created = (await response.json()).data;
   await page.getByRole('dialog', { name: `Invite link for ${invitee}` }).getByRole('button', { name: 'Done' }).click();
-  await expect(row.locator('td').nth(3)).toHaveText(joinedLabel(new Date(created.invitation.expiresAt)));
+  await expect(row.locator('td').nth(3)).toHaveText(shownDate(new Date(created.invitation.expiresAt)));
   await expect(row.getByText('Expired', { exact: true })).toHaveCount(0);
 });
 
@@ -830,7 +830,7 @@ test('TEAM-091 signed out, create an account instead', async ({ page }) => {
   await page.getByRole('button', { name: 'Create account' }).click();
   // Today the sign-up path lands on the project list, not back on the invite.
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
   expect(await page.evaluate((key) => window.sessionStorage.getItem(key), PENDING_INVITE_KEY)).toBe(invite.token);
 
   // A tab of its own has no kept token: the link has to be opened again there.
@@ -875,9 +875,11 @@ test('TEAM-097 link with no token', async ({ page }) => {
       await page.goto('about:blank');
       await page.goto(link);
       await expect(page.getByText('This invite link is incomplete', { exact: true }), link).toBeVisible();
-      await expect(page.getByRole('alert'), link).toHaveText(
+      // A notice present on load, so it is a status, not an alert.
+      await expect(page.getByRole('status').filter({ hasText: 'Open the link from the invite email again' }), link).toHaveText(
         'Open the link from the invite email again, or ask whoever invited you for a new one.',
       );
+      await expect(page.getByRole('alert'), link).toHaveCount(0);
       await expect(page.getByRole('link', { name: 'Go to your projects' }), link).toHaveCount(signedIn ? 1 : 0);
     }
   };
@@ -1013,8 +1015,10 @@ test('TEAM-113 view-as cannot preview or accept', async ({ browser, baseURL }) =
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(READ_ONLY);
   // The invite page sits outside the layouts that mount the toaster, so the page says it itself.
-  await expect(viewAs.getByText('Could not open this invite', { exact: true })).toBeVisible();
-  await expect(viewAs.getByRole('alert').filter({ hasText: READ_ONLY })).toHaveText(READ_ONLY);
+  await expect(viewAs.getByText('Your invite', { exact: true })).toBeVisible();
+  const refused = viewAs.getByRole('alert').filter({ hasText: READ_ONLY });
+  await expect(refused).toContainText(READ_ONLY);
+  await expect(refused.getByRole('button', { name: 'Retry' })).toBeVisible();
   await viewAs.context().close();
 
   const token = await viewAsToken(await viewAsLink(staff, tenant));

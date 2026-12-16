@@ -1,3 +1,4 @@
+import { confirmDialog, pickHeaderAction, pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page, Response } from '@playwright/test';
 import { expect, signIn, test } from '../../support/fixtures';
@@ -53,6 +54,7 @@ import {
   widgetItemCard,
   widgetItemRow,
   widgetItemRows,
+  toggleWidgetRow,
   widgetListRow,
   widgetRow,
   widgetRows,
@@ -117,22 +119,20 @@ test('INAPP-195 delete a widget from the list', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
   const row = widgetListRow(page, 'Home hero');
   await expect(row.getByText('2 slides', { exact: true })).toBeVisible();
-  await row.click();
+  await toggleWidgetRow(row);
 
-  const prompts: string[] = [];
-  page.once('dialog', async (dialog) => {
-    prompts.push(dialog.message());
-    await dialog.accept();
-  });
   const deleted = waitFor(page, 'DELETE', `/api/banner-categories/${widget.id}`);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  const dialog = confirmDialog(page, 'Delete this slide and all its data?');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Delete', exact: true }).click();
   const response = await deleted;
 
-  expect(prompts).toEqual(['Delete this slide and all its data?']);
   expect(response.status()).toBe(200);
   expect((await response.json()).data).toEqual({ message: 'Banner category deleted successfully' });
   await expect(row).toHaveCount(0);
-  await expect(page.getByText('No carousels yet. Create one to get started.')).toBeVisible();
+  await expect(page.getByText('No carousels yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Create one to get started.', { exact: true })).toBeVisible();
   expect(await toastTitles(page)).toEqual([]);
 
   expect(await widgetRow(widget.id)).toBeUndefined();
@@ -158,9 +158,9 @@ test('INAPP-202 create a banner', async ({ page }) => {
   const p = await inAppProject('inapp-202');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/banners`);
-  await page.getByRole('button', { name: 'New Banner', exact: true }).click();
+  await page.getByRole('button', { name: 'New banner', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/banners/new$`));
-  await expect(page.getByRole('heading', { name: 'New Banner', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New banner', exact: true })).toBeVisible();
 
   await page.getByLabel('Name').fill('Summer Sale');
   await page.getByLabel('Image URL').fill(IMAGE);
@@ -171,7 +171,7 @@ test('INAPP-202 create a banner', async ({ page }) => {
   const activityBefore = (await activityRows(p.project.id)).length;
 
   const banner = page.waitForResponse(isBannerPost);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create banner', exact: true }).click();
   expect((await banner).status()).toBe(201);
   await expect(toastWithTitle(page, 'Banner created')).toBeVisible();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/banners$`));
@@ -209,7 +209,7 @@ test('INAPP-210 image URL must be http(s)', async ({ page }) => {
     await clearToasts(page);
     await page.getByLabel('Image URL').fill(imageUrl);
     const answered = page.waitForResponse(isBannerPost);
-    await page.getByRole('button', { name: 'Create', exact: true }).click();
+    await page.getByRole('button', { name: 'Create banner', exact: true }).click();
     return answered;
   };
 
@@ -217,7 +217,7 @@ test('INAPP-210 image URL must be http(s)', async ({ page }) => {
     const response = await create(bad);
     expect(response.status(), bad).toBe(400);
     expect((await response.json()).message, bad).toContain(IMAGE_URL_REFUSED);
-    await expect(toastWithTitle(page, 'Failed to create banner'), bad).toHaveCount(1);
+    await expect(toastWithTitle(page, 'Could not create banner'), bad).toHaveCount(1);
     await expect(page).toHaveURL(/\/widgets\/banners\/new$/);
   }
   const banners = await sql(
@@ -237,20 +237,20 @@ test('INAPP-220 create a carousel', async ({ page }) => {
   const p = await inAppProject('inapp-220');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
-  await page.getByRole('button', { name: 'New Carousel', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'New Carousel', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'New carousel', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'New carousel', exact: true })).toBeVisible();
 
   await page.getByLabel('Name').fill('Home hero');
   await page.getByLabel('Description').fill('Top of the home screen');
-  await expect(page.getByLabel('Show Arrows')).toBeChecked();
-  await page.getByLabel('Show Arrows').click();
-  await expect(page.getByLabel('Show Arrows')).not.toBeChecked();
-  await page.getByLabel('Rotation Interval (seconds)').fill('8');
+  await expect(page.getByLabel('Show arrows')).toBeChecked();
+  await page.getByLabel('Show arrows').click();
+  await expect(page.getByLabel('Show arrows')).not.toBeChecked();
+  await page.getByLabel('Rotation interval (seconds)').fill('8');
   await page.getByLabel('Heading').fill('Featured');
   await page.getByLabel('Padding').fill('12');
 
   const created = waitFor(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
   expect((await created).status()).toBe(201);
   await expect(toastWithTitle(page, 'Carousel created')).toBeVisible();
   await page.waitForURL(new RegExp(`/projects/${p.project.id}/widgets/carousels/[0-9a-f-]{36}$`));
@@ -317,8 +317,8 @@ test('INAPP-240 add an item', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
   await expect(page.getByRole('tab', { name: 'Items (2)' })).toHaveAttribute('aria-selected', 'true');
 
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: 'Add Item' });
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add item' });
   const add = dialog.getByRole('button', { name: 'Add', exact: true });
   await expect(add).toBeDisabled();
   await dialogField(dialog, 'Title *').fill('Slide 3');
@@ -327,7 +327,7 @@ test('INAPP-240 add an item', async ({ page }) => {
   await expect(add).toBeDisabled();
   await dialogField(dialog, 'Click URL *').fill('https://example.com/offer/3');
   await expect(add).toBeEnabled();
-  await dialogField(dialog, 'CTA Text').fill('Buy');
+  await dialogField(dialog, 'CTA text').fill('Buy');
   await dialogField(dialog, 'Medium').fill('banner');
 
   const created = page.waitForResponse(isBannerPost);
@@ -527,9 +527,9 @@ test('INAPP-283 member can create, activate, trigger and delete messages', async
 
   await signIn(page, member);
   await page.goto(`/projects/${p.project.id}/in-app-messages/new`);
-  await editorField(page, 'Campaign Name').fill('Member promo');
+  await editorField(page, 'Campaign name').fill('Member promo');
   await editorField(page, 'Title *').fill('From a member');
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).click();
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).click();
   await expect(toastWithTitle(page, 'Campaign created')).toBeVisible();
   await page.waitForURL(new RegExp(`/projects/${p.project.id}/in-app-messages/[0-9a-f-]{36}$`));
   const id = page.url().split('/').pop()!;
@@ -541,8 +541,8 @@ test('INAPP-283 member can create, activate, trigger and delete messages', async
   await expect(campaignRow(page, 'Member promo').getByText('Active', { exact: true })).toBeVisible();
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger now');
+  await page.getByRole('dialog', { name: 'Trigger message now' }).getByRole('button', { name: 'Everyone', exact: true }).click();
   await expect(toastWithTitle(page, 'Queued for 2 devices')).toBeVisible();
   expect(await pendingRows(id)).toHaveLength(2);
 
@@ -551,8 +551,8 @@ test('INAPP-283 member can create, activate, trigger and delete messages', async
   await expect(toastWithTitle(page, 'Campaign paused')).toBeVisible();
   await expect(campaignRow(page, 'Member promo').getByText('Paused', { exact: true })).toBeVisible();
 
-  page.once('dialog', (dialog) => void dialog.accept());
   await rowMenuItem(page, 'Member promo', 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete campaign' }).click();
   await expect(toastWithTitle(page, 'Campaign deleted')).toBeVisible();
   await expect(campaignRow(page, 'Member promo')).toHaveCount(0);
   expect(await messageRows(p.project.id)).toEqual([]);
@@ -668,37 +668,37 @@ test('INAPP-290 view-as cannot change messages', async ({ page, browser, baseURL
   await openInAppList(page, p.project.id);
   let answered = waitFor(page, 'POST', `/in-app-messages/${draft.id}/activate`);
   await rowMenuItem(page, 'VA draft', 'Activate');
-  await refused(await answered, 'Failed to activate');
+  await refused(await answered, 'Could not activate');
 
   await clearToasts(page);
   answered = waitFor(page, 'POST', `/in-app-messages/${active.id}/pause`);
   await rowMenuItem(page, 'VA active', 'Pause');
-  await refused(await answered, 'Failed to pause');
+  await refused(await answered, 'Could not pause');
 
   await clearToasts(page);
   answered = waitFor(page, 'POST', `/in-app-messages/${draft.id}/duplicate`);
   await rowMenuItem(page, 'VA draft', 'Duplicate');
-  await refused(await answered, 'Failed to duplicate');
+  await refused(await answered, 'Could not duplicate');
 
   await clearToasts(page);
-  page.once('dialog', (dialog) => void dialog.accept());
   answered = waitFor(page, 'DELETE', `/in-app-messages/${draft.id}`);
   await rowMenuItem(page, 'VA draft', 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete campaign' }).click();
   await refused(await answered, 'Request failed with status code 403');
 
   await clearToasts(page);
   await page.goto(`/projects/${p.project.id}/in-app-messages/new`);
-  await editorField(page, 'Campaign Name').fill('VA planted');
+  await editorField(page, 'Campaign name').fill('VA planted');
   await editorField(page, 'Title *').fill('Planted');
   answered = waitFor(page, 'POST', MESSAGES(p.project.id));
-  await page.getByRole('button', { name: 'Save Campaign', exact: true }).click();
-  await refused(await answered, 'Failed to save');
+  await page.getByRole('button', { name: 'Create campaign', exact: true }).click();
+  await refused(await answered, 'Could not save');
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${active.id}`);
-  await page.getByRole('button', { name: 'Trigger Now', exact: true }).click();
+  await pickHeaderAction(page, 'Trigger now');
   answered = waitFor(page, 'POST', `${MESSAGES(p.project.id)}/trigger`);
-  await page.getByRole('dialog', { name: 'Trigger Message Now' }).getByRole('button', { name: 'All Users', exact: true }).click();
-  await refused(await answered, 'Failed to trigger');
+  await page.getByRole('dialog', { name: 'Trigger message now' }).getByRole('button', { name: 'Everyone', exact: true }).click();
+  await refused(await answered, 'Could not trigger');
 
   expect(await messageRows(p.project.id)).toEqual(before);
   expect(await pendingRows(active.id)).toEqual([]);
@@ -714,11 +714,6 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await openViewAs(page, handoff);
   // Spending the view-as link logs staff.viewed_as; nothing after it may add an entry.
   const activityBefore = await activityRows(p.project.id);
-  const dialogs: string[] = [];
-  page.on('dialog', (dialog) => {
-    dialogs.push(dialog.message());
-    void dialog.accept();
-  });
   const refused = async (response: Response, pageToast: string | null) => {
     const label = `${response.request().method()} ${new URL(response.url()).pathname}`;
     expect(response.status(), label).toBe(403);
@@ -736,30 +731,29 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await page.goto(`/projects/${p.project.id}/widgets/carousels/new`);
   await page.getByLabel('Name').fill('VA planted');
   let answered = waitFor(page, 'POST', `/api/projects/${p.project.id}/banner-categories`);
-  await page.getByRole('button', { name: 'Create', exact: true }).click();
-  await refused(await answered, 'Failed to create slide');
+  await page.getByRole('button', { name: 'Create carousel', exact: true }).click();
+  await refused(await answered, 'Could not create slide');
   await clearToasts(page);
 
   // The detail page: add, edit, toggle, delete an item, reorder, status, settings.
   await page.goto(`/projects/${p.project.id}/widgets/carousels/${widget.id}`);
-  await page.getByRole('button', { name: 'Add Item', exact: true }).click();
-  const addDialog = page.getByRole('dialog', { name: 'Add Item' });
+  await page.getByRole('button', { name: 'Add item', exact: true }).click();
+  const addDialog = page.getByRole('dialog', { name: 'Add item' });
   await dialogField(addDialog, 'Title *').fill('Planted');
   await dialogField(addDialog, 'Image URL *').fill('https://example.com/p.png');
   await dialogField(addDialog, 'Click URL *').fill('https://example.com/p');
   answered = page.waitForResponse(isBannerPost);
   await addDialog.getByRole('button', { name: 'Add', exact: true }).click();
-  await refused(await answered, 'Failed to add banner');
+  await refused(await answered, 'Could not add banner');
   await closeDialogAndClear(addDialog);
 
   const itemA = widgetItemCard(page, 'Item A');
-  // Buttons on an item: Move up, Move down, Toggle analytics, edit (pencil), delete (trash).
-  await itemA.getByRole('button').nth(3).click();
-  const editDialog = page.getByRole('dialog', { name: 'Edit Banner' });
+  await pickRowAction(itemA, 'Edit');
+  const editDialog = page.getByRole('dialog', { name: 'Edit banner' });
   await dialogField(editDialog, 'Title *').fill('Item A renamed');
   answered = waitFor(page, 'PATCH', /\/api\/in-app-banners\/[0-9a-f-]{36}$/);
-  await editDialog.getByRole('button', { name: 'Save', exact: true }).click();
-  await refused(await answered, 'Failed to update banner');
+  await editDialog.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await refused(await answered, 'Could not update banner');
   await closeDialogAndClear(editDialog);
 
   answered = waitFor(page, 'PATCH', /\/api\/in-app-banners\/[0-9a-f-]{36}$/);
@@ -768,37 +762,37 @@ test('INAPP-291 view-as cannot change widgets', async ({ page, browser, baseURL 
   await clearToasts(page);
 
   answered = waitFor(page, 'DELETE', /\/api\/in-app-banners\/[0-9a-f-]{36}$/);
-  await itemA.getByRole('button').nth(4).click();
+  await pickRowAction(itemA, 'Delete');
+  await confirmDialog(page, 'Delete this item?').getByRole('button', { name: 'Delete', exact: true }).click();
   await refused(await answered, null);
-  expect(dialogs).toEqual(['Delete this item? This cannot be undone.']);
   await clearToasts(page);
 
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}/banners/reorder`);
-  await itemA.getByRole('button', { name: 'Move down' }).click();
+  await itemA.getByRole('button', { name: /^Move .+ down$/ }).click();
   await refused(await answered, null);
   await clearToasts(page);
 
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}/status`);
   await chooseOption(page.getByRole('combobox'), 'Active');
-  await refused(await answered, 'Failed to update status');
+  await refused(await answered, 'Could not update status');
   await expect(detailBadge(page, 'VA carousel').getByText('Draft', { exact: true })).toBeVisible();
   await clearToasts(page);
 
-  await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  const settings = page.getByRole('dialog', { name: 'Edit Widget Settings' });
+  await pickHeaderAction(page, 'Settings');
+  const settings = page.getByRole('dialog', { name: 'Edit widget settings' });
   await dialogField(settings, 'Heading').fill('Planted heading');
   answered = waitFor(page, 'PATCH', `/api/banner-categories/${widget.id}`);
-  await settings.getByRole('button', { name: 'Save', exact: true }).click();
-  await refused(await answered, 'Failed to update settings');
+  await settings.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await refused(await answered, 'Could not update settings');
   await closeDialogAndClear(settings);
 
   // The list: delete the category.
   await page.goto(`/projects/${p.project.id}/widgets/carousels`);
-  await widgetListRow(page, 'VA carousel').click();
+  await toggleWidgetRow(widgetListRow(page, 'VA carousel'));
   answered = waitFor(page, 'DELETE', `/api/banner-categories/${widget.id}`);
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await confirmDialog(page).getByRole('button', { name: 'Delete', exact: true }).click();
   await refused(await answered, null);
-  expect(dialogs).toEqual(['Delete this item? This cannot be undone.', 'Delete this slide and all its data?']);
 
   expect(await widgetSnapshot(p.project.id)).toEqual(before);
   expect(await widgetRows(p.project.id)).toHaveLength(1);
@@ -827,14 +821,14 @@ test('INAPP-293 message preview renders stored text safely', async ({ page }) =>
   };
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}`);
-  const preview = page.locator('[data-slot="card"]').filter({ hasText: 'Message Preview' });
+  const preview = page.locator('[data-slot="card"]').filter({ hasText: 'Message preview' });
   await expect(preview.getByText(body, { exact: true })).toBeVisible();
   await expect(preview.getByText(buttonText, { exact: true })).toBeVisible();
   await noMarkup();
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${message.id}/edit`);
-  await expect(editorField(page, 'Campaign Name')).toHaveValue('Markup body');
-  const live = page.getByText('Live Preview', { exact: true }).locator('xpath=../..');
+  await expect(editorField(page, 'Campaign name')).toHaveValue('Markup body');
+  const live = page.getByRole('complementary').filter({ hasText: 'Live preview' });
   await expect(live.getByText(body, { exact: true })).toBeVisible();
   await expect(live.getByText(buttonText, { exact: true })).toBeVisible();
   await noMarkup();
@@ -879,7 +873,7 @@ test('INAPP-294 widget names, headings, UTM values and URLs render as text', asy
   const nameText = page.getByText(name, { exact: true });
   await expect(nameText).toBeVisible();
   await nameText.hover();
-  await widgetListRow(page, name).click();
+  await toggleWidgetRow(widgetListRow(page, name));
   await expect(page.getByText(`Widget ID: ${widget.id}`)).toBeVisible();
   await noMarkup();
 
@@ -932,7 +926,7 @@ test('INAPP-315 detail-page Activate and Pause in view-as', async ({ page, brows
 
   await page.goto(`/projects/${p.project.id}/in-app-messages/${draft.id}`);
   let answered = waitFor(page, 'POST', `/in-app-messages/${draft.id}/activate`);
-  await page.getByRole('button', { name: 'Activate', exact: true }).click();
+  await pickHeaderAction(page, 'Activate');
   let response = await answered;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(READ_ONLY);
@@ -943,7 +937,7 @@ test('INAPP-315 detail-page Activate and Pause in view-as', async ({ page, brows
   await clearToasts(page);
   await page.goto(`/projects/${p.project.id}/in-app-messages/${active.id}`);
   answered = waitFor(page, 'POST', `/in-app-messages/${active.id}/pause`);
-  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await pickHeaderAction(page, 'Pause');
   response = await answered;
   expect(response.status()).toBe(403);
   expect((await response.json()).message).toBe(READ_ONLY);

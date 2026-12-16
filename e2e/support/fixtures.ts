@@ -33,18 +33,11 @@ export async function signIn(page: Page, account: Pick<Account, 'email' | 'passw
   await page.goto('/login');
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(account.password);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** A link in the project sidebar (not the breadcrumb, which can repeat the name). */
 export function sidebarLink(page: Page, name: string) {
   return page.locator('[data-sidebar="sidebar"]').getByRole('link', { name, exact: true });
-}
-
-/** Opens a collapsed group of the project sidebar ("Configure", "Engagement", ...). */
-export async function openSidebarGroup(page: Page, group: string): Promise<void> {
-  const toggle = page.locator('[data-sidebar="sidebar"]').getByRole('button', { name: group, exact: true });
-  if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
 }

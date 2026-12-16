@@ -1,4 +1,5 @@
 import type { Page, Request } from '@playwright/test';
+import { shownDate } from '../../support/format';
 import { createAccount, createProject, newClientIp, type Account, type Project } from '../../support/api';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
@@ -22,6 +23,7 @@ import {
   uniqueCode,
   viewAsTokenFrom,
   waitUntil,
+  pickExpiry,
 } from '../../support/areas/link';
 
 /**
@@ -44,8 +46,7 @@ async function ownerWithProject(ip: string, label = 'links'): Promise<{ owner: A
 }
 
 function shortDate(date: Date): string {
-  // date-fns 'MMM d, yyyy', as the dashboard formats it.
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(date);
 }
 
 /** Records the link-create POSTs of a page, to show that a refused form sent nothing. */
@@ -67,31 +68,31 @@ test('LINK-004 empty state links to creating the first link', async ({ page, cli
   const { owner, project } = await ownerWithProject(clientIp);
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await expect(page.getByText('No links found.')).toContainText('No links found. Create your first link');
+  await expect(page.getByText('No links found.')).toBeVisible();
   await expect(page.getByRole('table')).toHaveCount(0);
   await page.getByRole('link', { name: 'Create your first link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/new$`));
-  await expect(page.getByRole('heading', { name: 'Create Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New link' })).toBeVisible();
 });
 
-test('LINK-005 Create Link button opens the create page', async ({ page, clientIp }) => {
+test('LINK-005 New link button opens the create page', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/one', title: 'One' });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
   await expect(linkRows(page)).toHaveCount(1);
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'New link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/new$`));
-  await expect(page.getByRole('heading', { name: 'Create Link' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New link' })).toBeVisible();
 });
 
-test('LINK-006 row click opens the link detail page', async ({ page, clientIp }) => {
+test('LINK-006 the title link opens the link detail page', async ({ page, clientIp }) => {
   const { owner, project } = await ownerWithProject(clientIp);
   await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/other', title: 'Other link' });
   const link = await seedLink(owner, project.id, clientIp, { longUrl: 'https://example.com/l1', title: 'L1 title' });
   await signIn(page, owner);
   await page.goto(`/projects/${project.id}/links`);
-  await page.getByRole('row', { name: /L1 title/ }).getByRole('cell').first().click();
+  await page.getByRole('row', { name: /L1 title/ }).getByRole('link', { name: 'L1 title' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/${link.id}$`));
   await expect(page.getByRole('tab', { name: 'Overview' })).toHaveAttribute('aria-selected', 'true');
 });
@@ -109,11 +110,11 @@ test('LINK-008 copy short URL from a list row', async ({ page, clientIp }) => {
   await expect(button.locator('svg.lucide-copy')).toBeVisible();
 
   await button.click();
-  await expect(button.locator('svg.text-green-600')).toBeVisible();
+  await expect(button.locator('svg.text-success')).toBeVisible();
   expect(await readClipboard(page)).toBe(`${new URL(page.url()).origin}/${code}`);
   expect(page.url()).toBe(listUrl);
   // The check mark goes back to the copy icon after about two seconds.
-  await expect(button.locator('svg.text-green-600')).toHaveCount(0, { timeout: 5000 });
+  await expect(button.locator('svg.text-success')).toHaveCount(0, { timeout: 5000 });
   await expect(button.locator('svg.lucide-copy')).toBeVisible();
   expect(page.url()).toBe(listUrl);
 });
@@ -175,8 +176,7 @@ test('LINK-013 search today: the API refuses the search parameter', async ({ pag
     }
   });
   await page.getByPlaceholder('Search links...').fill('summer');
-  await expect(page.getByText('Failed to load links.')).toBeVisible();
-  await expect(page.getByText('Failed to load links.')).toHaveClass(/text-destructive/);
+  await expect(page.getByRole('alert')).toContainText('Could not load links.');
   await expect(page.getByRole('table')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next' })).toHaveCount(0);
   // The first request and the query's one retry, both refused.
@@ -227,7 +227,7 @@ test('LINK-016 tag filter today: the API refuses the tags parameter', async ({ p
   const full = page.waitForResponse((r) => isListRequest(r.url(), project.id) && new URL(r.url()).searchParams.get('tags') === 'marketing,summer');
   await page.getByPlaceholder('Filter by tags (comma-separated)').pressSequentially('marketing, summer');
   expect((await full).status()).toBe(400);
-  await expect(page.getByText('Failed to load links.')).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('Could not load links.');
   await expect(page.getByRole('table')).toHaveCount(0);
   // Refused from the first character typed, and the page sends the tags trimmed.
   expect(tagged.map((answer) => answer.tags)).toContain('m');
@@ -261,21 +261,21 @@ test('LINK-018 pagination: 20 per page, Previous and Next', async ({ page, clien
   const next = page.getByRole('button', { name: 'Next' });
 
   await expect(linkRows(page)).toHaveCount(20);
-  await expect(page.getByText('Showing 1-20 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 1–20 of 25')).toBeVisible();
   await expect(previous).toBeDisabled();
   await expect(next).toBeEnabled();
   await expect(linkRows(page).first()).toContainText('Paged 25');
 
   await next.click();
   await expect(linkRows(page)).toHaveCount(5);
-  await expect(page.getByText('Showing 21-25 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 21–25 of 25')).toBeVisible();
   await expect(next).toBeDisabled();
   await expect(previous).toBeEnabled();
   await expect(linkRows(page).last()).toContainText('Paged 1');
 
   await previous.click();
   await expect(linkRows(page)).toHaveCount(20);
-  await expect(page.getByText('Showing 1-20 of 25')).toBeVisible();
+  await expect(page.getByText('Showing 1–20 of 25')).toBeVisible();
 
   // With 20 links or fewer there is no pagination bar.
   for (const link of links.slice(0, 5)) {
@@ -304,9 +304,9 @@ test('LINK-022 member and admin see and use the links list', async ({ browser, b
       await expect(linkRows(page)).toHaveCount(2);
       await expect(linkRows(page).nth(0)).toContainText('Team second');
       await expect(linkRows(page).nth(1)).toContainText('Team first');
-      await page.getByRole('button', { name: 'Create Link' }).click();
+      await page.getByRole('button', { name: 'New link' }).click();
       await expect(page).toHaveURL(new RegExp(`/projects/${project.id}/links/new$`));
-      await expect(page.getByRole('heading', { name: 'Create Link' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'New link' })).toBeVisible();
     } finally {
       await context.close();
     }
@@ -342,7 +342,7 @@ test('LINK-024 links list in view-as', async ({ browser, baseURL, clientIp }) =>
     expect(answer.status()).toBe(404);
     expect(((await answer.json()) as { message: string }).message).toBe(PROJECT_NOT_FOUND);
     await expect(viewAs).toHaveURL(/\/projects$/);
-    await expect(viewAs.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(viewAs.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(viewAs.getByText(p1.name)).toBeVisible();
     await expect(viewAs.getByText(p3.name)).toHaveCount(0);
     await expect(viewAs.getByText('Billed to X')).toHaveCount(0);
@@ -364,11 +364,11 @@ test('LINK-028 destination URL required and must be a URL', async ({ page, clien
   const field = page.getByLabel('Destination URL');
   const error = page.locator('div.space-y-2', { has: field }).getByText('Must be a valid URL');
 
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   await expect(error).toBeVisible();
   for (const value of ['not a url', 'example.com']) {
     await field.fill(value);
-    await page.getByRole('button', { name: 'Create Link' }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     await expect(error).toBeVisible();
   }
   // A real URL clears the message: the check is the form's, not a stuck state.
@@ -385,7 +385,7 @@ test('LINK-029 destination URL accepted by the browser but refused by the API', 
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('http://localhost:3000/page');
   const answered = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   const response = await answered;
   expect(response.status()).toBe(400);
   expect(((await response.json()) as { message: string[] }).message).toContain('longUrl must be a URL address');
@@ -411,7 +411,7 @@ test('LINK-031 custom short code format errors in the form', async ({ page, clie
   ];
   for (const [value, message] of cases) {
     await code.fill(value);
-    await page.getByRole('button', { name: 'Create Link' }).click();
+    await page.getByRole('button', { name: 'Create link' }).click();
     await expect(messages).toHaveText(message);
   }
   expect(posts).toHaveLength(0);
@@ -450,7 +450,7 @@ test('LINK-036 reserved word check ignores case', async ({ page, clientIp }) => 
   await page.getByLabel('Destination URL').fill('https://example.com');
   await page.getByLabel('Custom short link').fill('Login');
   const answered = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   expect((await answered).status()).toBe(409);
   const message = '"Login" is a reserved word and cannot be used as a short code';
   await expect(toast(page, 'Error')).toContainText(message);
@@ -525,7 +525,7 @@ test('LINK-040 title and tags are saved', async ({ page, clientIp }) => {
   await page.getByLabel('Title').fill('Launch');
   await page.getByLabel('Tags (comma-separated)').fill('marketing, summer-campaign , ,x');
   const sent = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   const body = (await sent).postDataJSON() as { title: string; tags: string[] };
   expect(body.title).toBe('Launch');
   expect(body.tags).toEqual(['marketing', 'summer-campaign', 'x']);
@@ -571,9 +571,9 @@ test('LINK-049 deep link parameters: invalid JSON', async ({ page, clientIp }) =
   await page.goto(`/projects/${project.id}/links/new`);
   const posts = recordCreates(page, project.id);
   await page.getByLabel('Destination URL').fill('https://example.com/json');
-  await page.getByRole('tab', { name: 'Deep Linking' }).click();
+  await page.getByRole('tab', { name: 'Deep linking' }).click();
   await page.getByPlaceholder('{"screen": "product", "id": "123"}').fill('{screen: product}');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   const invalid = toast(page, 'Invalid JSON');
   await expect(invalid).toBeVisible();
   await expect(invalid).toContainText('Deep link params must be valid JSON');
@@ -595,7 +595,7 @@ test('LINK-053 create an inactive link', async ({ page, clientIp }) => {
   await active.click();
   await expect(active).not.toBeChecked();
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   const response = await created;
   expect(response.status()).toBe(201);
   const link = ((await response.json()) as { data: { id: string; shortCode: string } }).data;
@@ -623,10 +623,10 @@ test('LINK-054 create a link with an expiry date', async ({ page, clientIp }) =>
   await page.goto(`/projects/${project.id}/links/new`);
   await page.getByLabel('Destination URL').fill('https://example.com/soon');
   await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.locator('input[type=datetime-local]').fill(value);
+  await pickExpiry(page, value);
   const sent = page.waitForRequest((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.method() === 'POST');
   const created = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links`) && r.request().method() === 'POST');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   expect(((await sent).postDataJSON() as { expiresAt: string }).expiresAt).toBe(value);
   const link = ((await (await created).json()) as { data: { id: string; shortCode: string } }).data;
 
@@ -680,9 +680,9 @@ test('LINK-068 bulk import reports rows with no URL', async ({ page, clientIp })
   await page.goto(`/projects/${project.id}/links/bulk-import`);
   const csv = ['longUrl,title', 'https://example.com/ok,Ok', ',Missing'].join('\n');
   await page.locator('input[type=file]').setInputFiles({ name: 'links.csv', mimeType: 'text/csv', buffer: Buffer.from(csv) });
-  await page.getByRole('button', { name: 'Import Links' }).click();
+  await page.getByRole('button', { name: 'Import links' }).click();
   await expect(toast(page, 'Created 1 of 2 links')).toBeVisible();
-  const results = page.locator('[data-slot="card"]', { hasText: 'Import Results' });
+  const results = page.locator('[data-slot="card"]', { hasText: 'Import results' });
   await expect(results).toContainText('1 created');
   await expect(results).toContainText('1 errors');
   await expect(results.getByText('Row 2: Missing longUrl')).toBeVisible();
@@ -718,12 +718,12 @@ test('LINK-074 bulk import refuses malformed CSV', async ({ page, clientIp }) =>
   await page.goto(`/projects/${project.id}/links/bulk-import`);
   await page.locator('input[type=file]').setInputFiles({ name: 'broken.csv', mimeType: 'text/csv', buffer: Buffer.from(unclosed) });
   const answered = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links/bulk`));
-  await page.getByRole('button', { name: 'Import Links' }).click();
+  await page.getByRole('button', { name: 'Import links' }).click();
   expect((await answered).status()).toBe(400);
   const failed = toast(page, 'Upload failed');
   await expect(failed).toBeVisible();
   await expect(failed).not.toContainText('Invalid CSV format');
-  await expect(page.getByText('Import Results')).toHaveCount(0);
+  await expect(page.getByText('Import results')).toHaveCount(0);
   expect(await countLinks(project.id)).toBe(0);
 });
 
@@ -747,7 +747,7 @@ test('LINK-077 bulk import refuses non-CSV files and a missing file', async ({ p
   await page.goto(`/projects/${project.id}/links/bulk-import`);
   await page.locator('input[type=file]').setInputFiles({ name: 'renamed.csv', mimeType: 'application/octet-stream', buffer: Buffer.from(csv) });
   const answered = page.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links/bulk`));
-  await page.getByRole('button', { name: 'Import Links' }).click();
+  await page.getByRole('button', { name: 'Import links' }).click();
   const response = await answered;
   expect(response.status()).toBe(403);
   expect(((await response.json()) as { message: string }).message).toBe('Only CSV files are allowed');
@@ -776,7 +776,7 @@ test('LINK-079 bulk import roles and view-as', async ({ browser, baseURL, client
     await viewAs.goto(`/projects/${project.id}/links/bulk-import`);
     await viewAs.locator('input[type=file]').setInputFiles({ name: 'links.csv', mimeType: 'text/csv', buffer: Buffer.from('longUrl,title\nhttps://example.com/viewer,Viewer') });
     const answered = viewAs.waitForResponse((r) => r.url().endsWith(`/api/projects/${project.id}/links/bulk`));
-    await viewAs.getByRole('button', { name: 'Import Links' }).click();
+    await viewAs.getByRole('button', { name: 'Import links' }).click();
     const response = await answered;
     expect(response.status()).toBe(403);
     expect(((await response.json()) as { message: string }).message).toBe(READ_ONLY);

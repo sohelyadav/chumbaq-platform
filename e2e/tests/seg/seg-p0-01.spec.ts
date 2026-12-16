@@ -1,5 +1,6 @@
+import { pickRowAction, withRowMenu } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { createAccount, createProject } from '../../support/api';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import {
@@ -119,7 +120,7 @@ test('SEG-005 another tenant cannot open a project’s audiences or journeys', a
     await page.goto(path);
     // The shell itself sends an inaccessible project back to the selector.
     await expect(page).toHaveURL(/\/projects$/, { timeout: 20_000 });
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page.getByText('SEG-005 private audience')).toHaveCount(0);
     await expect(page.getByText('SEG-005 private journey')).toHaveCount(0);
   }
@@ -143,7 +144,7 @@ test('SEG-014 deleting an audience removes it, its members, and logs it', async 
   await openAudiences(page, p.project.id);
   await expect(page.getByText('2 defined', { exact: true })).toBeVisible();
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   const dialog = page.getByRole('dialog');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/segments/${vip.id}`)),
@@ -195,10 +196,10 @@ test('SEG-018 audience names, descriptions and errors render as text', async ({ 
   await expect(row.getByText(DESCRIPTION, { exact: true })).toBeVisible();
   await expect(row.getByText('Error', { exact: true })).toBeVisible();
 
-  await row.locator('svg.lucide-triangle-alert, svg.lucide-alert-triangle').hover();
-  await expect(page.getByRole('tooltip')).toHaveText(ERROR);
+  // The reason is on the row itself, readable without a pointer.
+  await expect(row.getByText(ERROR, { exact: true })).toBeVisible();
 
-  await row.getByRole('button').click();
+  await pickRowAction(row, 'Delete');
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(`Delete “${NAME}”?`);
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -241,7 +242,7 @@ test('SEG-022 creating a live event audience counts, saves and opens it', async 
   await choose(page.getByRole('combobox').filter({ hasText: 'choose an event' }), 'purchase');
   expect(await (await counted).json()).toEqual({ data: { count: 1 } });
   await expect(countFigure(page)).toHaveText('1');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('person matches.');
 
   const [request] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'POST' && new URL(r.url()).pathname === `/api/projects/${pid}/segments`),
@@ -264,7 +265,7 @@ test('SEG-022 creating a live event audience counts, saves and opens it', async 
   await expect(toast).toContainText('Recent buyers');
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments/[0-9a-f-]{36}$`));
   await expect(page.getByRole('heading', { name: 'Recent buyers', exact: true })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 
   const id = new URL(page.url()).pathname.split('/').pop()!;
   expect(await segmentRow(id)).toMatchObject({ name: 'Recent buyers', status: 'active', evaluation_mode: 'live' });
@@ -393,7 +394,7 @@ test('SEG-065 changing a materialised audience’s rules clears its membership',
   await page.locator('input[type="number"][max="365"]').fill('14');
   const [patch] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'PATCH' && r.url().endsWith(`/segments/${segment.id}`)),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.request().postDataJSON().definition.children[0].withinDays).toBe(14);
   // The saved row as the update wrote it, before any refresh run could stamp it again.
@@ -474,9 +475,9 @@ test('SEG-069 definitions the editor cannot show are read-only', async ({ page, 
     await expect(audienceName(page)).toBeDisabled();
     await expect(audienceName(page)).toHaveValue(segment.name);
     await expect(audienceDescription(page)).toHaveValue(`${segment.name} description`);
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeDisabled();
-    await expect(countFigure(page)).toHaveText('…');
-    await expect(countCaption(page)).toHaveText('counting…');
+    await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeDisabled();
+    await expect(countFigure(page)).toHaveCount(0);
+    await expect(countCaption(page)).toHaveText('Counting who matches…');
     // Past the editor's 600 ms debounce: a preview would have gone by now.
     await page.waitForTimeout(1200);
   }
@@ -585,17 +586,17 @@ test('SEG-090 owner, admin and member can all manage audiences', async ({ browse
       const counted = previewResponse(page);
       await choose(page.getByRole('combobox').filter({ hasText: 'choose an event' }), 'purchase');
       expect((await counted).status()).toBe(201);
-      await expect(countCaption(page)).toHaveText('people match');
+      await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
       await page.getByRole('button', { name: 'Create audience' }).click();
       await expect(toastTitled(page, 'Audience created')).toBeVisible();
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
 
       await audienceName(page).fill(`${name} edited`);
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await page.getByRole('button', { name: 'Save changes', exact: true }).click();
       await expect(toastTitled(page, 'Audience saved')).toBeVisible();
 
       await openAudiences(page, pid);
-      await rowNamed(page, `${name} edited`).getByRole('button').click();
+      await pickRowAction(rowNamed(page, `${name} edited`), 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
       await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
       await expect(rowNamed(page, `${name} edited`)).toHaveCount(0);
@@ -673,9 +674,9 @@ test('SEG-093 view-as can read audiences', async ({ page, browser, baseURL, clie
   await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
   await expect(audienceName(page)).toHaveValue('VIP');
   await expect(audienceDescription(page)).toHaveValue('Known countries');
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('could not count');
-  await expect(page.locator('p.text-destructive', { hasText: READ_ONLY })).toBeVisible();
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Could not count who matches.');
+  await expect(page.locator('[data-slot="alert"]', { hasText: READ_ONLY })).toBeVisible();
   const toast = toastTitled(page, 'Read-only session');
   await expect(toast.first()).toBeVisible();
   await expect(toast.first()).toContainText(READ_ONLY);
@@ -705,12 +706,12 @@ test('SEG-094 view-as cannot create, edit, preview or delete audiences', async (
   await page.goto(`/projects/${pid}/segments/${vip.id}`);
   await expect(page.getByRole('heading', { name: 'VIP', exact: true })).toBeVisible();
   await audienceName(page).fill('VIP changed');
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await page.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Could not save').last()).toContainText(READ_ONLY);
 
   // Delete.
   await openAudiences(page, pid);
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
   const couldNotDelete = toastTitled(page, 'Could not delete');
   await expect(couldNotDelete).toBeVisible();
@@ -757,42 +758,46 @@ test('SEG-105 status badges and actions per journey status', async ({ page, clie
 
   const draftRow = rowNamed(page, 'SEG-105 draft');
   await expect(draftRow.getByText('Draft', { exact: true })).toBeVisible();
-  await expect(draftRow.getByRole('button', { name: 'Activate' })).toBeEnabled();
-  await expect(draftRow.getByRole('link', { name: 'Edit' })).toHaveAttribute('href', `/projects/${pid}/journeys/${draft.id}`);
-  await expect(draftRow.getByRole('button', { name: 'Delete' })).toBeEnabled();
+  const enabled = async (menu: Locator, name: string | RegExp) =>
+    expect(menu.getByRole('menuitem', { name, exact: typeof name === 'string' })).not.toHaveAttribute('aria-disabled', 'true');
+  const disabled = async (menu: Locator, name: string | RegExp) =>
+    expect(menu.getByRole('menuitem', { name, exact: typeof name === 'string' })).toHaveAttribute('aria-disabled', 'true');
+  await withRowMenu(draftRow, async (menu) => {
+    await enabled(menu, 'Activate');
+    await expect(menu.getByRole('menuitem', { name: 'Edit' })).toHaveAttribute('href', `/projects/${pid}/journeys/${draft.id}`);
+    await enabled(menu, 'Delete');
+  });
 
   const activeRow = rowNamed(page, 'SEG-105 active');
   await expect(activeRow.getByText('Active', { exact: true })).toBeVisible();
-  await expect(activeRow.getByRole('button', { name: 'Pause' })).toBeEnabled();
-  await expect(activeRow.getByRole('button', { name: 'Edit' })).toBeDisabled();
-  await expect(activeRow.getByRole('button', { name: 'Delete' })).toBeDisabled();
-  await expect(activeRow.getByRole('link', { name: 'Edit' })).toHaveCount(0);
-  await expect(activeRow.getByLabel(EDIT_BLOCKED)).toBeVisible();
-  await expect(activeRow.getByLabel(DELETE_BLOCKED)).toBeVisible();
-  await activeRow.getByLabel(EDIT_BLOCKED).hover();
-  await expect(page.getByRole('tooltip')).toHaveText(EDIT_BLOCKED);
-  await page.keyboard.press('Escape');
-  await page.mouse.move(5, 5);
-  await page.mouse.move(10, 10);
-  await expect(page.getByRole('tooltip')).toHaveCount(0);
-  await activeRow.getByLabel(DELETE_BLOCKED).focus();
-  await expect(page.getByRole('tooltip')).toHaveText(DELETE_BLOCKED);
+  await withRowMenu(activeRow, async (menu) => {
+    await enabled(menu, 'Pause');
+    await disabled(menu, /^Edit/);
+    await disabled(menu, /^Delete/);
+    await expect(menu.getByRole('menuitem', { name: /^Edit/ })).not.toHaveAttribute('href');
+    await expect(menu.getByRole('menuitem', { name: /^Edit/ })).toContainText(EDIT_BLOCKED);
+    await expect(menu.getByRole('menuitem', { name: /^Delete/ })).toContainText(DELETE_BLOCKED);
+  });
 
   const pausedRow = rowNamed(page, 'SEG-105 paused');
   const pausedBadge = pausedRow.getByText('Paused', { exact: true });
   await expect(pausedBadge).toBeVisible();
-  await expect(pausedBadge).toHaveClass(/text-yellow-600/);
-  await expect(pausedRow.getByRole('button', { name: 'Resume' })).toBeEnabled();
-  await expect(pausedRow.getByRole('link', { name: 'Edit' })).toBeVisible();
-  await expect(pausedRow.getByRole('button', { name: 'Delete' })).toBeEnabled();
+  await expect(pausedBadge).toHaveAttribute('data-variant', 'warning');
+  await withRowMenu(pausedRow, async (menu) => {
+    await enabled(menu, 'Resume');
+    await expect(menu.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    await enabled(menu, 'Delete');
+  });
 
   const archivedRow = rowNamed(page, 'SEG-105 archived');
   await expect(archivedRow.getByText('Archived', { exact: true })).toBeVisible();
-  for (const action of ['Activate', 'Resume', 'Pause']) {
-    await expect(archivedRow.getByRole('button', { name: action })).toHaveCount(0);
-  }
-  await expect(archivedRow.getByRole('link', { name: 'Edit' })).toBeVisible();
-  await expect(archivedRow.getByRole('button', { name: 'Delete' })).toBeEnabled();
+  await withRowMenu(archivedRow, async (menu) => {
+    for (const action of ['Activate', 'Resume', 'Pause']) {
+      await expect(menu.getByRole('menuitem', { name: action })).toHaveCount(0);
+    }
+    await expect(menu.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+    await enabled(menu, 'Delete');
+  });
 });
 
 test('SEG-107 first activation sets the watermark and logs it', async ({ page, clientIp }) => {
@@ -803,7 +808,7 @@ test('SEG-107 first activation sets the watermark and logs it', async ({ page, c
   await signIn(page, p.owner);
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Welcome');
-  await row.getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(row, 'Activate');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('Activate "Welcome"?');
   await expect(dialog).toContainText(
@@ -819,9 +824,11 @@ test('SEG-107 first activation sets the watermark and logs it', async ({ page, c
   await expect(toastTitled(page, 'Journey activated')).toBeVisible();
   await expect(dialog).toHaveCount(0);
   await expect(row.getByText('Active', { exact: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Pause' })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Edit' })).toBeDisabled();
-  await expect(row.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  await withRowMenu(row, async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Pause', exact: true })).toBeVisible();
+    await expect(menu.getByRole('menuitem', { name: /^Edit/ })).toHaveAttribute('aria-disabled', 'true');
+    await expect(menu.getByRole('menuitem', { name: /^Delete/ })).toHaveAttribute('aria-disabled', 'true');
+  });
 
   const stored = await journeyRow(welcome.id);
   expect(stored?.status).toBe('active');
@@ -848,7 +855,7 @@ test('SEG-108 pausing stops enrolment and leaves the watermark', async ({ page, 
   await signIn(page, p.owner);
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Welcome');
-  await row.getByRole('button', { name: 'Pause' }).click();
+  await pickRowAction(row, 'Pause');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('Pause "Welcome"?');
   await expect(dialog).toContainText(
@@ -863,7 +870,9 @@ test('SEG-108 pausing stops enrolment and leaves the watermark', async ({ page, 
   ]);
   await expect(toastTitled(page, 'Journey paused')).toBeVisible();
   await expect(row.getByText('Paused', { exact: true })).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Resume' })).toBeVisible();
+  await withRowMenu(row, async (menu) => {
+    await expect(menu.getByRole('menuitem', { name: 'Resume' })).toBeVisible();
+  });
 
   const body = (await response.json()) as { data: { status: string; enrolledThrough: string } };
   expect(body.data.status).toBe('paused');
@@ -895,7 +904,7 @@ test('SEG-109 resuming keeps the enrolment watermark', async ({ page, clientIp }
   await signIn(page, p.owner);
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Welcome');
-  await row.getByRole('button', { name: 'Resume' }).click();
+  await pickRowAction(row, 'Resume');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('Activate "Welcome"?');
   await expect(dialog).toContainText(
@@ -936,7 +945,7 @@ test('SEG-112 activation is refused when the journey’s audience is gone', asyn
 
   await signIn(page, p.owner);
   await openJourneys(page, pid);
-  await rowNamed(page, 'Win back').getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(rowNamed(page, 'Win back'), 'Activate');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('button', { name: 'Activate journey' }).click();
   const toast = toastTitled(page, 'Could not activate journey');
@@ -969,7 +978,7 @@ test('SEG-113 deleting a journey removes it and its runs, and logs it', async ({
   await openJourneys(page, pid);
   const row = rowNamed(page, 'Welcome');
   await expect(row).toContainText('2 completed · 1 exited');
-  await row.getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(row, 'Delete');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('heading')).toHaveText('Delete "Welcome"?');
   await expect(dialog.getByRole('heading').locator('svg.lucide-triangle-alert, svg.lucide-alert-triangle')).toHaveCount(1);
@@ -1016,12 +1025,12 @@ test('SEG-118 journey names, descriptions and triggers render as text', async ({
   await expect(row.getByText(DESCRIPTION, { exact: true })).toBeVisible();
   await expect(row.getByRole('cell').nth(2)).toHaveText(`When someone does ${EVENT}`);
 
-  await row.getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(row, 'Activate');
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(`Activate "${NAME}"?`);
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 
-  await row.getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(row, 'Delete');
   await expect(page.getByRole('dialog').getByRole('heading')).toHaveText(`Delete "${NAME}"?`);
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

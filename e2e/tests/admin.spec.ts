@@ -62,15 +62,15 @@ test('staff enrol a passkey, sign in with it, and view a tenant read-only', asyn
   // The customer app, as the tenant, read-only, with the banner.
   await expect(viewAs).toHaveURL(/\/projects$/);
   const banner = viewAs.getByRole('region', { name: 'Impersonation session' });
-  await expect(banner).toContainText(`Viewing ${tenant.email} as Super Admin · read-only`);
+  await expect(banner).toContainText(`Viewing ${tenant.email} as super admin · read-only`);
   await expect(viewAs.getByText(project.name)).toBeVisible();
 
   // Read-only means the API refuses writes, not just that the banner says so.
-  await viewAs.getByRole('button', { name: 'New Project' }).click();
-  const create = viewAs.getByRole('dialog', { name: 'New Project' });
+  await viewAs.getByRole('button', { name: 'New project' }).first().click();
+  const create = viewAs.getByRole('dialog', { name: 'New project' });
   await create.getByPlaceholder('My App').fill('Made while viewing as');
   await create.getByPlaceholder('example.com').fill('view-as.e2e.example.test');
-  await create.getByRole('button', { name: 'Create Project' }).click();
+  await create.getByRole('button', { name: 'Create project' }).click();
   await expect(create.getByRole('alert')).toHaveText('Impersonation sessions are read-only');
   await create.getByRole('button', { name: 'Cancel' }).click();
 

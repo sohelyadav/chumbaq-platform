@@ -3,11 +3,12 @@ import { readdirSync, readFileSync } from 'fs';
 import { request as httpRequest } from 'http';
 import path from 'path';
 import { Client } from 'pg';
-import { devices, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { devices, expect, type Browser, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import { api, apiUrl, createAccount, newClientIp, type Account } from '../api';
 import { adminApi, enrolAndSignInStaff, grantSuperAdmin } from '../admin';
 import { tokenFromLink } from '../mailbox';
 import { assertE2eDatabase, REPO_ROOT, stackEnv } from '../stack';
+import { statTile as hookTile } from '../stat-tile';
 
 /**
  * Helpers for the LINK specs: links seeded through the real API, raw requests that
@@ -225,14 +226,15 @@ export function toast(page: Page, title: string) {
     .filter({ has: page.getByText(title, { exact: true }) });
 }
 
-/** The link detail page's actions menu button (an icon button beside the tabs). */
+/** The link detail page's actions menu button (the icon button in its header). */
 export function linkActionsButton(page: Page) {
-  return page.getByRole('tablist').locator('xpath=..').locator('button[aria-haspopup="menu"]');
+  return page.getByRole('button', { name: /^Actions for / });
 }
 
-/** The value next to a label on the link detail page ("Total Clicks", "Platforms", ...). */
+/** The value next to a label on the link detail page ("Total clicks", "Platforms", ...). */
 export function labelledBlock(page: Page, label: string) {
-  return page.getByText(label, { exact: true }).locator('xpath=..');
+  // Scoped to the page content: "Project" and "Links" are also sidebar group labels.
+  return page.locator('main').getByText(label, { exact: true }).locator('xpath=..');
 }
 
 // ---- Routes
@@ -644,12 +646,17 @@ export async function openShortLinkWith(code: string, ip: string, headers: Recor
   return { ...response, location: response.headers.get('location') };
 }
 
-/** One stat tile of the link detail page ("Total Clicks", "Installs", ...): the bordered box around label and value. */
-export function statTile(page: Page, label: string) {
-  return labelledBlock(page, label).locator('xpath=..');
+/** The status badge beside the link's title in the detail header. */
+export function headerBadge(page: Page) {
+  return page.getByRole('heading', { level: 1 }).locator('xpath=..').locator('[data-slot="badge"]');
 }
 
-/** The rows of one bar list of the Devices & Browsers card ("Operating System", "Browser"). */
+/** One stat tile of the link detail page ("Total clicks", "Installs", ...): the card around label and value. */
+export function statTile(page: Page, label: string) {
+  return hookTile(page.locator('main'), label);
+}
+
+/** The rows of one bar list of the Devices & browsers card ("Operating system", "Browser"). */
 export function barListRows(page: Page, heading: string) {
   return page.getByRole('heading', { name: heading, exact: true }).locator('xpath=..').locator('div.space-y-3 > div');
 }
@@ -672,7 +679,7 @@ export async function stubMapTiles(target: Page | BrowserContext): Promise<void>
   await target.route('https://tiles.stadiamaps.com/**', (route) => route.fulfill({ status: 204 }));
 }
 
-/** The variant rows of the A/B Testing tab, each named by its variant's name. */
+/** The variant rows of the A/B testing tab, each named by its variant's name. */
 export function variantRow(page: Page, name: string) {
   return page.locator('div.rounded-lg.border').filter({ has: page.locator('p.font-medium', { hasText: new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }) });
 }
@@ -681,6 +688,50 @@ export function variantRow(page: Page, name: string) {
 export function datetimeLocal(date: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** The expiry picker on the link form's Settings tab. */
+export function expiryPicker(page: Page): Locator {
+  return page.locator('#expiresAt');
+}
+
+/**
+ * Picks an expiry in the form's date picker from a `datetime-local` value
+ * (`YYYY-MM-DDTHH:mm`): pages to the month, clicks the day, sets the time.
+ */
+export async function pickExpiry(page: Page, value: string): Promise<void> {
+  const [datePart, time] = value.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  await expiryPicker(page).click();
+  const popover = page.locator('[data-slot="popover-content"]');
+  await popover.waitFor();
+  const cell = popover.locator(`button[data-day="${m}/${d}/${y}"]`);
+  const target = Date.UTC(y, m - 1, d);
+  for (let i = 0; i < 36 && (await cell.count()) === 0; i++) {
+    const [fm, fd, fy] = String(await popover.locator('button[data-day]').first().getAttribute('data-day')).split('/').map(Number);
+    const back = target < Date.UTC(fy, fm - 1, fd);
+    await popover.getByRole('button', { name: back ? /previous month/i : /next month/i }).click();
+  }
+  await cell.first().click();
+  await popover.locator('input[type="time"]').fill(time);
+  await page.keyboard.press('Escape');
+  await expect(popover).toHaveCount(0);
+}
+
+/** Empties a picked expiry with the picker's Clear button. */
+export async function clearExpiry(page: Page): Promise<void> {
+  await expiryPicker(page).click();
+  const popover = page.locator('[data-slot="popover-content"]');
+  await popover.getByRole('button', { name: 'Clear' }).click();
+  await expect(popover).toHaveCount(0);
+}
+
+/** The picker's label for a `datetime-local` value, as the dashboard writes a date-time ("28 Nov 2026, 10:00"). */
+export function expiryLabel(value: string): string {
+  const [datePart, time] = value.split('T');
+  const [y, m, d] = datePart.split('-').map(Number);
+  const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1];
+  return `${d} ${month} ${y}, ${time}`;
 }
 
 // ---- Redirect edges, deferred match races, suspension and expiry zones (link-p1-03)

@@ -5,11 +5,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { newPassword } from '@/lib/password';
 import { AccountPageShell } from '@/components/account-page-shell';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import { apiPost } from '@/lib/api';
 import { removeTokens } from '@/lib/auth';
+import { formatDateTime } from '@/lib/format';
 import { useTokenFromUrl } from '@/hooks/use-token-from-url';
 
 const schema = z
@@ -29,7 +31,7 @@ const RESET_BLOCKED = "For your security, this account's password can't be reset
 
 /** A link support issued waits a while before it works, so the owner can stop it. */
 const notYetUsable = (usableAt: string) =>
-  `This link becomes usable at ${new Date(usableAt).toLocaleString()}. Open the link again then.`;
+  `This link becomes usable at ${formatDateTime(usableAt)}. Open the link again then.`;
 
 export default function ResetPasswordPage() {
   const token = useTokenFromUrl();
@@ -86,16 +88,8 @@ export default function ResetPasswordPage() {
 
   return (
     <AccountPageShell title="Set a new password">
-      {error && (
-        <div role="alert" className="rounded-md bg-destructive/10 p-3 text-sm text-destructive">
-          {error}
-        </div>
-      )}
-      {usableAt && (
-        <div role="status" className="rounded-md bg-muted p-3 text-sm">
-          {notYetUsable(usableAt)}
-        </div>
-      )}
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {usableAt && <Alert role="status">{notYetUsable(usableAt)}</Alert>}
       {blocked || usableAt ? null : token ? (
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">

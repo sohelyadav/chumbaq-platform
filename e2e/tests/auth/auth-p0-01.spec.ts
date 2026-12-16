@@ -102,7 +102,7 @@ test('AUTH-003 protected pages send an anonymous visitor to /login with no next 
   for (const path of ['/projects', '/settings', `/projects/${project.id}/links`, '/account/billing']) {
     await page.goto(path);
     await expect(page).toHaveURL(`${baseURL}/login`);
-    await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
     await expect(page.getByText(project.name)).toHaveCount(0);
   }
   expect(projectCalls).toEqual([]);
@@ -123,7 +123,7 @@ test('AUTH-009 ?next= is not an open redirect', async ({ page, clientIp, baseURL
   for (const [i, next] of nexts.entries()) {
     await page.goto(`/login?next=${next}`);
     await submitLogin(page, account.email, account.password);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
     await expect(page).toHaveURL(`${origin}/projects`);
     expect(new URL(page.url()).origin).toBe(origin);
     if (i < nexts.length - 1) await signOutFromMenu(page, account.name);
@@ -159,7 +159,7 @@ test('AUTH-016 a password sign-in on an account with no second factor', async ({
   expect(setCookie).toContain('SameSite=Strict');
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const cookie = await refreshCookie(page);
   expect(cookie).toMatchObject({ name: 'chumbaq_refresh', path: '/api/auth', httpOnly: true, sameSite: 'Strict' });
 
@@ -196,7 +196,7 @@ test('AUTH-019 a wrong password shows the generic message and stays on the form'
 
   await expect(formMessage(page, INVALID)).toBeVisible();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   expect(await refreshCookie(page)).toBeUndefined();
   const events = await authEventsFor(account.email, since);
   expect(events).toContainEqual(expect.objectContaining({ type: 'login.failed', reason: 'wrong_password' }));
@@ -413,7 +413,7 @@ test('AUTH-042 a correct TOTP code completes sign-in', async ({ page, clientIp }
   expect(await response.headerValue('set-cookie')).toMatch(/^chumbaq_refresh=/);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const sessions = await sessionsSince(account.userId, since);
   expect(sessions.map((s) => s.amr)).toEqual([['pwd', 'totp']]);
   expect((await authEventsFor(account.email, since)).map((e) => e.type)).toContain('login.succeeded');
@@ -442,7 +442,7 @@ test('AUTH-044 a wrong TOTP code is refused and the step stays', async ({ page, 
   // The handle was not spent: a right code still signs in.
   await field.fill(await freshTotpCode(totp));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('AUTH-045 a TOTP code cannot be used twice', async ({ clientIp }) => {
@@ -472,7 +472,7 @@ test('AUTH-047 a recovery code at sign-in', async ({ page, clientIp }) => {
   await page.getByRole('button', { name: 'Use recovery code' }).click();
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const [used] = await sql<{ used: number }>(
     'SELECT count(*)::int AS used FROM recovery_codes WHERE user_id = $1 AND used_at IS NOT NULL',
     [account.userId],
@@ -568,7 +568,7 @@ test('AUTH-058 a passkey as the second factor', async ({ page, clientIp }) => {
   expect((await verified).status()).toBe(200);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   expect((await sessionsSince(account.userId, since)).map((s) => s.amr)).toEqual([['pwd', 'webauthn']]);
 });
 
@@ -684,7 +684,7 @@ test('AUTH-067 passwordless passkey sign-in with the button', async ({ page, cli
   expect(await response.headerValue('set-cookie')).toMatch(/^chumbaq_refresh=/);
 
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   expect((await sessionsSince(account.userId, since)).map((s) => s.amr)).toEqual([['webauthn', 'uv']]);
   expect((await authEventsFor(account.email, since)).map((e) => e.type)).toContain('login.succeeded');
 });

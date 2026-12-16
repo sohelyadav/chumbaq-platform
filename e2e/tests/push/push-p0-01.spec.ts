@@ -84,7 +84,7 @@ test('PUSH-020 campaign copy is shown as text, never as HTML', async ({ page }) 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   await expect(page.locator('main b', { hasText: 'bold' })).toHaveCount(0);
 
-  await row.click();
+  await row.getByRole('link', { name: title, exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/push-notifications/${sent.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -119,7 +119,7 @@ test('PUSH-030 service account email hidden from members', async ({ page }) => {
 
   await signIn(page, member);
   await openPush(page, p.project.id, 'Settings');
-  await expect(page.getByText('FCM is configured and active', { exact: true })).toBeVisible();
+  await expect(page.getByText('Push is set up and active', { exact: true })).toBeVisible();
   await expect(statusValue(page, 'Firebase project')).toHaveText(p.fcm!.project_id);
   await expect(statusValue(page, 'Service account')).toHaveText(HIDDEN_FROM_ROLE);
   await expect(page.getByText(p.fcm!.client_email)).toHaveCount(0);
@@ -168,7 +168,7 @@ test('PUSH-033 member sees no credential forms and read-only guardrails', async 
   const inputs = guardrails.locator('input');
   await expect(inputs).toHaveCount(4);
   for (let i = 0; i < 4; i++) await expect(inputs.nth(i)).toBeDisabled();
-  await expect(guardrails.getByRole('button', { name: 'Save', exact: true })).toHaveCount(0);
+  await expect(guardrails.getByRole('button', { name: 'Save changes', exact: true })).toHaveCount(0);
 
   await expect(card(page, 'Reachability')).toBeVisible();
   await expect(card(page, 'Test send')).toBeVisible();
@@ -331,7 +331,7 @@ test('PUSH-070 guardrails: member and view-as refusals', async ({ page, browser,
   const cap = field(guardrails, 'Maximum campaigns per device, per day').getByRole('spinbutton');
   await expect(cap).toHaveValue('2');
   await cap.fill('5');
-  await guardrails.getByRole('button', { name: 'Save', exact: true }).click();
+  await guardrails.getByRole('button', { name: 'Save changes', exact: true }).click();
   await expect(toastTitled(page, 'Read-only session')).toContainText(READ_ONLY);
   await expect(toastTitled(page, 'Could not save')).toContainText(READ_ONLY);
 
@@ -635,7 +635,7 @@ test('PUSH-177 send in view-as is refused', async ({ page, browser, baseURL }) =
   expect(preview.status()).toBe(403);
   await expect(toastTitled(page, 'Read-only session').first()).toContainText(READ_ONLY);
   await expect(
-    page.getByText('Couldn’t calculate reach for this audience. Try changing the audience or reloading the page.', { exact: true }),
+    page.getByText('Could not load reach for this audience.', { exact: true }),
   ).toBeVisible();
   await expect(reachFigure(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
@@ -658,7 +658,7 @@ test('PUSH-179 composer on another tenant’s project', async ({ page }) => {
   await signIn(page, outsider.owner);
   await page.goto(`/projects/${p.project.id}/push-notifications/new`);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'New push campaign' })).toHaveCount(0);
   expect(previews).toEqual([]);
 

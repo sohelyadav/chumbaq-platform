@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { RecoveryCodes } from '@/components/recovery-codes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Fingerprint } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from '@/components/ui/use-toast';
 import { getImpersonation } from '@/lib/auth';
+import { formatDate } from '@/lib/format';
 import { addPasskey, listPasskeys, passkeyErrorMessage, removePasskey } from '@/lib/passkeys';
 
 const QUERY_KEY = ['passkeys'];
@@ -58,12 +58,9 @@ export function PasskeysCard() {
   if (!data || (!data.canEnrol && data.passkeys.length === 0)) return null;
 
   return (
-    <Card className="md:col-span-2">
+    <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Fingerprint className="h-5 w-5" />
-          Passkeys
-        </CardTitle>
+        <CardTitle>Passkeys</CardTitle>
         <CardDescription>
           Sign in with your device or a security key. Once you have one, your password alone is
           no longer enough to sign in. Add a second in case you lose the first.
@@ -81,9 +78,9 @@ export function PasskeysCard() {
                   <p className="truncate font-medium">{passkey.name}</p>
                   <p className="text-sm text-muted-foreground">
                     {passkey.deviceType === 'multiDevice' ? 'Synced' : 'This device or key only'}
-                    {' · '}Added {new Date(passkey.createdAt).toLocaleDateString()}
+                    {' · '}Added {formatDate(passkey.createdAt)}
                     {passkey.lastUsedAt &&
-                      ` · Last used ${new Date(passkey.lastUsedAt).toLocaleDateString()}`}
+                      ` · Last used ${formatDate(passkey.lastUsedAt)}`}
                   </p>
                 </div>
                 <Button
@@ -101,13 +98,13 @@ export function PasskeysCard() {
         )}
         {data.canEnrol && (
           <form
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="space-y-4"
             onSubmit={(event) => {
               event.preventDefault();
               add.mutate();
             }}
           >
-            <div className="flex-1 space-y-2">
+            <div className="space-y-2">
               <Label htmlFor="passkey-name">Name</Label>
               <Input
                 id="passkey-name"

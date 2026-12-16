@@ -36,12 +36,12 @@ test('create a project and a short link, open it, and see the click counted', as
 
   // First project, from the empty state.
   const projectName = `Links project ${randomBytes(2).toString('hex')}`;
-  await expect(page.getByRole('heading', { name: 'No projects yet' })).toBeVisible();
-  await page.getByRole('button', { name: 'Create Project' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New Project' });
+  await expect(page.getByText('No projects yet', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'New project' }).last().click();
+  const dialog = page.getByRole('dialog', { name: 'New project' });
   await dialog.getByPlaceholder('My App').fill(projectName);
   await dialog.getByPlaceholder('example.com').fill('links.e2e.example.test');
-  await dialog.getByRole('button', { name: 'Create Project' }).click();
+  await dialog.getByRole('button', { name: 'Create project' }).click();
   await expect(page).toHaveURL(/\/projects\/[0-9a-f-]{36}\/settings$/);
   const projectId = /\/projects\/([0-9a-f-]{36})\//.exec(page.url())![1];
 
@@ -50,16 +50,16 @@ test('create a project and a short link, open it, and see the click counted', as
   const shortCode = `e2e-${randomBytes(4).toString('hex')}`;
   await sidebarLink(page, 'Links').click();
   await expect(page.getByRole('heading', { name: 'Links', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'New link' }).click();
   await page.getByLabel('Destination URL').fill(destination);
   await page.getByLabel('Custom short link').fill(shortCode);
   await page.getByLabel('Title').fill('E2E welcome link');
-  await page.getByRole('button', { name: 'Create Link' }).click();
+  await page.getByRole('button', { name: 'Create link' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/links/[0-9a-f-]{36}$`));
   const linkDetail = page.url();
   await expect(page.getByText(`/${shortCode}`, { exact: false }).first()).toBeVisible();
-  const totalClicks = page.getByText('Total Clicks', { exact: true }).locator('..');
-  await expect(totalClicks).toHaveText(/Total Clicks\s*0$/);
+  const totalClicks = page.getByText('Total clicks', { exact: true }).locator('..');
+  await expect(totalClicks).toHaveText(/Total clicks\s*0$/);
 
   // Open the short link on the API's own port, as a desktop browser: a 302 to the destination.
   const visitor = await context.newPage();
@@ -73,7 +73,7 @@ test('create a project and a short link, open it, and see the click counted', as
   // The click is written after the redirect answered: reload until the dashboard counts it.
   await expect(async () => {
     await page.goto(linkDetail);
-    await expect(totalClicks).toHaveText(/Total Clicks\s*1$/, { timeout: 2000 });
+    await expect(totalClicks).toHaveText(/Total clicks\s*1$/, { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
 
   // The links list shows it with its click.

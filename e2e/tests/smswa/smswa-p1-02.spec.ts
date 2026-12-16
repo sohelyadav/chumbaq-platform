@@ -1,6 +1,6 @@
 import { randomBytes } from 'crypto';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { stubCalls } from '../../support/provider-stub';
 import { publicApiUrl } from '../../support/signing';
 import { smsWebhookPath } from '../../support/channels';
@@ -67,7 +67,7 @@ const EMPTY_TWIML = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>
 const BAD_TEST_NUMBER = 'Enter the number in international form, with its country code: +14155550123.';
 const SUPPRESSED_TEST = 'This address is on the project’s suppression list.';
 const UNSIGNED_NOTE =
-  '· webhooks unsigned: events are checked against your users before they count, and a START reply cannot undo a STOP';
+  '· webhooks unsigned: events are checked against your people before they count, and a START reply cannot undo a STOP';
 const hex = (bytes: number) => randomBytes(bytes).toString('hex');
 const monthAhead = () => new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString();
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -82,7 +82,7 @@ test('SMSWA-068 composer initial state', async ({ page }) => {
 
   const back = page.getByRole('link', { name: 'SMS', exact: true }).first();
   await expect(back).toHaveAttribute('href', `/projects/${p.project.id}/sms`);
-  await expect(page.getByRole('heading', { level: 1, name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'New SMS campaign', exact: true })).toBeVisible();
   const message = card(page, 'Message');
   await expect(message.locator('[data-slot="card-description"]')).toHaveText(
     'Personalise with {{firstName}} or {{trait.plan|free}}. “Reply STOP to opt out.” is added at the end.',
@@ -144,8 +144,8 @@ test('SMSWA-070 segment counter: GSM-7 boundaries without an opt-out line', asyn
   for (const [length, expected, emphasised] of cases) {
     await text.fill('a'.repeat(length));
     await expect(meter).toHaveText(expected);
-    if (emphasised) await expect(segments).toHaveClass(/text-yellow-700/);
-    else await expect(segments).not.toHaveClass(/text-yellow-700/);
+    if (emphasised) await expect(segments).toHaveClass(/text-warning/);
+    else await expect(segments).not.toHaveClass(/text-warning/);
   }
   expect(await smsBubble(page).innerText()).toBe('a'.repeat(307));
 });
@@ -210,10 +210,12 @@ test('SMSWA-081 choose a segment', async ({ page }) => {
 
   const audience = card(page, 'Audience');
   await audience.getByRole('combobox').first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   const segmentSelect = audience.getByRole('combobox').nth(1);
-  await expect(segmentSelect).toHaveText('Choose a segment');
-  await expect(page.getByText('3 recipient(s)', { exact: true })).toBeVisible();
+  await expect(segmentSelect).toHaveText('Choose an audience');
+  // With no segment chosen the earlier count is gone, not left standing.
+  await expect(page.getByText('3 recipient(s)', { exact: true })).toHaveCount(0);
+  await expect(reachLine(page)).toHaveText('Choose an audience to see its reach.');
   await expect(send).toBeDisabled();
 
   await segmentSelect.click();
@@ -226,7 +228,7 @@ test('SMSWA-081 choose a segment', async ({ page }) => {
   await expect(reachLine(page)).toHaveText('Nobody here can be texted (no one has opted in yet).');
   await expect(send).toBeDisabled();
 
-  // Nothing was asked between choosing "A segment" and picking one.
+  // Nothing was asked between choosing "An audience" and picking one.
   expect(previews.filter((body) => 'segmentId' in body).map((body) => body.segmentId)).toEqual([some.id, empty.id]);
   expect(previews.length).toBeGreaterThanOrEqual(3);
 });
@@ -589,12 +591,10 @@ test("SMSWA-122 every STOP keyword and Twilio's matching rule", async () => {
 
 test('SMSWA-128 open the WhatsApp page from the sidebar', async ({ page }) => {
   test.info().annotations.push({ type: 'issue', description: 'SMSWA-128' });
-  test.fail();
   const p = await waProject('smswa-128', 'interakt');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
-  await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
+  await expect(sidebarLink(page, 'Push notifications')).toBeVisible();
   await expect(sidebarLink(page, 'WhatsApp')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'WhatsApp').click();
 
@@ -620,7 +620,7 @@ test('SMSWA-129 not set up: warning and no create button', async ({ page }) => {
     'Sent is what your provider accepted. Delivered, read and failed come from its webhook, which needs the API to be reachable from the internet.',
   );
   await expect(page.getByText('No WhatsApp campaigns yet.', { exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first WhatsApp campaign' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
 });
 
 test('SMSWA-130 ready project with no campaigns', async ({ page }) => {
@@ -629,7 +629,7 @@ test('SMSWA-130 ready project with no campaigns', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/whatsapp`);
 
   await expect(page.getByText('No WhatsApp campaigns yet.', { exact: true })).toBeVisible();
-  const create = page.getByRole('link', { name: 'Create your first WhatsApp campaign' });
+  const create = page.getByRole('link', { name: 'Create your first campaign' });
   await expect(create).toHaveAttribute('href', `/projects/${p.project.id}/whatsapp/new`);
   // The link needs the settings to have loaded, so the warning's absence is now meaningful.
   await expect(page.getByText('WhatsApp is not set up yet. Connect a provider under Settings.')).toHaveCount(0);
@@ -665,20 +665,20 @@ test('SMSWA-131 campaign list columns, only WhatsApp rows', async ({ page }) => 
   const cells = (title: string) => campaignRow(page, title).getByRole('cell');
   await expect(cells(scheduledName).nth(1)).toHaveText('Scheduled');
   await expect(cells(scheduledName).nth(2)).toHaveText(`0/${scheduled.totalTokens}`);
-  await expect(cells(scheduledName).nth(6).locator('span.text-blue-600')).toBeVisible();
+  await expect(cells(scheduledName).nth(6).locator('span.text-info')).toBeVisible();
   const labels: Record<string, string> = {
     queued: 'Queued',
     sending: 'Sending',
     sent: 'Sent',
     failed: 'Failed',
     partial: 'Partial',
-    expanded: 'Split',
+    expanded: 'By timezone',
     cancelled: 'Cancelled',
   };
   for (const [status, row] of Object.entries(seeded)) {
     await expect(cells(row.title).nth(1)).toHaveText(labels[status]);
     await expect(cells(row.title).nth(2)).toHaveText(status === 'queued' || status === 'sending' ? '2/5' : '3/5');
-    await expect(cells(row.title).nth(6).locator('span.text-blue-600')).toHaveCount(0);
+    await expect(cells(row.title).nth(6).locator('span.text-info')).toHaveCount(0);
   }
   expect(logRequests.some((url) => url.includes('channel=whatsapp'))).toBe(true);
 });
@@ -720,7 +720,7 @@ test('SMSWA-133 row click opens the shared detail page', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openWhatsApp(page, p.project.id, 'Campaigns');
-  await campaignRow(page, c.title).click();
+  await campaignRow(page, c.title).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${c.id}$`));
   const heading = page.getByRole('heading', { level: 1, name: c.title, exact: true });
   await expect(heading).toBeVisible();
@@ -747,7 +747,7 @@ test('SMSWA-135 fresh project: provider tabs and Meta form', async ({ page }) =>
   const phoneId = page.getByLabel('Phone number ID', { exact: true });
   await expect(phoneId).toHaveAttribute('placeholder', '1059545589544');
   await expect(provider.getByText('Under WhatsApp → API Setup in your Meta app. Not the phone number itself.', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('WhatsApp Business Account ID', { exact: true })).toHaveAttribute('placeholder', '2059545589544');
+  await expect(page.getByLabel('WhatsApp Business account ID', { exact: true })).toHaveAttribute('placeholder', '2059545589544');
   await expect(page.getByLabel('Access token', { exact: true })).toHaveAttribute('type', 'password');
   await expect(page.getByLabel('App secret (optional)', { exact: true })).toHaveAttribute('type', 'password');
   await expect(provider.getByRole('button', { name: 'Connect Meta Cloud API' })).toBeDisabled();
@@ -768,7 +768,7 @@ test('SMSWA-138 Meta credential format refusals (offline)', async ({ page }) => 
   await openWhatsApp(page, p.project.id, 'Settings');
   const connect = card(page, 'Provider').getByRole('button', { name: 'Connect Meta Cloud API' });
   await page.getByLabel('Phone number ID', { exact: true }).fill('+919876543210');
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill(businessAccountId);
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill(businessAccountId);
   await page.getByLabel('Access token', { exact: true }).fill(`EAAG${hex(12)}`);
   await connect.click();
   await expect(
@@ -776,11 +776,11 @@ test('SMSWA-138 Meta credential format refusals (offline)', async ({ page }) => 
   ).toBeVisible();
 
   await page.getByLabel('Phone number ID', { exact: true }).fill(phoneNumberId);
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill('12345');
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill('12345');
   await connect.click();
   await expect(toastWith(page, 'Could not connect', 'The WhatsApp Business Account ID is a long number shown under API Setup.')).toBeVisible();
 
-  await page.getByLabel('WhatsApp Business Account ID', { exact: true }).fill(businessAccountId);
+  await page.getByLabel('WhatsApp Business account ID', { exact: true }).fill(businessAccountId);
   await page.getByLabel('Access token', { exact: true }).fill('EAAG abc');
   await connect.click();
   await expect(toastWith(page, 'Could not connect', 'Paste a system user access token for the WhatsApp Business Account.')).toBeVisible();
@@ -1028,7 +1028,7 @@ test('SMSWA-148 admin manages providers like the owner', async ({ page }) => {
   await expect(block.getByRole('button')).toHaveCount(2);
   await block.getByRole('button').nth(1).click();
   await expect.poll(() => readClipboard(page)).toBe(token);
-  for (const label of ['Phone number ID', 'WhatsApp Business Account ID', 'Access token', 'App secret (optional)']) {
+  for (const label of ['Phone number ID', 'WhatsApp Business account ID', 'Access token', 'App secret (optional)']) {
     await expect(page.getByLabel(label, { exact: true })).toBeEditable();
   }
   await expect(card(page, 'Provider').getByRole('button', { name: 'Replace and use Meta Cloud API' })).toBeVisible();

@@ -42,8 +42,8 @@ const RECOVERY_CODE = /^[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}$/;
 
 async function signOut(page: Page, name: string): Promise<void> {
   await page.getByRole('button', { name }).click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Sign out' }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
 }
 
 test.describe('factor helpers', () => {
@@ -75,16 +75,16 @@ test.describe('factor helpers', () => {
     // A code two steps out is outside the API's window: refused, and the form stays.
     await page.getByLabel('Email').fill(account.email);
     await page.getByLabel('Password', { exact: true }).fill(account.password);
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     await page.getByLabel('Code from your authenticator app').fill(totpCode(enrolment.secret, -2));
     await page.getByRole('button', { name: 'Confirm' }).click();
     await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeHidden();
 
     // Starting again with the current code signs in.
     await page.getByRole('button', { name: 'Start again' }).click();
     await signInWithTotp(page, account, enrolment);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   });
 
   test('an authenticator app enrolled through the API signs in through the API', async ({ clientIp }) => {
@@ -137,11 +137,11 @@ test.describe('factor helpers', () => {
     await rejectNextCredentialPrompt(page, 'get');
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
     await expect(page.getByText(CANCELLED)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeHidden();
 
     // The next one goes through (the rejection was used up).
     await signInWithTenantPasskey(page);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
     // Without the credential on the device, there is nothing to sign in with.
     await signOut(page, account.name);
@@ -150,7 +150,7 @@ test.describe('factor helpers', () => {
     // The browser reports no usable credential as it does a dismissed prompt.
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
     await expect(page.getByText(CANCELLED)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeHidden();
   });
 
   test('with a passkey on the device, the sign-in page signs in by autofill', async ({ page, clientIp }) => {
@@ -164,17 +164,17 @@ test.describe('factor helpers', () => {
       page.waitForResponse((response) => response.url().endsWith('/api/auth/passkey/verify')),
       (async () => {
         await page.getByRole('button', { name: account.name }).click();
-        await page.getByRole('menuitem', { name: 'Log out' }).click();
+        await page.getByRole('menuitem', { name: 'Sign out' }).click();
       })(),
     ]);
     expect(verified.ok()).toBe(true);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
     // And from a signed-out start, through the helper.
     await page.context().clearCookies();
     await page.evaluate(() => localStorage.clear());
     await signInWithPasskeyAutofill(page);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   });
 
   test('a synced passkey is listed as synced, and failed user verification refuses passwordless sign-in', async ({ page, clientIp }) => {
@@ -194,11 +194,11 @@ test.describe('factor helpers', () => {
     await authenticator.setUserVerified(false);
     await page.getByRole('button', { name: 'Sign in with a passkey' }).click();
     await expect(page.getByText(CANCELLED)).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeHidden();
 
     await authenticator.setUserVerified(true);
     await signInWithTenantPasskey(page);
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   });
 
   test('phone and fixed-locale contexts are what the page sees', async ({ browser, baseURL }) => {

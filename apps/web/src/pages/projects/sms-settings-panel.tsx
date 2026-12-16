@@ -8,6 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { toast } from '@/components/ui/use-toast';
+import { Skeleton } from '@/components/ui/skeleton';
+import { QueryError } from '@/components/query-error';
 import {
   useConnectSmsProvider,
   useSmsSettings,
@@ -16,10 +18,8 @@ import {
 } from '@/hooks/use-sms';
 import { useCurrentProject } from '@/contexts/project-context';
 import { can, shownValue } from '@/lib/project-role';
-
-const errorText = (err: unknown) =>
-  (err as { response?: { data?: { message?: string | string[] } } })?.response?.data
-    ?.message?.toString() ?? 'Unknown error';
+import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 /** Same rule as the API: a number, a Messaging Service SID, or a sender ID. */
 const SENDER_PATTERN =
@@ -59,7 +59,7 @@ function SenderCard({ projectId }: { projectId: string }) {
       });
       toast({ title: 'Sender saved' });
     } catch (err) {
-      toast({ title: 'Could not save', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not save', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -107,7 +107,7 @@ function SenderCard({ projectId }: { projectId: string }) {
         </div>
         <div className="flex items-start justify-between gap-4 rounded-md border p-3">
           <div>
-            <p className="text-sm font-medium">Only text people who opted in</p>
+            <Label htmlFor="sms-require-opt-in">Only text people who opted in</Label>
             <p className="text-xs text-muted-foreground">
               On: only people whose app sent <code>smsOptIn: true</code>. Off:
               everyone with a number who has not opted out. Marketing texts
@@ -115,7 +115,7 @@ function SenderCard({ projectId }: { projectId: string }) {
               unless you collect consent some other way.
             </p>
           </div>
-          <Switch
+          <Switch id="sms-require-opt-in"
             checked={form.requireOptIn}
             onCheckedChange={(requireOptIn) => setForm({ ...form, requireOptIn })}
           />
@@ -169,7 +169,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       toast({ title: 'Twilio connected' });
       setTwilio({ accountSid: '', authToken: '' });
     } catch (err) {
-      toast({ title: 'Could not connect', description: errorText(err), variant: 'destructive' });
+      toast({ title: 'Could not connect', description: errorMessage(err), variant: 'destructive' });
     }
   };
 
@@ -185,7 +185,7 @@ function ProviderCard({ projectId }: { projectId: string }) {
       <CardContent className="space-y-4">
         {stored && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CheckCircle2 className="h-4 w-4 text-green-600" />
+            <CheckCircle2 className="h-4 w-4 text-success" />
             {manages
               ? `Account ${stored.accountSid ?? '…'}, auth token ending ${stored.keyHint ?? '••••'}.`
               : 'Connected. Only owners and admins can see the account details.'}
@@ -234,17 +234,19 @@ function ProviderCard({ projectId }: { projectId: string }) {
               reports need no setup: every text asks Twilio to report back.
             </p>
             <div className="flex items-center gap-2">
-              <code className="flex-1 truncate rounded bg-muted px-2 py-1 text-xs">
+              <code className="flex-1 rounded bg-muted px-2 py-1 font-mono text-xs break-all">
                 {shownValue(status.inboundWebhookUrl, project)}
               </code>
               {manages && (
-                <Button size="sm" variant="outline" onClick={() => copy(status.inboundWebhookUrl!)}>
-                  <Copy className="h-3 w-3" />
-                </Button>
+                <Tip label="Copy webhook URL">
+                    <Button size="sm" variant="outline" aria-label="Copy webhook URL" onClick={() => copy(status.inboundWebhookUrl!)}>
+                      <Copy className="size-3" />
+                    </Button>
+                  </Tip>
               )}
             </div>
             {!status.webhooksReachable && (
-              <p className="flex items-start gap-2 text-xs text-yellow-700">
+              <p className="flex items-start gap-2 text-xs text-warning">
                 <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
                 This API's public URL is a local address, so Twilio cannot reach
                 it. Texts still send, but delivery reports and STOP replies will
@@ -277,7 +279,7 @@ function TestSendCard({ projectId }: { projectId: string }) {
         }),
       );
     } catch (err) {
-      setResult({ delivered: false, error: errorText(err) });
+      setResult({ delivered: false, error: errorMessage(err) });
     }
   };
 
@@ -290,16 +292,14 @@ function TestSendCard({ projectId }: { projectId: string }) {
           account can only text numbers verified in its console.
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-3">
-        <div className="flex gap-2">
-          <Input placeholder="+919876543210" value={to} onChange={(e) => setTo(e.target.value)} />
-          <Button onClick={send} disabled={testSend.isPending || !to.trim().startsWith('+')}>
-            {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
-            Send test
-          </Button>
-        </div>
+      <CardContent className="space-y-4">
+        <Input aria-label="Send a test to" placeholder="+919876543210" value={to} onChange={(e) => setTo(e.target.value)} />
+        <Button onClick={send} disabled={testSend.isPending || !to.trim().startsWith('+')}>
+          {testSend.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}
+          Send test
+        </Button>
         {result && (
-          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-green-700' : 'text-destructive'}`}>
+          <p className={`flex items-center gap-2 text-sm ${result.delivered ? 'text-success' : 'text-destructive'}`}>
             {result.delivered ? <CheckCircle2 className="h-4 w-4" /> : <XCircle className="h-4 w-4" />}
             {result.delivered ? 'Accepted by Twilio. Check the phone.' : result.error}
           </p>
@@ -310,8 +310,13 @@ function TestSendCard({ projectId }: { projectId: string }) {
 }
 
 export function SmsSettingsPanel({ projectId }: { projectId: string }) {
+  const { data: status, isLoading, error, refetch } = useSmsSettings(projectId);
+
+  if (isLoading) return <Skeleton className="h-64 max-w-3xl rounded-xl" />;
+  if (error && !status) return <QueryError error={error} onRetry={() => refetch()} what="SMS settings" />;
+
   return (
-    <div className="space-y-6">
+    <div className="max-w-3xl space-y-6">
       <SenderCard projectId={projectId} />
       <ProviderCard projectId={projectId} />
       <TestSendCard projectId={projectId} />

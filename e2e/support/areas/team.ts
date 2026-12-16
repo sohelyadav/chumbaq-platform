@@ -354,6 +354,38 @@ export function toastTitled(page: Page, title: string): Locator {
   return page.getByRole('region', { name: /Notifications/ }).locator('li').filter({ hasText: title });
 }
 
+/**
+ * One of the Activity filters' date pickers. Its name is its label followed by the date it
+ * shows ("From Any date", "From 12 Nov 2026"), so it is found by the start of its name.
+ */
+export function activityDatePicker(page: Page, label: 'From' | 'To'): Locator {
+  return page.getByRole('button', { name: new RegExp(`^${label}\\b`) });
+}
+
+/**
+ * Sets one of the Activity filters' date pickers to a UTC day (`2026-11-12`), or clears it
+ * with `null`: opens its calendar, pages to the month, picks the day.
+ */
+export async function setActivityDate(page: Page, label: 'From' | 'To', day: string | null): Promise<void> {
+  await activityDatePicker(page, label).click();
+  // The previous picker's popover can still be fading out; only the open one counts.
+  const popover = page.locator('[data-slot="popover-content"][data-state="open"]');
+  if (day === null) {
+    await popover.getByRole('button', { name: 'Clear' }).click();
+    return;
+  }
+  const [year, month] = day.split('-').map(Number);
+  const wanted = year * 12 + (month - 1);
+  const caption = popover.locator('[aria-live="polite"]');
+  for (let step = 0; step < 240; step += 1) {
+    const shown = new Date(`1 ${(await caption.first().innerText()).trim()} UTC`);
+    const gap = wanted - (shown.getUTCFullYear() * 12 + shown.getUTCMonth());
+    if (gap === 0) break;
+    await popover.getByRole('button', { name: gap < 0 ? /previous month/i : /next month/i }).click();
+  }
+  await popover.locator(`[role="gridcell"][data-day="${day}"] button`).click();
+}
+
 /** The Pending invites card's row for an address. */
 export function pendingInviteRow(page: Page, email: string): Locator {
   return cardTitled(page, 'Pending invites').getByRole('row').filter({ hasText: email });

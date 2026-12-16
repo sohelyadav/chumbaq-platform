@@ -1,6 +1,7 @@
 import type { Locator, Page, Request } from '@playwright/test';
+import { pickRowAction, rowMenuEntry } from '../../support/row-menu';
 import { api } from '../../support/api';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import {
   activityRows,
   addDevice,
@@ -123,13 +124,11 @@ async function addProfileRule(page: Page): Promise<Locator> {
 // ---- Navigation and shell
 
 test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type: 'issue', description: 'SEG-001' } }, async ({ page, clientIp }) => {
-  test.fail();
   const p = await segProject(clientIp, 'seg001');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
-  // The group itself opens: its other entries are there.
-  await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
+  // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
+  await expect(sidebarLink(page, 'In-app messages')).toBeVisible();
   await sidebarLink(page, 'Audiences').click({ timeout: 5000 });
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/segments$`));
@@ -143,13 +142,11 @@ test('SEG-001 sidebar Audiences opens the audiences list', { annotation: { type:
 });
 
 test('SEG-002 sidebar Journeys opens the journeys list', { annotation: { type: 'issue', description: 'SEG-002' } }, async ({ page, clientIp }) => {
-  test.fail();
   const p = await segProject(clientIp, 'seg002');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
-  // The group itself opens: its other entries are there.
-  await expect(sidebarLink(page, 'In-App Messages')).toBeVisible();
+  // Every section is listed, so a neighbouring entry shows the sidebar has rendered.
+  await expect(sidebarLink(page, 'In-app messages')).toBeVisible();
   await sidebarLink(page, 'Journeys').click({ timeout: 5000 });
 
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/journeys$`));
@@ -255,7 +252,8 @@ test('SEG-009 table columns for each kind of audience', async ({ page, clientIp 
   await expect(a.nth(1)).toHaveText('1 event · all');
   await expect(a.nth(2)).toHaveText('Live');
   await expect(a.nth(3)).toHaveText('counted live');
-  await expect(a.nth(3).getByTitle('Counted on demand')).toBeVisible();
+  await a.nth(3).getByText('counted live').hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Counted on demand');
   await expect(a.nth(4)).toHaveText('Active');
 
   const b = cells('SEG-009 b');
@@ -291,11 +289,12 @@ test('SEG-010 an audience in error shows a badge and its stored error in a toolt
   // The audience without an error has no warning icon.
   await expect(rowNamed(page, 'SEG-010 fine').locator('svg.text-destructive')).toHaveCount(0);
 
-  await row.locator('svg.text-destructive').hover();
-  await expect(page.getByRole('tooltip')).toHaveText(ERROR);
+  // The reason is on the row itself, readable without a pointer.
+  await expect(row.getByText(ERROR, { exact: true })).toBeVisible();
+  await expect(rowNamed(page, 'SEG-010 fine').getByText(ERROR, { exact: true })).toHaveCount(0);
 });
 
-test('SEG-012 the name and the pencil open the editor', async ({ page, clientIp }) => {
+test('SEG-012 the name and the Edit menu item open the editor', async ({ page, clientIp }) => {
   const p = await segProject(clientIp, 'seg012');
   const pid = p.project.id;
   const vip = await createSegment(p.owner, pid, clientIp, { name: 'VIP', definition: KNOWN_COUNTRY, evaluationMode: 'live' });
@@ -308,9 +307,9 @@ test('SEG-012 the name and the pencil open the editor', async ({ page, clientIp 
 
   await page.goBack();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments$`));
-  const pencil = rowNamed(page, 'VIP').getByRole('cell').last().getByRole('link');
-  await expect(pencil).toHaveCount(1);
-  await pencil.click();
+  const edit = await rowMenuEntry(rowNamed(page, 'VIP'), 'Edit');
+  await expect(edit).toHaveAttribute('href', `/projects/${pid}/segments/${vip.id}`);
+  await edit.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/segments/${vip.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'VIP', exact: true })).toBeVisible();
   await page.goBack();
@@ -327,7 +326,7 @@ test('SEG-013 cancelling a delete leaves the audience', async ({ page, clientIp 
   await openAudiences(page, p.project.id);
   const dialog = page.getByRole('dialog');
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await expect(dialog.getByRole('heading')).toHaveText('Delete “VIP”?');
   await expect(dialog.getByText(DELETE_DESCRIPTION, { exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible();
@@ -335,7 +334,7 @@ test('SEG-013 cancelling a delete leaves the audience', async ({ page, clientIp 
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toHaveCount(0);
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await expect(dialog.getByRole('heading')).toHaveText('Delete “VIP”?');
   // The dialog listens for Escape once it has taken focus; a key pressed before
   // that is not one a person could press.
@@ -358,11 +357,11 @@ test('SEG-015 a delete from a stale list after another tab deleted it', async ({
   const stale = await page.context().newPage();
   await openAudiences(page, pid);
   await openAudiences(stale, pid);
-  await rowNamed(stale, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(stale, 'VIP'), 'Delete');
   const staleDialog = stale.getByRole('dialog');
   await expect(staleDialog.getByRole('heading')).toHaveText('Delete “VIP”?');
 
-  await rowNamed(page, 'VIP').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'VIP'), 'Delete');
   await page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click();
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
 
@@ -401,7 +400,7 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
   await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters Lapsed');
 
   await openAudiences(page, pid);
-  await rowNamed(page, 'Lapsed').getByRole('button').click();
+  await pickRowAction(rowNamed(page, 'Lapsed'), 'Delete');
   const [response] = await Promise.all([
     page.waitForResponse((r) => r.request().method() === 'DELETE' && r.url().endsWith(`/segments/${lapsed.id}`)),
     page.getByRole('dialog').getByRole('button', { name: 'Delete audience' }).click(),
@@ -410,10 +409,11 @@ test('SEG-017 deleting an audience a journey uses', async ({ page, clientIp }) =
   await expect(toastTitled(page, 'Audience deleted')).toBeVisible();
 
   await page.goto(`/projects/${pid}/journeys`);
-  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters a segment that no longer exists');
-  const gone = winBack.getByTitle('This segment may have been deleted');
-  await expect(gone).toHaveText('a segment that no longer exists');
+  // Why, written under it rather than in a tooltip only a pointer reaches.
+  await expect(winBack.getByRole('cell').nth(2)).toHaveText('When someone enters an audience that no longer existsIt may have been deleted.');
+  const gone = winBack.getByText('an audience that no longer exists', { exact: true });
   await expect(gone).toHaveClass(/text-destructive/);
+  await expect(winBack.getByText('It may have been deleted.', { exact: true })).toBeVisible();
 });
 
 // ---- Audience editor: create
@@ -450,8 +450,8 @@ test('SEG-019 create page defaults', async ({ page, clientIp }) => {
   await expect(header.getByText('the following', { exact: true })).toBeVisible();
   await expect(ruleCounter(page)).toHaveText('1 of 50 rules');
   await expect(problemLine(page)).toHaveText('Rule 1: choose an event.');
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('rules unfinished');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const kept = cardTitled(page, 'How it is kept up to date');
   await expect(kept.getByRole('combobox').nth(0)).toHaveText('Live');
@@ -491,8 +491,8 @@ test('SEG-025 a failed preview shows "could not count"', async ({ page, clientIp
   const failed = previewResponse(page);
   await choose(eventSelect(page), 'purchase');
   expect((await failed).status()).toBe(500);
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('could not count');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Could not count who matches.');
   await expect(problemLine(page)).toHaveText('Internal server error');
   await expect(page.getByRole('button', { name: 'Create audience' })).toBeEnabled();
 
@@ -501,7 +501,7 @@ test('SEG-025 a failed preview shows "could not count"', async ({ page, clientIp
   await ruleCards(page).first().locator('input[type="number"]').nth(1).fill('29');
   expect((await counted).ok()).toBe(true);
   await expect(countFigure(page)).toHaveText('1');
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText('person matches.');
   await expect(problemLine(page)).toHaveCount(0);
 });
 
@@ -558,8 +558,8 @@ test('SEG-029 the time window must be 1 to 365 whole days', async ({ page, clien
   for (const bad of ['0', '366', '1.5', '', '-3']) {
     await days.fill(bad);
     await expect(problemLine(page), `days "${bad}"`).toHaveText(WINDOW);
-    await expect(countFigure(page)).toHaveText('—');
-    await expect(countCaption(page)).toHaveText('rules unfinished');
+    await expect(countFigure(page)).toHaveCount(0);
+    await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
   }
   await page.waitForTimeout(1200);
   expect(previews).toEqual([]);
@@ -571,7 +571,7 @@ test('SEG-029 the time window must be 1 to 365 whole days', async ({ page, clien
     await expect(problemLine(page)).toHaveCount(0);
     expect((await counted).ok()).toBe(true);
     await expect(countFigure(page)).toHaveText(people);
-    await expect(countCaption(page)).toHaveText('people match');
+    await expect(countCaption(page)).toHaveText(people === '1' ? 'person matches.' : 'people match.');
   }
 });
 
@@ -587,7 +587,7 @@ test('SEG-030 the number of times must be a whole number, zero or more', async (
   for (const bad of ['-1', '1.5']) {
     await count.fill(bad);
     await expect(problemLine(page), `count "${bad}"`).toHaveText(TIMES);
-    await expect(countFigure(page)).toHaveText('—');
+    await expect(countFigure(page)).toHaveCount(0);
   }
 
   const zero = previewResponse(page, (d) => d.children[0].count === 0);
@@ -720,7 +720,7 @@ test('SEG-036 operators and value inputs per field type', async ({ page, clientI
   await choose(field, 'First seen');
   await expect(op).toHaveText('is greater than');
   expect(await optionsOf(op)).toEqual(ORDERED_OPS);
-  await expect(rule.locator('input[type="date"]')).toHaveCount(1);
+  await expect(rule.getByRole('button', { name: 'Pick a date' })).toHaveCount(1);
 
   await choose(field, 'Email opt-in');
   await expect(op).toHaveText('is');
@@ -748,8 +748,8 @@ test('SEG-037 a boolean field shows "Yes" but is unfinished until a value is pic
   // the rule holds no value.
   await expect(value).toHaveText('Yes');
   await expect(problemLine(page)).toHaveText('Rule 1: give a value to compare against.');
-  await expect(countFigure(page)).toHaveText('—');
-  await expect(countCaption(page)).toHaveText('rules unfinished');
+  await expect(countFigure(page)).toHaveCount(0);
+  await expect(countCaption(page)).toHaveText('Finish the rules to see who matches.');
 
   const no = previewResponse(page, (d) => d.children[0].value === false);
   await choose(value, 'No');
@@ -1011,13 +1011,13 @@ test('SEG-053 the rule limit of 50', async ({ page, clientIp }) => {
   }
   await expect(ruleCounter(page)).toHaveText('50 of 50 rules');
   await expect(problemLine(page)).toHaveCount(0);
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
 
   const LIMIT = 'This audience has 51 rules. The limit is 50 — try splitting it into two audiences.';
   await add.click();
   await expect(ruleCounter(page)).toHaveText('51 of 50 rules');
   await expect(problemLine(page)).toHaveText(LIMIT);
-  await expect(countFigure(page)).toHaveText('—');
+  await expect(countFigure(page)).toHaveCount(0);
   await expect(add).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Event', exact: true })).toBeEnabled();
 
@@ -1120,7 +1120,7 @@ test('SEG-057 the refresh interval must be 5 to 1440 whole minutes', async ({ pa
   await refresh.fill('1440');
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && r.url().endsWith(`/segments/${id}`)),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.postDataJSON().refreshIntervalMinutes).toBe(1440);
   await expect(toastTitled(page, 'Audience saved')).toBeVisible();
@@ -1166,7 +1166,7 @@ test('SEG-061 a server refusal on save is shown', async ({ page, clientIp }) => 
   await create.click();
   const first = toastTitled(page, 'Could not save');
   await expect(first).toHaveCount(1);
-  await expect(first).toContainText('name must be a string, definition must be an object');
+  await expect(first).toContainText('name must be a string; definition must be an object');
 
   refusal = { statusCode: 400, message: 'root.children[0]: behaviour rule requires an eventName', error: 'Bad Request' };
   await create.click();

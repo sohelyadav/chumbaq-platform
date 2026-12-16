@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
-import { expect, openSidebarGroup, signIn, sidebarLink, test } from '../../support/fixtures';
+import { shownDate } from '../../support/format';
+import { expect, signIn, sidebarLink, test } from '../../support/fixtures';
 import { newClientIp } from '../../support/api';
 import {
   call,
@@ -32,6 +33,7 @@ import {
   waitForAllCounters,
   waitForCounters,
   widgetEventRows,
+  toggleWidgetRow,
   widgetListRow,
   widgetRow,
   widgetRowStat,
@@ -54,7 +56,6 @@ const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const iso = (offsetMs: number) => new Date(Date.now() + offsetMs).toISOString();
 /** The filled look of a selected range button. */
-const FILLED = /(^|\s)bg-primary(\s|$)/;
 
 /** A check whose body is sent as given, with the project's key. */
 function rawCheck(p: InAppProject, body: unknown) {
@@ -502,14 +503,13 @@ test('INAPP-182 open each widget type from the sidebar', async ({ page }) => {
   const p = await inAppProject('inapp-182');
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Widgets');
 
   for (const [link, path, description] of [
     ['Banners', 'banners', 'Full-width or section-width promotional images with CTA'],
     ['Carousels', 'carousels', 'Auto-rotating horizontal slider of multiple items'],
     ['Stories', 'stories', 'Sequential full-screen cards like Instagram stories'],
     ['Grids', 'grids', 'Multi-item grid layout for product tiles and recommendations'],
-    ['Swipe Strips', 'swipe-strips', 'Horizontal scrollable strip of cards'],
+    ['Swipe strips', 'swipe-strips', 'Horizontal scrollable strip of cards'],
   ] as const) {
     await sidebarLink(page, link).click();
     await expect(page, link).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/${path}$`));
@@ -525,7 +525,7 @@ test('INAPP-185 each list shows only its own layout', async ({ page }) => {
     { type: 'carousels', heading: 'Carousels', layout: 'carousel' },
     { type: 'stories', heading: 'Stories', layout: 'stories' },
     { type: 'grids', heading: 'Grids', layout: 'grid' },
-    { type: 'swipe-strips', heading: 'Swipe Strips', layout: 'swipe_strip' },
+    { type: 'swipe-strips', heading: 'Swipe strips', layout: 'swipe_strip' },
   ];
   for (const { layout } of lists) await createWidget(p.owner, p.project.id, { name: `Layout ${layout}`, layout });
 
@@ -567,8 +567,7 @@ test('INAPP-186 row content', async ({ page }) => {
   await expect(cells.nth(1)).toHaveText('Active');
   await expect(cells.nth(2)).toHaveText('3 slides');
   const updated = (await widgetRow(widget.id))!.updated_at as Date;
-  const localDate = await page.evaluate((at) => new Date(at).toLocaleDateString(), updated.toISOString());
-  await expect(cells.nth(3)).toHaveText(localDate);
+  await expect(cells.nth(3)).toHaveText(shownDate(updated));
   // Only the totals below are expected to fail; the row content above must hold.
   test.fail(true, 'INAPP-186');
   test.info().annotations.push({ type: 'issue', description: 'INAPP-186' });
@@ -600,20 +599,19 @@ test('INAPP-189 expand a row: stats, chart and footer', async ({ page }) => {
   const chevron = row.getByRole('cell').last().locator('svg');
   await expect(chevron).not.toHaveClass(/rotate-180/);
 
-  await row.click();
+  await toggleWidgetRow(row);
   const expanded = expandedPart(page, widget.id);
   await expect(expanded).toBeVisible();
   await expect(chevron).toHaveClass(/rotate-180/);
   await expect(widgetRowStat(expanded, 'Impressions')).toHaveText('6');
   await expect(widgetRowStat(expanded, 'Clicks')).toHaveText('2');
   await expect(widgetRowStat(expanded, 'CTR')).toHaveText('33.3%');
-  await expect(widgetRowStat(expanded, 'Unique Visitors')).toHaveText('2');
+  await expect(widgetRowStat(expanded, 'Unique visitors')).toHaveText('2');
   await expect(expanded.getByText('Performance', { exact: true })).toBeVisible();
   for (const label of ['7d', '30d', '90d', 'All time']) {
-    const button = expanded.getByRole('button', { name: label, exact: true });
+    const button = expanded.getByRole('tab', { name: label, exact: true });
     await expect(button, label).toBeVisible();
-    if (label === '30d') await expect(button).toHaveClass(FILLED);
-    else await expect(button, label).not.toHaveClass(FILLED);
+    await expect(button, label).toHaveAttribute('data-state', label === '30d' ? 'active' : 'inactive');
   }
   // Today's events draw bars.
   await expect(expanded.locator('.recharts-bar-rectangle').first()).toBeVisible();
@@ -626,14 +624,14 @@ test('INAPP-189 expand a row: stats, chart and footer', async ({ page }) => {
   expect(analytics.some((path) => path.endsWith('/analytics/timeseries'))).toBe(true);
 
   // Clicking the row again collapses it.
-  await row.click();
+  await toggleWidgetRow(row);
   await expect(expanded).toHaveCount(0);
   await expect(chevron).not.toHaveClass(/rotate-180/);
 
   // Expanding another row collapses the first.
-  await row.click();
+  await toggleWidgetRow(row);
   await expect(expanded).toBeVisible();
-  await widgetListRow(page, 'Another carousel').click();
+  await toggleWidgetRow(widgetListRow(page, 'Another carousel'));
   await expect(expandedPart(page, second.id)).toBeVisible();
   await expect(expanded).toHaveCount(0);
 });
@@ -643,13 +641,13 @@ test('INAPP-193 Edit from a multi-item row opens the detail page', async ({ page
   const widgets = [
     { type: 'carousels', heading: 'Carousels', ...(await widgetWith(p, 'Edit carousel', 'carousel', 1)) },
     { type: 'grids', heading: 'Grids', ...(await widgetWith(p, 'Edit grid', 'grid', 1)) },
-    { type: 'swipe-strips', heading: 'Swipe Strips', ...(await widgetWith(p, 'Edit strip', 'swipe_strip', 1)) },
+    { type: 'swipe-strips', heading: 'Swipe strips', ...(await widgetWith(p, 'Edit strip', 'swipe_strip', 1)) },
   ];
   await signIn(page, p.owner);
 
   for (const { type, heading, widget } of widgets) {
     await openWidgets(page, p.project.id, type, heading);
-    await widgetListRow(page, widget.name).click();
+    await toggleWidgetRow(widgetListRow(page, widget.name));
     await expandedPart(page, widget.id).getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page, type).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/${type}/${widget.id}$`));
     await expect(page.getByRole('heading', { level: 1, name: widget.name, exact: true }), type).toBeVisible();
@@ -659,14 +657,14 @@ test('INAPP-193 Edit from a multi-item row opens the detail page', async ({ page
 test('INAPP-194 Edit from a banner or story row opens the editor', async ({ page }) => {
   const p = await inAppProject('inapp-194');
   const widgets = [
-    { type: 'banners', heading: 'Banners', editor: 'Edit Banner', ...(await widgetWith(p, 'Edit banner', 'single', 1)) },
-    { type: 'stories', heading: 'Stories', editor: 'Edit Story', ...(await widgetWith(p, 'Edit story', 'stories', 1)) },
+    { type: 'banners', heading: 'Banners', editor: 'Edit banner', ...(await widgetWith(p, 'Edit banner', 'single', 1)) },
+    { type: 'stories', heading: 'Stories', editor: 'Edit story', ...(await widgetWith(p, 'Edit story', 'stories', 1)) },
   ];
   await signIn(page, p.owner);
 
   for (const { type, heading, editor, widget } of widgets) {
     await openWidgets(page, p.project.id, type, heading);
-    await widgetListRow(page, widget.name).click();
+    await toggleWidgetRow(widgetListRow(page, widget.name));
     await expandedPart(page, widget.id).getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page, type).toHaveURL(new RegExp(`/projects/${p.project.id}/widgets/${type}/${widget.id}/edit$`));
     await expect(page.getByRole('heading', { level: 1, name: editor, exact: true }), type).toBeVisible();

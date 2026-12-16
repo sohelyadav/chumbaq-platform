@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft, ArrowUp, ArrowDown, Bell, DoorOpen, GitBranch, Loader2, Lock, Mail,
-  MessageCircle, PauseCircle, Plus, Route, Save, Smartphone, Timer, Trash2, Zap,
+  MessageCircle, PauseCircle, Plus, Route, Save, Smartphone, Timer, Trash2,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -13,6 +13,12 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
@@ -29,6 +35,8 @@ import {
 import { useSegments, type Segment } from '@/hooks/use-segments';
 import { toast } from '@/components/ui/use-toast';
 import { countSegments } from '@/lib/sms-segments';
+import { Tip } from '@/components/tip';
+import { errorMessage } from '@/lib/api-error';
 
 /**
  * A step as edited in the form.
@@ -279,7 +287,7 @@ function describeStep(step: StepForm, segments: Segment[]): string {
   switch (step.type) {
     case 'wait': {
       const amount = step.amount.trim() || '0';
-      return `Wait ${amount} ${step.unit}`;
+      return `Wait ${amount} ${Number(amount) === 1 ? step.unit.slice(0, -1) : step.unit}`;
     }
     case 'send_push':
       return step.title.trim() ? `Send push "${step.title.trim()}"` : 'Send push (untitled)';
@@ -294,7 +302,7 @@ function describeStep(step: StepForm, segments: Segment[]): string {
     }
     case 'branch': {
       const name = segments.find((s) => s.id === step.segmentId)?.name;
-      return name ? `If in "${name}"` : 'Branch on a segment';
+      return name ? `If in "${name}"` : 'Branch on an audience';
     }
     case 'exit':
       return 'Exit the journey';
@@ -398,7 +406,7 @@ function getStepError(step: StepForm, index: number, steps: StepForm[]): string 
       if (step.body.length > 1600) return `${at}: a text message can be at most 1600 characters.`;
       return null;
     case 'branch':
-      if (!step.segmentId.trim()) return `${at}: a branch needs a segment.`;
+      if (!step.segmentId.trim()) return `${at}: a branch needs an audience.`;
       if (!exists(step.ifMemberId)) return `${at}: choose where the member path goes.`;
       if (!exists(step.ifNotId)) return `${at}: choose where the non-member path goes.`;
       return null;
@@ -427,7 +435,7 @@ function getTriggerError(trigger: JourneyTrigger): string | null {
     return 'An event trigger needs an event name.';
   }
   if (trigger.type === 'segment_entry' && !trigger.segmentId.trim()) {
-    return 'A segment trigger needs a segment.';
+    return 'An audience trigger needs an audience.';
   }
   return null;
 }
@@ -458,14 +466,38 @@ function capitalise(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** The API's 400 body carries the real reason a save was refused, and
- * `class-validator` sends it as an array rather than a string. */
-function describeError(err: unknown): string {
-  const message = (err as { response?: { data?: { message?: unknown } } })
-    ?.response?.data?.message;
-  if (typeof message === 'string') return message;
-  if (Array.isArray(message)) return message.join(' ');
-  return 'Unknown error';
+/** An icon-only button that says what it does. */
+function IconAction({
+  label, disabled, onClick, children,
+}: {
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <Tip label={label}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          disabled={disabled}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </Tip>
+  );
+}
+
+function SegmentsLoadError({ retry }: { retry: () => void }) {
+  return (
+    <p className="flex items-center gap-2 text-xs text-destructive">
+      Could not load audiences.
+      <Button type="button" variant="outline" size="sm" onClick={retry}>Retry</Button>
+    </p>
+  );
 }
 
 /**
@@ -491,6 +523,7 @@ export default function JourneyEditorPage() {
     data: segmentsData,
     isLoading: segmentsLoading,
     isError: segmentsError,
+    refetch: refetchSegments,
   } = useSegments(projectId);
   const segments = segmentsData ?? [];
 
@@ -661,7 +694,7 @@ export default function JourneyEditorPage() {
     } catch (err) {
       toast({
         title: 'Could not save journey',
-        description: describeError(err),
+        description: errorMessage(err),
         variant: 'destructive',
       });
     }
@@ -677,89 +710,76 @@ export default function JourneyEditorPage() {
     } catch (err) {
       toast({
         title: 'Could not pause journey',
-        description: describeError(err),
+        description: errorMessage(err),
         variant: 'destructive',
       });
     }
   };
 
-  if (!isCreate && journeyQuery.isLoading) {
+  if (!isCreate && journeyQuery.isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  // A failed refetch keeps the form the person is typing in.
+  if (!isCreate && journeyQuery.error && !journey && !isNotFound(journeyQuery.error)) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-9 w-9 rounded-md" />
-          <div className="space-y-2">
-            <Skeleton className="h-8 w-64" />
-            <Skeleton className="h-4 w-40" />
-          </div>
-        </div>
-        {[...Array(3)].map((_, i) => (
-          <Skeleton key={i} className="h-48" />
-        ))}
-      </div>
+      <Page>
+        <QueryError error={journeyQuery.error} onRetry={() => journeyQuery.refetch()} what="this journey" />
+      </Page>
     );
   }
 
   if (!isCreate && !journey) {
     return (
-      <div className="space-y-6">
-        <Button variant="ghost" size="sm" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="mr-1 h-4 w-4" /> Back to journeys
-        </Button>
-        <Card>
-          <CardContent className="py-12 text-center text-muted-foreground">
-            <p className="text-sm">
-              Journey not found. It may have been deleted.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <Page>
+        <EmptyState
+          icon={Route}
+          title="Journey not found."
+          description="It may have been deleted."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={backToList}>
+                <ArrowLeft /> Back to journeys
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" onClick={() => navigate(backToList)}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <div>
-          <h1 className="text-3xl font-bold">
-            {isCreate ? 'New journey' : journey?.name || 'Journey'}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Choose what puts someone in, then the steps they move through.
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader
+        title={isCreate ? 'New journey' : journey?.name || 'Journey'}
+        description="Choose what puts someone in, then the steps they move through."
+        back={{ to: backToList, label: 'Journeys' }}
+      />
 
       {readOnly && (
-        <Card className="border-destructive/40">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base">
-              <Lock className="h-4 w-4" /> This journey is active
-            </CardTitle>
-            <CardDescription>
-              People are part-way through the steps as they stand, so editing
-              is closed while it runs. Pausing stops anyone new entering and
-              lets everyone already inside finish — then the steps can change.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+        <Alert variant="warning">
+          <Lock />
+          <AlertTitle>This journey is active</AlertTitle>
+          <AlertDescription>
+            People are part-way through the steps as they stand, so editing
+            is closed while it runs. Pausing stops anyone new entering and
+            lets everyone already inside finish — then the steps can change.
+          </AlertDescription>
+          <div className="col-start-2 mt-2">
             <Button
               variant="outline"
+              size="sm"
               onClick={handlePause}
               disabled={setJourneyStatus.isPending}
             >
               {setJourneyStatus.isPending ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                <Loader2 className="animate-spin" />
               ) : (
-                <PauseCircle className="mr-2 h-4 w-4" />
+                <PauseCircle />
               )}
               Pause to edit
             </Button>
-          </CardContent>
-        </Card>
+          </div>
+        </Alert>
       )}
 
       {/* A disabled fieldset rather than a `disabled` prop on each of the
@@ -769,15 +789,13 @@ export default function JourneyEditorPage() {
         {/* ── 1. Basics ───────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Route className="h-5 w-5" /> Journey
-            </CardTitle>
+            <CardTitle>Journey</CardTitle>
             <CardDescription>What this journey is for.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
-              <Label>Name</Label>
-              <Input
+              <Label htmlFor="journey-editor-name">Name</Label>
+              <Input id="journey-editor-name"
                 value={name}
                 maxLength={255}
                 onChange={(e) => setName(e.target.value)}
@@ -785,8 +803,8 @@ export default function JourneyEditorPage() {
               />
             </div>
             <div className="space-y-2">
-              <Label>Description</Label>
-              <Textarea
+              <Label htmlFor="journey-editor-description">Description</Label>
+              <Textarea id="journey-editor-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Optional — what this journey does and why."
@@ -800,20 +818,18 @@ export default function JourneyEditorPage() {
         {/* ── 2. Trigger ──────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5" /> Trigger
-            </CardTitle>
+            <CardTitle>Trigger</CardTitle>
             <CardDescription>What puts someone into this journey.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Enter when</Label>
+                <Label htmlFor="journey-editor-enter-when">Enter when</Label>
                 <Select
                   value={triggerType}
                   onValueChange={(v) => setTriggerType(v as JourneyTrigger['type'])}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="journey-editor-enter-when"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="event">They do something</SelectItem>
                     <SelectItem
@@ -821,12 +837,12 @@ export default function JourneyEditorPage() {
                       disabled={!segmentsLoading && !segmentsError && segments.length === 0}
                     >
                       {segmentsLoading
-                        ? 'They join a segment (loading…)'
+                        ? 'They join an audience (loading…)'
                         : segmentsError
-                          ? 'They join a segment (couldn’t load)'
+                          ? 'They join an audience (could not load)'
                           : segments.length === 0
-                            ? 'They join a segment (none defined)'
-                            : 'They join a segment'}
+                            ? 'They join an audience (none defined)'
+                            : 'They join an audience'}
                     </SelectItem>
                   </SelectContent>
                 </Select>
@@ -834,8 +850,8 @@ export default function JourneyEditorPage() {
 
               {triggerType === 'event' ? (
                 <div className="space-y-2">
-                  <Label>Event name</Label>
-                  <Input
+                  <Label htmlFor="journey-editor-event-name">Event name</Label>
+                  <Input id="journey-editor-event-name"
                     value={eventName}
                     maxLength={255}
                     onChange={(e) => setEventName(e.target.value)}
@@ -844,23 +860,21 @@ export default function JourneyEditorPage() {
                 </div>
               ) : (
                 <div className="space-y-2">
-                  <Label>Segment</Label>
-                  <Select
-                    value={triggerSegmentId}
-                    onValueChange={setTriggerSegmentId}
-                    disabled={segmentsLoading}
-                  >
-                    <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
-                    <SelectContent>
-                      {segments.map((seg) => (
-                        <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="journey-editor-audience">Audience</Label>
+                  {segmentsLoading ? (
+                    <Skeleton className="h-9 w-full" />
+                  ) : (
+                    <Select value={triggerSegmentId} onValueChange={setTriggerSegmentId}>
+                      <SelectTrigger id="journey-editor-audience"><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                      <SelectContent>
+                        {segments.map((seg) => (
+                          <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
                   {segmentsError && (
-                    <p className="text-xs text-destructive">
-                      Couldn&rsquo;t load segments. Reload the page to try again.
-                    </p>
+                    <SegmentsLoadError retry={() => void refetchSegments()} />
                   )}
                 </div>
               )}
@@ -869,7 +883,7 @@ export default function JourneyEditorPage() {
             <p className="text-xs text-muted-foreground">
               {triggerType === 'event'
                 ? 'Anyone who fires this event enters the journey at step 1.'
-                : 'Anyone who becomes a member of this segment enters the journey at step 1.'}
+                : 'Anyone who becomes a member of this audience enters the journey at step 1.'}
             </p>
           </CardContent>
         </Card>
@@ -877,9 +891,7 @@ export default function JourneyEditorPage() {
         {/* ── 3. Steps ────────────────────────────────────────────── */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <GitBranch className="h-5 w-5" /> Steps
-            </CardTitle>
+            <CardTitle>Steps</CardTitle>
             <CardDescription>
               Run top to bottom. A step with nothing after it ends the journey,
               and a branch sends each path wherever you point it.
@@ -896,61 +908,52 @@ export default function JourneyEditorPage() {
               const StepIcon = STEP_ICONS[step.type];
               return (
                 <div key={step.id} className="space-y-4 rounded-lg border p-4">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap">
                     <div className="flex min-w-0 items-center gap-2">
-                      <Badge variant="secondary">Step {index + 1}</Badge>
+                      <Badge variant="secondary" className="shrink-0">Step {index + 1}</Badge>
                       <StepIcon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                      <span className="truncate text-sm font-medium">
+                      <span className="min-w-0 text-sm font-medium wrap-break-word sm:truncate">
                         {describeStep(step, segments)}
                       </span>
                     </div>
                     <div className="flex shrink-0 items-center">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
+                      <IconAction
+                        label="Move step up"
                         disabled={index === 0}
                         onClick={() => moveStep(index, -1)}
                       >
                         <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
+                      </IconAction>
+                      <IconAction
+                        label="Move step down"
                         disabled={index === steps.length - 1}
                         onClick={() => moveStep(index, 1)}
                       >
                         <ArrowDown className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removeStep(step.id)}
-                      >
+                      </IconAction>
+                      <IconAction label="Remove step" onClick={() => removeStep(step.id)}>
                         <Trash2 className="h-4 w-4" />
-                      </Button>
+                      </IconAction>
                     </div>
                   </div>
 
                   {step.type === 'wait' && (
                     <div className="flex items-end gap-2">
                       <div className="w-32 space-y-2">
-                        <Label>Wait for</Label>
-                        <Input
+                        <Label htmlFor={`step-${index}-wait-for`}>Wait for</Label>
+                        <Input id={`step-${index}-wait-for`}
                           value={step.amount}
                           inputMode="decimal"
                           onChange={(e) => patchWait(step.id, { amount: e.target.value })}
                         />
                       </div>
                       <div className="w-40 space-y-2">
-                        <Label>Unit</Label>
+                        <Label htmlFor={`step-${index}-unit`}>Unit</Label>
                         <Select
                           value={step.unit}
                           onValueChange={(v) => patchWait(step.id, { unit: v as WaitUnit })}
                         >
-                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectTrigger id={`step-${index}-unit`}><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="minutes">minutes</SelectItem>
                             <SelectItem value="hours">hours</SelectItem>
@@ -964,8 +967,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_push' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Title</Label>
-                        <Input
+                        <Label htmlFor={`step-${index}-title`}>Title</Label>
+                        <Input id={`step-${index}-title`}
                           value={step.title}
                           maxLength={255}
                           onChange={(e) => patchPush(step.id, { title: e.target.value })}
@@ -973,8 +976,8 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Body</Label>
-                        <Textarea
+                        <Label htmlFor={`step-${index}-body`}>Body</Label>
+                        <Textarea id={`step-${index}-body`}
                           value={step.body}
                           onChange={(e) => patchPush(step.id, { body: e.target.value })}
                           placeholder="Optional"
@@ -984,16 +987,16 @@ export default function JourneyEditorPage() {
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>Image URL</Label>
-                          <Input
+                          <Label htmlFor={`step-${index}-image-url`}>Image URL</Label>
+                          <Input id={`step-${index}-image-url`}
                             value={step.imageUrl}
                             onChange={(e) => patchPush(step.id, { imageUrl: e.target.value })}
                             placeholder="Optional"
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Deep link</Label>
-                          <Input
+                          <Label htmlFor={`step-${index}-deep-link`}>Deep link</Label>
+                          <Input id={`step-${index}-deep-link`}
                             value={step.deepLinkUrl}
                             onChange={(e) => patchPush(step.id, { deepLinkUrl: e.target.value })}
                             placeholder="Optional"
@@ -1006,8 +1009,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_email' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Subject</Label>
-                        <Input
+                        <Label htmlFor={`step-${index}-subject`}>Subject</Label>
+                        <Input id={`step-${index}-subject`}
                           value={step.subject}
                           maxLength={255}
                           onChange={(e) => patchEmail(step.id, { subject: e.target.value })}
@@ -1015,8 +1018,8 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>Preview text</Label>
-                        <Input
+                        <Label htmlFor={`step-${index}-preview-text`}>Preview text</Label>
+                        <Input id={`step-${index}-preview-text`}
                           value={step.preheader}
                           maxLength={255}
                           onChange={(e) => patchEmail(step.id, { preheader: e.target.value })}
@@ -1024,13 +1027,13 @@ export default function JourneyEditorPage() {
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label>HTML</Label>
-                        <Textarea
+                        <Label htmlFor={`step-${index}-html`}>HTML</Label>
+                        <Textarea id={`step-${index}-html`}
                           value={step.html}
                           onChange={(e) => patchEmail(step.id, { html: e.target.value })}
                           placeholder="<p>Hi {{firstName}}, ...</p>"
                           rows={6}
-                          className="font-mono text-xs"
+                          className="font-mono"
                         />
                       </div>
                       <p className="text-xs text-muted-foreground">
@@ -1045,16 +1048,16 @@ export default function JourneyEditorPage() {
                     <div className="space-y-4">
                       <div className="grid gap-3 sm:grid-cols-3">
                         <div className="space-y-2 sm:col-span-2">
-                          <Label>Template</Label>
-                          <Input
+                          <Label htmlFor={`step-${index}-template`}>Template</Label>
+                          <Input id={`step-${index}-template`}
                             value={step.templateId}
                             onChange={(e) => patchWhatsApp(step.id, { templateId: e.target.value })}
                             placeholder="order_shipped"
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label>Language</Label>
-                          <Input
+                          <Label htmlFor={`step-${index}-language`}>Language</Label>
+                          <Input id={`step-${index}-language`}
                             value={step.language}
                             onChange={(e) => patchWhatsApp(step.id, { language: e.target.value })}
                             placeholder="en"
@@ -1062,8 +1065,8 @@ export default function JourneyEditorPage() {
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label>Values, one per line</Label>
-                        <Textarea
+                        <Label htmlFor={`step-${index}-values-one-per-line`}>Values, one per line</Label>
+                        <Textarea id={`step-${index}-values-one-per-line`}
                           value={step.values}
                           onChange={(e) => patchWhatsApp(step.id, { values: e.target.value })}
                           placeholder={'{{firstName|there}}\n{{trait.orderId}}'}
@@ -1082,8 +1085,8 @@ export default function JourneyEditorPage() {
                   {step.type === 'send_sms' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Text</Label>
-                        <Textarea
+                        <Label htmlFor={`step-${index}-text`}>Text</Label>
+                        <Textarea id={`step-${index}-text`}
                           value={step.body}
                           maxLength={1600}
                           onChange={(e) => patchSms(step.id, { body: e.target.value })}
@@ -1107,28 +1110,34 @@ export default function JourneyEditorPage() {
                   {step.type === 'branch' && (
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label>Segment</Label>
-                        <Select
-                          value={step.segmentId}
-                          onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
-                          disabled={segmentsLoading}
-                        >
-                          <SelectTrigger><SelectValue placeholder="Choose a segment" /></SelectTrigger>
-                          <SelectContent>
-                            {segments.map((seg) => (
-                              <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                        <Label htmlFor={`step-${index}-audience`}>Audience</Label>
+                        {segmentsLoading ? (
+                          <Skeleton className="h-9 w-full" />
+                        ) : (
+                          <Select
+                            value={step.segmentId}
+                            onValueChange={(v) => patchBranch(step.id, { segmentId: v })}
+                          >
+                            <SelectTrigger id={`step-${index}-audience`}><SelectValue placeholder="Choose an audience" /></SelectTrigger>
+                            <SelectContent>
+                              {segments.map((seg) => (
+                                <SelectItem key={seg.id} value={seg.id}>{seg.name}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        )}
+                        {segmentsError && (
+                          <SegmentsLoadError retry={() => void refetchSegments()} />
+                        )}
                       </div>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
-                          <Label>If they are a member, go to</Label>
+                          <Label htmlFor={`step-${index}-if-they-are-a-member-go-to`}>If they are a member, go to</Label>
                           <Select
                             value={step.ifMemberId}
                             onValueChange={(v) => patchBranch(step.id, { ifMemberId: v })}
                           >
-                            <SelectTrigger><SelectValue placeholder="Choose a step" /></SelectTrigger>
+                            <SelectTrigger id={`step-${index}-if-they-are-a-member-go-to`}><SelectValue placeholder="Choose a step" /></SelectTrigger>
                             <SelectContent>
                               {steps.map((target, targetIndex) => (
                                 <SelectItem key={target.id} value={target.id}>
@@ -1139,12 +1148,12 @@ export default function JourneyEditorPage() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label>If they are not, go to</Label>
+                          <Label htmlFor={`step-${index}-if-they-are-not-go-to`}>If they are not, go to</Label>
                           <Select
                             value={step.ifNotId}
                             onValueChange={(v) => patchBranch(step.id, { ifNotId: v })}
                           >
-                            <SelectTrigger><SelectValue placeholder="Choose a step" /></SelectTrigger>
+                            <SelectTrigger id={`step-${index}-if-they-are-not-go-to`}><SelectValue placeholder="Choose a step" /></SelectTrigger>
                             <SelectContent>
                               {steps.map((target, targetIndex) => (
                                 <SelectItem key={target.id} value={target.id}>
@@ -1207,24 +1216,18 @@ export default function JourneyEditorPage() {
       {/* Sticky rather than fixed, for the same reason as the push composer:
           a fixed bar sits outside the dashboard's scroll container and covers
           the last field. */}
-      <div className="sticky bottom-0 -mx-6 border-t bg-background/95 px-6 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 py-4">
-          <p className="text-sm text-muted-foreground">{actionBarMessage}</p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => navigate(backToList)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSubmit} disabled={!canSave}>
-              {saving ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              {isCreate ? 'Save draft' : 'Save changes'}
-            </Button>
-          </div>
+      <PageActionBar>
+        <p className="text-sm text-muted-foreground">{actionBarMessage}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate(backToList)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSubmit} disabled={!canSave}>
+            {saving ? <Loader2 className="animate-spin" /> : <Save />}
+            {isCreate ? 'Save draft' : 'Save changes'}
+          </Button>
         </div>
-      </div>
-    </div>
+      </PageActionBar>
+    </Page>
   );
 }

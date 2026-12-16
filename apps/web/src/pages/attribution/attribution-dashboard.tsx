@@ -1,8 +1,6 @@
 import { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { subDays } from 'date-fns';
 import { Target } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   Table, TableHeader, TableBody, TableHead, TableRow, TableCell,
 } from '@/components/ui/table';
@@ -10,19 +8,26 @@ import {
   SelectRoot as Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   useChannelAttribution,
   useCampaignAttribution,
   useModelComparison,
   type AttributionModel,
 } from '@/hooks/use-attribution';
+import { Page, PageHeader } from '@/components/page';
+import { TableCard } from '@/components/table-card';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { formatNumber } from '@/lib/format';
+import { humanise } from '@/lib/labels';
 
 const MODELS: { value: AttributionModel; label: string }[] = [
-  { value: 'last_touch', label: 'Last Touch' },
-  { value: 'first_touch', label: 'First Touch' },
+  { value: 'last_touch', label: 'Last touch' },
+  { value: 'first_touch', label: 'First touch' },
   { value: 'linear', label: 'Linear' },
-  { value: 'time_decay', label: 'Time Decay' },
+  { value: 'time_decay', label: 'Time decay' },
 ];
 
 const DATE_RANGES = [
@@ -30,6 +35,14 @@ const DATE_RANGES = [
   { label: '30d', days: 30 },
   { label: '90d', days: 90 },
 ];
+
+// The API's credit is a sum of per-conversion shares (each conversion hands out 1 in total),
+// so it counts credited conversions; it is not a percentage and can exceed 100.
+const credit = (value: number) => formatNumber(value, 2);
+
+function Loading() {
+  return <Skeleton className="m-6 h-48 rounded-lg" />;
+}
 
 export default function AttributionDashboardPage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -39,31 +52,23 @@ export default function AttributionDashboardPage() {
 
   const { start, end } = useMemo(() => {
     const now = new Date();
-    return { start: subDays(now, range.days).toISOString(), end: now.toISOString() };
+    return { start: new Date(now.getTime() - range.days * 24 * 60 * 60 * 1000).toISOString(), end: now.toISOString() };
   }, [range.days]);
 
-  const { data: channels, isLoading: channelsLoading } = useChannelAttribution(projectId, model, start, end);
-  const { data: campaigns, isLoading: campaignsLoading } = useCampaignAttribution(projectId, model, start, end);
-  const { data: comparison, isLoading: comparisonLoading } = useModelComparison(projectId, start, end);
+  const channelsQ = useChannelAttribution(projectId, model, start, end);
+  const campaignsQ = useCampaignAttribution(projectId, model, start, end);
+  const comparisonQ = useModelComparison(projectId, start, end);
+  const { data: channels } = channelsQ;
+  const { data: campaigns } = campaignsQ;
+  const { data: comparison } = comparisonQ;
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Target className="h-7 w-7" /> Attribution
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            Understand which channels and campaigns drive conversions.
-          </p>
-        </div>
-      </div>
+    <Page>
+      <PageHeader title="Attribution" description="Understand which channels and campaigns drive conversions." />
 
-      {/* Filters */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center gap-3">
         <Select value={model} onValueChange={(v) => setModel(v as AttributionModel)}>
-          <SelectTrigger className="w-[180px]">
+          <SelectTrigger aria-label="Attribution model" className="w-[180px]">
             <SelectValue placeholder="Attribution model" />
           </SelectTrigger>
           <SelectContent>
@@ -75,162 +80,124 @@ export default function AttributionDashboardPage() {
           </SelectContent>
         </Select>
 
-        <div className="flex gap-1">
-          {DATE_RANGES.map((r, i) => (
-            <Button
-              key={r.label}
-              variant={i === rangeIdx ? 'default' : 'outline'}
-              size="sm"
-              className="h-7 px-2.5 text-xs"
-              onClick={() => setRangeIdx(i)}
-            >
-              {r.label}
-            </Button>
-          ))}
-        </div>
+        <Tabs value={String(rangeIdx)} onValueChange={(v) => setRangeIdx(Number(v))}>
+          <TabsList switcher>
+            {DATE_RANGES.map((r, i) => (
+              <TabsTrigger key={r.label} value={String(i)}>
+                {r.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
-      {/* Channel Attribution */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Channel Attribution</CardTitle>
-          <CardDescription className="text-xs">
-            Credit distribution across channels using {MODELS.find((m) => m.value === model)?.label} model
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {channelsLoading ? (
-            <div className="h-48 animate-pulse rounded bg-muted" />
-          ) : !channels || channels.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              No channel attribution data
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Channel</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
-                  <TableHead className="text-right">Conversions</TableHead>
+      <TableCard
+        title="Channel attribution"
+        description={`Credit distribution across channels using ${MODELS.find((m) => m.value === model)?.label} model`}
+      >
+        {channelsQ.isLoading ? (
+          <Loading />
+        ) : channelsQ.error && !channelsQ.data ? (
+          <div className="p-6">
+            <QueryError error={channelsQ.error} onRetry={() => channelsQ.refetch()} what="channel attribution" />
+          </div>
+        ) : !channels || channels.length === 0 ? (
+          <EmptyState icon={Target} title="No channel attribution data" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Channel</TableHead>
+                <TableHead className="text-right">Credit</TableHead>
+                <TableHead className="text-right">Conversions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {channels.map((entry) => (
+                <TableRow key={entry.channel}>
+                  <TableCell className="font-medium">
+                    <Badge variant="outline">{humanise(entry.channel)}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.credit)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatNumber(entry.conversions)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {channels.map((entry) => (
-                  <TableRow key={entry.channel}>
-                    <TableCell className="font-medium">
-                      <Badge variant="outline">{entry.channel}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.credit * 100).toFixed(1)}%
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {entry.conversions.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
-      {/* Campaign Attribution */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Campaign Attribution</CardTitle>
-          <CardDescription className="text-xs">
-            Per-campaign credit and conversion breakdown
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {campaignsLoading ? (
-            <div className="h-48 animate-pulse rounded bg-muted" />
-          ) : !campaigns || campaigns.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              No campaign attribution data
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Campaign</TableHead>
-                  <TableHead>Channel</TableHead>
-                  <TableHead className="text-right">Credit</TableHead>
-                  <TableHead className="text-right">Conversions</TableHead>
+      <TableCard title="Campaign attribution" description="Per-campaign credit and conversion breakdown">
+        {campaignsQ.isLoading ? (
+          <Loading />
+        ) : campaignsQ.error && !campaignsQ.data ? (
+          <div className="p-6">
+            <QueryError error={campaignsQ.error} onRetry={() => campaignsQ.refetch()} what="campaign attribution" />
+          </div>
+        ) : !campaigns || campaigns.length === 0 ? (
+          <EmptyState icon={Target} title="No campaign attribution data" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Campaign</TableHead>
+                <TableHead>Channel</TableHead>
+                <TableHead className="text-right">Credit</TableHead>
+                <TableHead className="text-right">Conversions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {campaigns.map((entry) => (
+                <TableRow key={`${entry.campaign}-${entry.channel}`}>
+                  <TableCell className="font-medium">{entry.campaign}</TableCell>
+                  <TableCell>
+                    <Badge variant="outline">{humanise(entry.channel)}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.credit)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatNumber(entry.conversions)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {campaigns.map((entry) => (
-                  <TableRow key={`${entry.campaign}-${entry.channel}`}>
-                    <TableCell className="font-medium">{entry.campaign}</TableCell>
-                    <TableCell>
-                      <Badge variant="secondary">{entry.channel}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.credit * 100).toFixed(1)}%
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {entry.conversions.toLocaleString()}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
 
-      {/* Model Comparison */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Model Comparison</CardTitle>
-          <CardDescription className="text-xs">
-            Side-by-side credit per channel across all attribution models
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {comparisonLoading ? (
-            <div className="h-48 animate-pulse rounded bg-muted" />
-          ) : !comparison || comparison.length === 0 ? (
-            <div className="h-40 flex items-center justify-center text-muted-foreground">
-              No comparison data available
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Channel</TableHead>
-                  <TableHead className="text-right">Last Touch</TableHead>
-                  <TableHead className="text-right">First Touch</TableHead>
-                  <TableHead className="text-right">Linear</TableHead>
-                  <TableHead className="text-right">Time Decay</TableHead>
+      <TableCard title="Model comparison" description="Side-by-side credit per channel across all attribution models">
+        {comparisonQ.isLoading ? (
+          <Loading />
+        ) : comparisonQ.error && !comparisonQ.data ? (
+          <div className="p-6">
+            <QueryError error={comparisonQ.error} onRetry={() => comparisonQ.refetch()} what="the model comparison" />
+          </div>
+        ) : !comparison || comparison.length === 0 ? (
+          <EmptyState icon={Target} title="No comparison data available" />
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Channel</TableHead>
+                <TableHead className="text-right">Last touch</TableHead>
+                <TableHead className="text-right">First touch</TableHead>
+                <TableHead className="text-right">Linear</TableHead>
+                <TableHead className="text-right">Time decay</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {comparison.map((entry) => (
+                <TableRow key={entry.channel}>
+                  <TableCell className="font-medium">
+                    <Badge variant="outline">{humanise(entry.channel)}</Badge>
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.last_touch)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.first_touch)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.linear)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{credit(entry.time_decay)}</TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody>
-                {comparison.map((entry) => (
-                  <TableRow key={entry.channel}>
-                    <TableCell className="font-medium">
-                      <Badge variant="outline">{entry.channel}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.last_touch * 100).toFixed(1)}%
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.first_touch * 100).toFixed(1)}%
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.linear * 100).toFixed(1)}%
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {(entry.time_decay * 100).toFixed(1)}%
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </TableCard>
+    </Page>
   );
 }

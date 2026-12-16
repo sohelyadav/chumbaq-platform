@@ -1,8 +1,11 @@
+import { shownDate } from '../../support/format';
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Browser, Page, Response } from '@playwright/test';
 import { createProject, newClientIp, uniqueEmail } from '../../support/api';
 import { readDownload } from '../../support/browser-tools';
 import { confirmWithPassword } from '../../support/factors';
+import { shownDateTime } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import {
   ACTIVITY_CSV_HEADER,
@@ -32,7 +35,6 @@ import {
   chooseRole,
   insertActivity,
   invitationsOf,
-  joinedLabel,
   makeTeam,
   memberRow,
   membersOf,
@@ -85,7 +87,7 @@ async function signInStale(page: Page, person: Person): Promise<void> {
   await signIn(page, person);
   await ageSignIn(person);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 }
 
 /** Records the statuses of the requests matching `method` and a URL ending. */
@@ -113,11 +115,9 @@ async function holdRequests(page: Page, method: string, urlEnd: string): Promise
   return release;
 }
 
-/** The time the Activity table shows (`MMM d, yyyy HH:mm`, this machine's zone, as the browser's). */
+/** The time the Activity table shows (`27 Nov 2026, 09:16`, this machine's zone, as the browser's). */
 function whenLabel(iso: string): string {
-  const at = new Date(iso);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${joinedLabel(at)} ${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  return shownDateTime(new Date(iso));
 }
 
 /** The activity table's body rows (not the expanded detail rows). */
@@ -188,7 +188,7 @@ test('TEAM-115 offer billing to another owner', async ({ page }) => {
   const live = billingOffer as { toUserId: string; offeredAt: string; expiresAt: string };
   expect(live.toUserId).toBe(coOwner.userId);
   expect(new Date(live.expiresAt).getTime() - new Date(live.offeredAt).getTime()).toBe(7 * 24 * 60 * 60 * 1000);
-  await expect(card.getByText(`Offered to Cara Co, until ${joinedLabel(new Date(live.expiresAt))}.`, { exact: true })).toBeVisible();
+  await expect(card.getByText(`Offered to Cara Co, until ${shownDate(new Date(live.expiresAt))}.`, { exact: true })).toBeVisible();
   await expect(card.getByRole('button', { name: 'Cancel offer' })).toBeVisible();
 
   const [entry] = (await activityPage(project.id, owner, 'group=team')).entries;
@@ -339,7 +339,7 @@ test('TEAM-122 receiver sees the offer and accepts', async ({ page, browser, bas
   await openSettings(page, project.id);
   const card = cardTitled(page, 'Take over billing');
   await expect(card.locator('[data-slot="card-description"]')).toHaveText(
-    `You have been offered billing ownership of this project, until ${joinedLabel(new Date(offer.expiresAt))}. It then counts towards your project limit and its members use your seats.`,
+    `You have been offered billing ownership of this project, until ${shownDate(new Date(offer.expiresAt))}. It then counts towards your project limit and its members use your seats.`,
   );
   await expect(card.getByRole('button')).toHaveText(['Accept billing', 'Decline']);
   await expect(cardTitled(page, 'Billing owner')).toHaveCount(0);
@@ -599,7 +599,7 @@ test('TEAM-136 entries show when, who, what and where', async ({ page }) => {
   await expect(cells.nth(4).locator('p')).toHaveText([ip]);
 
   await expect(row).toHaveAttribute('aria-expanded', 'false');
-  await row.click();
+  await row.getByRole('button', { name: 'Show details' }).click();
   await expect(row).toHaveAttribute('aria-expanded', 'true');
   const details = page.locator('dl');
   await expect(details.locator('dt')).toHaveText(['Time (UTC)', 'Target', 'Target id', 'role', 'email', 'Browser', 'Action']);
@@ -612,7 +612,7 @@ test('TEAM-136 entries show when, who, what and where', async ({ page }) => {
     userAgent,
     'member.invited',
   ]);
-  await row.click();
+  await row.getByRole('button', { name: 'Hide details' }).click();
   await expect(row).toHaveAttribute('aria-expanded', 'false');
   await expect(page.locator('dl')).toHaveCount(0);
 });
@@ -776,7 +776,7 @@ test('TEAM-155 staff view-as appears as Chumbaq support', async ({ page, browser
   await expect(cells.nth(2).locator('p')).toHaveText(['Chumbaq support']);
   await expect(cells.nth(3)).toHaveText(STAFF_SENTENCE);
   await expect(cells.nth(4)).toHaveText('—');
-  await row.click();
+  await row.getByRole('button', { name: 'Show details' }).click();
   await expect(page.locator('dl dt')).toHaveText(['Time (UTC)', 'Action']);
   await expect(page.locator('dl dd').nth(1)).toHaveText('staff.viewed_as');
 
@@ -1073,9 +1073,9 @@ test('TEAM-174 view-as sees the team but changes nothing', async ({ browser, bas
   await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: 'Send invite' }).click());
   await expect(viewAs.getByRole('alert').filter({ hasText: READ_ONLY })).toHaveText(READ_ONLY);
 
-  await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: `Resend the invite to ${pending.email}` }).click());
+  await expectOwnReadOnlyToast(viewAs, () => pickRowAction(pendingInviteRow(viewAs, pending.email), 'Resend'));
   await expect(toastTitled(viewAs, 'Invite not resent')).toContainText(READ_ONLY);
-  await expectOwnReadOnlyToast(viewAs, () => viewAs.getByRole('button', { name: `Cancel the invite to ${pending.email}` }).click());
+  await expectOwnReadOnlyToast(viewAs, () => pickRowAction(pendingInviteRow(viewAs, pending.email), 'Cancel invite'));
   await expect(toastTitled(viewAs, 'Invite not cancelled')).toContainText(READ_ONLY);
   await expect(viewAs.getByRole('dialog', { name: /^Invite link for/ })).toHaveCount(0);
   await expect(viewAs.getByText(/#token=/)).toHaveCount(0);

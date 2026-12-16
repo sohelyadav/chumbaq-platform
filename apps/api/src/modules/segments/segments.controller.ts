@@ -1,5 +1,6 @@
 import {
   Controller, Get, Post, Patch, Delete, Param, Body, Query, UseGuards, Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { SegmentsService } from './segments.service';
@@ -46,7 +47,7 @@ export class SegmentsController {
   @RequireProjectPermission('project.read')
   async findOne(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.segmentsService.findOne(projectId, id);
   }
@@ -55,7 +56,7 @@ export class SegmentsController {
   @RequireProjectPermission('project.read')
   async members(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Query('cursor') cursor?: string,
     @Query('limit') limit?: string,
   ) {
@@ -67,7 +68,7 @@ export class SegmentsController {
   @RequireProjectPermission('messaging.write')
   async update(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateSegmentDto,
   ) {
     return this.segmentsService.update(projectId, id, dto);
@@ -77,7 +78,7 @@ export class SegmentsController {
   @RequireProjectPermission('messaging.write')
   async remove(
     @Param('projectId') projectId: string,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {

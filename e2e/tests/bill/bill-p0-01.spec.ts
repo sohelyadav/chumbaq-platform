@@ -313,7 +313,8 @@ test('BILL-032 a member of a project billed to someone else sees only their own 
   await expect(stateCard(page).locator('[data-slot="card-title"]')).toHaveText('Free');
   await expect(stateCard(page).locator('[data-slot="badge"]')).toHaveText('No paid plan');
   await expect(page.getByText('Projects: 0 of 10', { exact: true })).toBeVisible();
-  await expect(page.getByText('No invoices yet. They appear here after your first payment.', { exact: true })).toBeVisible();
+  await expect(page.getByText('No invoices yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('They appear here after your first payment.', { exact: true })).toBeVisible();
   const text = await page.locator('body').innerText();
   expect(text).not.toContain('Dev Owner Private Labs');
   expect(text).not.toContain(invoiceNumber);

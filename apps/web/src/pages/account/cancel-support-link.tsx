@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router-dom';
 import { AccountPageShell } from '@/components/account-page-shell';
+import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/use-auth';
 import { useCancelStaffLink, useStaffLinkPending } from '@/hooks/use-staff-link';
@@ -43,9 +44,9 @@ export default function CancelSupportLinkPage() {
   if (cancel.isSuccess || (checked && !pending)) {
     return (
       <AccountPageShell title="No support link is waiting">
-        <p role="status" className="text-center text-sm">
+        <Alert variant="success" role="status">
           No password reset link from support works on your account now. Your password was not changed.
-        </p>
+        </Alert>
         <p className="text-center text-sm text-muted-foreground">
           If you did not ask support for a link, contact them to report it.
         </p>
@@ -66,9 +67,7 @@ export default function CancelSupportLinkPage() {
       description="Support issued a link to reset your password. If you did not ask for it, cancel it now."
     >
       {cancel.isError && (
-        <p role="alert" className="text-center text-sm text-destructive">
-          Could not cancel it. Confirm it is you and try again, or sign in again.
-        </p>
+        <Alert variant="destructive">Could not cancel it. Confirm it is you and try again, or sign in again.</Alert>
       )}
       <Button
         type="button"

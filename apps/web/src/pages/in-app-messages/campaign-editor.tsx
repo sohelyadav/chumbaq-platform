@@ -1,15 +1,22 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeft, Save, ChevronRight, X, Plus, Smartphone, Monitor,
+  ArrowLeft, Save, X, Plus, MessageSquare, PanelBottom, PanelTop, Maximize, type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
+import { cn } from '@/lib/utils';
 import {
   SelectRoot as Select,
   SelectContent,
@@ -21,7 +28,6 @@ import {
   useInAppMessage,
   useCreateInAppMessage,
   useUpdateInAppMessage,
-  type InAppMessage,
   type MessageType,
   type TriggerType,
   type UserType,
@@ -34,35 +40,36 @@ import {
 } from '@/components/ui/dialog';
 import { InAppTemplateGallery } from '@/components/in-app-template-gallery';
 import type { InAppPreset } from '@/lib/in-app-content';
+import { Tip } from '@/components/tip';
 
 // ─── Constants ──────────────────────────────────────
 
-const MESSAGE_TYPES: Array<{ value: MessageType; label: string; icon: string; desc: string }> = [
-  { value: 'modal', label: 'Modal', icon: '💬', desc: 'Center dialog' },
-  { value: 'bottom_sheet', label: 'Bottom Sheet', icon: '📋', desc: 'Slides up' },
-  { value: 'banner_top', label: 'Top Banner', icon: '🔔', desc: 'Top sticky' },
-  { value: 'banner_bottom', label: 'Bottom Banner', icon: '📢', desc: 'Bottom sticky' },
-  { value: 'fullscreen', label: 'Full Screen', icon: '📱', desc: 'Full takeover' },
+const MESSAGE_TYPES: Array<{ value: MessageType; label: string; icon: LucideIcon; desc: string }> = [
+  { value: 'modal', label: 'Modal', icon: MessageSquare, desc: 'Center dialog' },
+  { value: 'bottom_sheet', label: 'Bottom sheet', icon: PanelBottom, desc: 'Slides up' },
+  { value: 'banner_top', label: 'Top banner', icon: PanelTop, desc: 'Top sticky' },
+  { value: 'banner_bottom', label: 'Bottom banner', icon: PanelBottom, desc: 'Bottom sticky' },
+  { value: 'fullscreen', label: 'Full screen', icon: Maximize, desc: 'Full takeover' },
 ];
 
 const TRIGGER_TYPES: Array<{ value: TriggerType; label: string; desc: string }> = [
-  { value: 'on_app_open', label: 'App Open', desc: 'When app opens or page loads' },
-  { value: 'on_event', label: 'On Event', desc: 'When a specific event fires' },
-  { value: 'on_screen', label: 'On Screen', desc: 'When a screen/page is viewed' },
-  { value: 'immediate', label: 'Server Push', desc: 'Trigger instantly from dashboard' },
+  { value: 'on_app_open', label: 'App open', desc: 'When app opens or page loads' },
+  { value: 'on_event', label: 'On event', desc: 'When a specific event fires' },
+  { value: 'on_screen', label: 'On screen', desc: 'When a screen/page is viewed' },
+  { value: 'immediate', label: 'Server push', desc: 'Trigger instantly from dashboard' },
   { value: 'scheduled', label: 'Scheduled', desc: 'Within a time window' },
 ];
 
 const USER_TYPES: Array<{ value: UserType; label: string }> = [
-  { value: 'all', label: 'All Users' },
-  { value: 'cohort', label: 'Mixpanel Cohort' },
-  { value: 'segment', label: 'Custom Segment' },
+  { value: 'all', label: 'Everyone' },
+  { value: 'cohort', label: 'Mixpanel cohort' },
+  { value: 'segment', label: 'An audience' },
 ];
 
 const ANIMATIONS = [
   { value: 'fade', label: 'Fade' },
-  { value: 'slide_up', label: 'Slide Up' },
-  { value: 'slide_down', label: 'Slide Down' },
+  { value: 'slide_up', label: 'Slide up' },
+  { value: 'slide_down', label: 'Slide down' },
   { value: 'scale', label: 'Scale' },
   { value: 'none', label: 'None' },
 ];
@@ -72,7 +79,7 @@ type EditorStep = 'content' | 'trigger' | 'users' | 'schedule';
 const STEPS: Array<{ key: EditorStep; label: string; num: number }> = [
   { key: 'content', label: 'Content & Design', num: 1 },
   { key: 'trigger', label: 'Trigger', num: 2 },
-  { key: 'users', label: 'Users', num: 3 },
+  { key: 'users', label: 'Audience', num: 3 },
   { key: 'schedule', label: 'Schedule & Limits', num: 4 },
 ];
 
@@ -229,7 +236,7 @@ function PhonePreview({ form }: { form: FormState }) {
             marginBottom: form.body ? 6 : 0,
           }}
         >
-          {form.title || 'Message Title'}
+          {form.title || 'Message title'}
         </div>
         {form.body && (
           <div style={{ fontSize: 12, color: t.textColor, lineHeight: '1.5', opacity: 0.85 }}>
@@ -314,9 +321,10 @@ function PhonePreview({ form }: { form: FormState }) {
         <div style={{ position: 'absolute', inset: 0, background: t.overlayColor, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20, zIndex: 10 }}>
           <div style={{ width: '100%', position: 'relative' }}>
             <button
+              aria-label="Close"
               style={{ position: 'absolute', top: -8, right: -4, width: 22, height: 22, borderRadius: '50%', background: 'rgba(0,0,0,0.5)', color: '#fff', border: 'none', fontSize: 12, cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}
             >
-              ✕
+              <X size={12} aria-hidden />
             </button>
             {messageCard({ borderRadius: radius })}
           </div>
@@ -382,9 +390,10 @@ function PhonePreview({ form }: { form: FormState }) {
       }}
     >
       <button
+        aria-label="Close"
         style={{ position: 'absolute', top: 8, right: 12, width: 24, height: 24, borderRadius: '50%', background: 'rgba(0,0,0,0.3)', color: '#fff', border: 'none', fontSize: 12, cursor: 'default', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }}
       >
-        ✕
+        <X size={12} aria-hidden />
       </button>
       {fullscreenImage && form.imagePosition === 'top' && (
         <div style={{ width: '100%', height: '40%', background: '#e5e7eb', overflow: 'hidden' }}>
@@ -404,7 +413,7 @@ function PhonePreview({ form }: { form: FormState }) {
         }}
       >
         <div style={{ fontSize: 16, fontWeight: 700, color: t.titleColor, marginBottom: 8, lineHeight: '1.3' }}>
-          {form.title || 'Message Title'}
+          {form.title || 'Message title'}
         </div>
         {form.body && (
           <div style={{ fontSize: 12, color: t.textColor, lineHeight: '1.6', opacity: 0.85 }}>
@@ -429,7 +438,7 @@ export default function CampaignEditorPage() {
   const navigate = useNavigate();
   const isEditing = !!id;
 
-  const { data: existingMessage } = useInAppMessage(projectId, id);
+  const { data: existingMessage, isLoading, error, refetch } = useInAppMessage(projectId, id);
   const createMutation = useCreateInAppMessage(projectId!);
   const updateMutation = useUpdateInAppMessage(projectId!, id || '');
 
@@ -553,7 +562,7 @@ export default function CampaignEditorPage() {
         navigate(`/projects/${projectId}/in-app-messages/${created.id}`, { replace: true });
       }
     } catch {
-      toast({ title: 'Failed to save', variant: 'destructive' });
+      toast({ title: 'Could not save', variant: 'destructive' });
     }
   };
 
@@ -589,52 +598,69 @@ export default function CampaignEditorPage() {
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const currentStepIdx = STEPS.findIndex((s) => s.key === step);
 
+  const listPath = `/projects/${projectId}/in-app-messages`;
+
+  if (isEditing && isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  // A failed refetch keeps the form the person is typing in.
+  if (isEditing && error && !existingMessage && !isNotFound(error)) {
+    return (
+      <Page width="full">
+        <QueryError error={error} onRetry={() => refetch()} what="this campaign" />
+      </Page>
+    );
+  }
+
+  if (isEditing && !existingMessage) {
+    return (
+      <Page width="full">
+        <EmptyState
+          icon={MessageSquare}
+          title="Campaign not found."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={listPath}>
+                <ArrowLeft /> Back to in-app messages
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
+    );
+  }
+
+  const saveStatus = isSaving ? 'Saving...' : !form.name || !form.title ? 'Name and title are required.' : '';
+
   return (
-    <div className="flex flex-col h-[calc(100vh-64px)]">
-      {/* ─── Top Bar ─── */}
-      <div className="flex items-center justify-between border-b bg-background px-4 py-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/projects/${projectId}/in-app-messages`)}>
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-lg font-semibold">{isEditing ? 'Edit Campaign' : 'New Campaign'}</h1>
-              <Badge variant="outline" className="text-[10px]">
-                {MESSAGE_TYPES.find((t) => t.value === form.messageType)?.label || 'Modal'}
-              </Badge>
-            </div>
-            {form.name && (
-              <p className="text-xs text-muted-foreground">{form.name}</p>
-            )}
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" onClick={() => navigate(`/projects/${projectId}/in-app-messages`)}>
-            Cancel
-          </Button>
-          <Button onClick={handleSave} disabled={isSaving}>
-            <Save className="mr-2 h-4 w-4" />
-            {isSaving ? 'Saving...' : isEditing ? 'Update' : 'Save Campaign'}
-          </Button>
-        </div>
-      </div>
+    <Page width="full">
+      <PageHeader
+        title={isEditing ? 'Edit campaign' : 'New campaign'}
+        description={form.name || undefined}
+        back={{ to: listPath, label: 'In-app messages' }}
+        badge={<Badge variant="outline">{MESSAGE_TYPES.find((t) => t.value === form.messageType)?.label || 'Modal'}</Badge>}
+      />
 
       {/* ─── Step Progress ─── */}
-      <div className="flex items-center gap-1 border-b bg-muted/30 px-4 py-2 shrink-0">
-        {STEPS.map((s, i) => (
+      <div className="flex flex-wrap items-center gap-1">
+        {STEPS.map((s) => (
           <button
             key={s.key}
+            type="button"
             onClick={() => setStep(s.key)}
-            className={`flex items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+            className={cn(
+              'flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
               step === s.key
                 ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-            }`}
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
           >
-            <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-bold ${
-              step === s.key ? 'bg-primary-foreground text-primary' : 'bg-muted text-muted-foreground'
-            }`}>
+            <span
+              className={cn(
+                'flex size-5 items-center justify-center rounded-full text-xs font-semibold',
+                step === s.key ? 'bg-primary-foreground text-primary' : 'bg-muted text-muted-foreground',
+              )}
+            >
               {s.num}
             </span>
             {s.label}
@@ -643,9 +669,9 @@ export default function CampaignEditorPage() {
       </div>
 
       {/* ─── Main Content: Editor + Preview ─── */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start">
         {/* Left: Editor Panel */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-4">
+        <section aria-label="Campaign form" className="min-w-0 flex-1 space-y-4">
 
           {/* ── Step 1: Content & Design ── */}
           {step === 'content' && (
@@ -658,52 +684,53 @@ export default function CampaignEditorPage() {
                 onStartBlank={startBlank}
               />
 
-              {/* Campaign Name */}
-              <div className="space-y-1.5">
-                <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Campaign Name</Label>
-                <Input
+              {/* Campaign name */}
+              <div className="space-y-2">
+                <Label htmlFor="campaign-editor-campaign-name">Campaign name</Label>
+                <Input id="campaign-editor-campaign-name"
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Welcome Offer Modal"
-                  className="h-10"
                 />
               </div>
 
-              {/* Message Type */}
+              {/* Message type */}
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Message Type</Label>
-                <div className="grid grid-cols-5 gap-2">
+                <p id="message-type-label" className="text-sm font-medium">Message type</p>
+                <div role="group" aria-labelledby="message-type-label" className="grid grid-cols-5 gap-2">
                   {MESSAGE_TYPES.map((type) => (
                     <button
                       key={type.value}
+                      type="button"
                       onClick={() => setForm({ ...form, messageType: type.value })}
-                      className={`flex flex-col items-center gap-1 rounded-lg border-2 p-2.5 text-center transition-all ${
+                      className={cn(
+                        'flex flex-col items-center gap-1 rounded-lg border-2 p-2.5 text-center transition-colors',
                         form.messageType === type.value
                           ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-transparent bg-muted/50 hover:bg-muted'
-                      }`}
+                          : 'border-transparent bg-muted/50 hover:bg-muted',
+                      )}
                     >
-                      <span className="text-lg">{type.icon}</span>
-                      <span className="text-[11px] font-semibold leading-tight">{type.label}</span>
+                      <type.icon className="size-5" />
+                      <span className="text-xs font-medium leading-tight">{type.label}</span>
                     </button>
                   ))}
                 </div>
               </div>
 
               {/* Message Content */}
-              <Card className="border-dashed">
-                <CardContent className="p-4 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Title *</Label>
-                    <Input
+              <Card>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-editor-title">Title *</Label>
+                    <Input id="campaign-editor-title"
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
-                      placeholder="🎉 Welcome to our app!"
+                      placeholder="Welcome to our app!"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Body</Label>
-                    <Textarea
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-editor-body">Body</Label>
+                    <Textarea id="campaign-editor-body"
                       value={form.body}
                       onChange={(e) => setForm({ ...form, body: e.target.value })}
                       placeholder="Add a description for your message..."
@@ -711,19 +738,19 @@ export default function CampaignEditorPage() {
                       className="resize-none"
                     />
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="col-span-2 space-y-1.5">
-                      <Label className="text-sm">Image URL</Label>
-                      <Input
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="space-y-2 sm:col-span-2">
+                      <Label htmlFor="campaign-editor-image-url">Image URL</Label>
+                      <Input id="campaign-editor-image-url"
                         value={form.imageUrl}
                         onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
                         placeholder="https://example.com/hero.png"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-sm">Position</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="campaign-editor-position">Position</Label>
                       <Select value={form.imagePosition} onValueChange={(v) => setForm({ ...form, imagePosition: v })}>
-                        <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="campaign-editor-position"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           <SelectItem value="top">Top</SelectItem>
                           <SelectItem value="center">Center</SelectItem>
@@ -735,37 +762,37 @@ export default function CampaignEditorPage() {
                 </CardContent>
               </Card>
 
-              {/* CTA Buttons */}
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-sm">CTA Buttons</CardTitle>
-                    <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={addButton} disabled={form.buttons.length >= 3}>
-                      <Plus className="mr-1 h-3 w-3" /> Add Button
+              {/* CTA buttons */}
+              <Card>
+                <CardHeader>
+                  <CardTitle>CTA buttons</CardTitle>
+                  <CardAction>
+                    <Button variant="ghost" size="sm" onClick={addButton} disabled={form.buttons.length >= 3}>
+                      <Plus /> Add button
                     </Button>
-                  </div>
+                  </CardAction>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-2">
+                <CardContent className="space-y-2">
                   {form.buttons.map((btn, i) => (
-                    <div key={btn.id} className="flex items-start gap-2 rounded-md border bg-muted/30 p-2.5">
-                      <div className="flex-1 grid grid-cols-3 gap-2">
+                    <div key={btn.id} className="flex items-start gap-2 rounded-md border bg-muted/30 p-3">
+                      <div className="grid min-w-0 flex-1 grid-cols-1 gap-2 sm:grid-cols-3">
                         <Input
                           value={btn.text}
                           onChange={(e) => updateButton(i, { text: e.target.value })}
                           placeholder="Label"
-                          className="h-8 text-xs"
+                          aria-label="Button label"
                         />
                         <Select value={btn.action} onValueChange={(v: any) => updateButton(i, { action: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label="Button action"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="dismiss">Dismiss</SelectItem>
                             <SelectItem value="url">Open URL</SelectItem>
-                            <SelectItem value="deep_link">Deep Link</SelectItem>
+                            <SelectItem value="deep_link">Deep link</SelectItem>
                             <SelectItem value="custom_event">Event</SelectItem>
                           </SelectContent>
                         </Select>
                         <Select value={btn.style} onValueChange={(v: any) => updateButton(i, { style: v })}>
-                          <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                          <SelectTrigger aria-label="Button style"><SelectValue /></SelectTrigger>
                           <SelectContent>
                             <SelectItem value="primary">Primary</SelectItem>
                             <SelectItem value="secondary">Secondary</SelectItem>
@@ -773,13 +800,21 @@ export default function CampaignEditorPage() {
                           </SelectContent>
                         </Select>
                       </div>
-                      <Button variant="ghost" size="sm" className="h-8 w-8 p-0 text-muted-foreground hover:text-destructive" onClick={() => removeButton(i)}>
-                        <X className="h-3 w-3" />
-                      </Button>
+                      <Tip label="Remove button">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="text-muted-foreground hover:text-destructive"
+                            aria-label="Remove button"
+                            onClick={() => removeButton(i)}
+                          >
+                            <X />
+                          </Button>
+                        </Tip>
                     </div>
                   ))}
                   {form.buttons.length === 0 && (
-                    <p className="text-xs text-muted-foreground text-center py-2">
+                    <p className="py-2 text-center text-xs text-muted-foreground">
                       No buttons — message will have a close/dismiss button only
                     </p>
                   )}
@@ -787,65 +822,69 @@ export default function CampaignEditorPage() {
               </Card>
 
               {/* Appearance */}
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm">Appearance</CardTitle>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Appearance</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
-                  <div className="grid grid-cols-3 gap-3">
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     {[
                       { key: 'backgroundColor', label: 'Background' },
                       { key: 'titleColor', label: 'Title' },
-                      { key: 'textColor', label: 'Body Text' },
+                      { key: 'textColor', label: 'Body text' },
                     ].map(({ key, label }) => (
-                      <div key={key} className="space-y-1">
-                        <Label className="text-xs">{label}</Label>
-                        <div className="flex items-center gap-1.5">
+                      <div key={key} className="space-y-2">
+                        <Label htmlFor={`theme-${key}-color`}>{label}</Label>
+                        <div className="flex items-center gap-2">
+                          {/* The kit has no colour picker, so the browser's stays, sized like an Input. */}
                           <input
+                            id={`theme-${key}-color`}
                             type="color"
+                            aria-label={`${label} color`}
                             value={(form.theme as any)[key] || '#000000'}
                             onChange={(e) => updateTheme(key as keyof MessageTheme, e.target.value)}
-                            className="w-7 h-7 rounded border cursor-pointer p-0"
+                            className="size-9 shrink-0 cursor-pointer rounded-md border p-0"
                           />
-                          <Input
+                          <Input aria-label={`${label} hex code`}
                             value={(form.theme as any)[key] || ''}
                             onChange={(e) => updateTheme(key as keyof MessageTheme, e.target.value)}
-                            className="h-8 text-xs font-mono"
+                            className="font-mono"
                           />
                         </div>
                       </div>
                     ))}
                   </div>
-                  <div className="grid grid-cols-3 gap-3">
-                    <div className="space-y-1">
-                      <Label className="text-xs">Button Color</Label>
-                      <div className="flex items-center gap-1.5">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="theme-button-color">Button color</Label>
+                      <div className="flex items-center gap-2">
                         <input
+                          id="theme-button-color"
                           type="color"
+                          aria-label="Button color"
                           value={form.theme.buttonPrimaryColor || '#6366f1'}
                           onChange={(e) => updateTheme('buttonPrimaryColor', e.target.value)}
-                          className="w-7 h-7 rounded border cursor-pointer p-0"
+                          className="size-9 shrink-0 cursor-pointer rounded-md border p-0"
                         />
-                        <Input
+                        <Input aria-label="Button hex code"
                           value={form.theme.buttonPrimaryColor || ''}
                           onChange={(e) => updateTheme('buttonPrimaryColor', e.target.value)}
-                          className="h-8 text-xs font-mono"
+                          className="font-mono"
                         />
                       </div>
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs">Corner Radius</Label>
-                      <Input
+                    <div className="space-y-2">
+                      <Label htmlFor="campaign-editor-corner-radius">Corner radius</Label>
+                      <Input id="campaign-editor-corner-radius"
                         type="number"
                         value={form.theme.borderRadius ?? 16}
                         onChange={(e) => updateTheme('borderRadius', parseInt(e.target.value, 10))}
-                        className="h-8 text-xs"
                       />
                     </div>
-                    <div className="space-y-1">
-                      <Label className="text-xs">Animation</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="campaign-editor-animation">Animation</Label>
                       <Select value={form.theme.animation || 'fade'} onValueChange={(v: any) => updateTheme('animation', v)}>
-                        <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                        <SelectTrigger id="campaign-editor-animation"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {ANIMATIONS.map((a) => (
                             <SelectItem key={a.value} value={a.value}>{a.label}</SelectItem>
@@ -855,23 +894,21 @@ export default function CampaignEditorPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between pt-1">
-                    <div>
-                      <Label className="text-xs">Dismiss on Tap Outside</Label>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <Label htmlFor="dismiss-on-tap-outside">Dismiss on tap outside</Label>
                     <Switch
+                      id="dismiss-on-tap-outside"
                       checked={form.dismissOnTapOutside}
                       onCheckedChange={(v) => setForm({ ...form, dismissOnTapOutside: v })}
                     />
                   </div>
-                  <div className="space-y-1">
-                    <Label className="text-xs">Auto-dismiss (seconds)</Label>
-                    <Input
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-editor-auto-dismiss-seconds">Auto-dismiss (seconds)</Label>
+                    <Input id="campaign-editor-auto-dismiss-seconds"
                       type="number"
                       value={form.autoDismissSeconds ?? ''}
                       onChange={(e) => setForm({ ...form, autoDismissSeconds: e.target.value ? parseInt(e.target.value, 10) : null })}
                       placeholder="Leave empty to disable"
-                      className="h-8 text-xs"
                     />
                   </div>
                 </CardContent>
@@ -883,24 +920,26 @@ export default function CampaignEditorPage() {
           {step === 'trigger' && (
             <>
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">When to show</Label>
-                <div className="space-y-1.5">
+                <p id="trigger-type-label" className="text-sm font-medium">When to show</p>
+                <div role="group" aria-labelledby="trigger-type-label" className="space-y-2">
                   {TRIGGER_TYPES.map((t) => (
                     <button
                       key={t.value}
+                      type="button"
                       onClick={() => setForm({ ...form, triggerType: t.value })}
-                      className={`w-full flex items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-all ${
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-colors',
                         form.triggerType === t.value
                           ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-transparent bg-muted/40 hover:bg-muted/70'
-                      }`}
+                          : 'border-transparent bg-muted/40 hover:bg-muted/70',
+                      )}
                     >
                       <div>
                         <p className="text-sm font-medium">{t.label}</p>
-                        <p className="text-[11px] text-muted-foreground">{t.desc}</p>
+                        <p className="text-xs text-muted-foreground">{t.desc}</p>
                       </div>
                       {form.triggerType === t.value && (
-                        <div className="h-2 w-2 rounded-full bg-primary" />
+                        <div className="size-2 rounded-full bg-primary" />
                       )}
                     </button>
                   ))}
@@ -908,53 +947,49 @@ export default function CampaignEditorPage() {
               </div>
 
               {form.triggerType === 'on_event' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
-                    <Label className="text-sm">Event Name</Label>
-                    <Input
+                <Card>
+                  <CardContent className="space-y-2">
+                    <Label htmlFor="campaign-editor-event-name">Event name</Label>
+                    <Input id="campaign-editor-event-name"
                       value={form.triggerEvent}
                       onChange={(e) => setForm({ ...form, triggerEvent: e.target.value })}
                       placeholder="e.g. purchase_completed"
-                      className="h-9"
                     />
                   </CardContent>
                 </Card>
               )}
 
               {form.triggerType === 'on_screen' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
-                    <Label className="text-sm">Screen Name</Label>
-                    <Input
+                <Card>
+                  <CardContent className="space-y-2">
+                    <Label htmlFor="campaign-editor-screen-name">Screen name</Label>
+                    <Input id="campaign-editor-screen-name"
                       value={form.triggerScreen}
                       onChange={(e) => setForm({ ...form, triggerScreen: e.target.value })}
                       placeholder="e.g. home, product_detail"
-                      className="h-9"
                     />
                   </CardContent>
                 </Card>
               )}
 
-              <Card className="border-dashed">
-                <CardContent className="p-4 space-y-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Delay before showing (seconds)</Label>
-                    <Input
+              <Card>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-editor-delay-before-showing-seconds">Delay before showing (seconds)</Label>
+                    <Input id="campaign-editor-delay-before-showing-seconds"
                       type="number"
                       value={form.triggerDelaySeconds}
                       onChange={(e) => setForm({ ...form, triggerDelaySeconds: parseInt(e.target.value, 10) || 0 })}
-                      className="h-9"
                     />
                   </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-sm">Priority</Label>
-                    <Input
+                  <div className="space-y-2">
+                    <Label htmlFor="campaign-editor-priority">Priority</Label>
+                    <Input id="campaign-editor-priority"
                       type="number"
                       value={form.priority}
                       onChange={(e) => setForm({ ...form, priority: parseInt(e.target.value, 10) || 0 })}
-                      className="h-9"
                     />
-                    <p className="text-[11px] text-muted-foreground">Higher = shown first when multiple messages match</p>
+                    <p className="text-xs text-muted-foreground">Higher = shown first when multiple messages match</p>
                   </div>
                 </CardContent>
               </Card>
@@ -965,34 +1000,35 @@ export default function CampaignEditorPage() {
           {step === 'users' && (
             <>
               <div className="space-y-2">
-                <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Target Users</Label>
-                <div className="space-y-1.5">
+                <p id="target-users-label" className="text-sm font-medium">Audience</p>
+                <div role="group" aria-labelledby="target-users-label" className="space-y-2">
                   {USER_TYPES.map((a) => (
                     <button
                       key={a.value}
+                      type="button"
                       onClick={() => setForm({ ...form, userType: a.value })}
-                      className={`w-full flex items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-all ${
+                      className={cn(
+                        'flex w-full items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition-colors',
                         form.userType === a.value
                           ? 'border-primary bg-primary/5 shadow-sm'
-                          : 'border-transparent bg-muted/40 hover:bg-muted/70'
-                      }`}
+                          : 'border-transparent bg-muted/40 hover:bg-muted/70',
+                      )}
                     >
                       <p className="text-sm font-medium">{a.label}</p>
-                      {form.userType === a.value && <div className="h-2 w-2 rounded-full bg-primary" />}
+                      {form.userType === a.value && <div className="size-2 rounded-full bg-primary" />}
                     </button>
                   ))}
                 </div>
               </div>
 
               {form.userType === 'cohort' && (
-                <Card className="border-dashed">
-                  <CardContent className="p-4 space-y-2">
-                    <Label className="text-sm">Mixpanel Cohort ID</Label>
-                    <Input
+                <Card>
+                  <CardContent className="space-y-2">
+                    <Label htmlFor="campaign-editor-mixpanel-cohort-id">Mixpanel cohort ID</Label>
+                    <Input id="campaign-editor-mixpanel-cohort-id"
                       value={form.mixpanelCohortId}
                       onChange={(e) => setForm({ ...form, mixpanelCohortId: e.target.value })}
                       placeholder="Paste cohort ID"
-                      className="h-9"
                     />
                   </CardContent>
                 </Card>
@@ -1003,84 +1039,82 @@ export default function CampaignEditorPage() {
           {/* ── Step 4: Schedule & Limits ── */}
           {step === 'schedule' && (
             <>
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm">Schedule Window</CardTitle>
-                  <CardDescription className="text-xs">Optionally restrict when this message is shown</CardDescription>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Schedule window</CardTitle>
+                  <CardDescription>Optionally restrict when this message is shown</CardDescription>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Start Date</Label>
-                      <Input
-                        type="datetime-local"
-                        value={form.startsAt ? form.startsAt.slice(0, 16) : ''}
-                        onChange={(e) => setForm({ ...form, startsAt: e.target.value ? new Date(e.target.value).toISOString() : '' })}
-                        className="h-9 text-xs"
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="starts-at" id="starts-at-label">Start date</Label>
+                      <DateTimePicker
+                        id="starts-at" labelId="starts-at-label"
+                        value={form.startsAt ? new Date(form.startsAt) : undefined}
+                        onChange={(d) => setForm({ ...form, startsAt: d ? d.toISOString() : '' })}
+                        placeholder="Select start"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">End Date</Label>
-                      <Input
-                        type="datetime-local"
-                        value={form.endsAt ? form.endsAt.slice(0, 16) : ''}
-                        onChange={(e) => setForm({ ...form, endsAt: e.target.value ? new Date(e.target.value).toISOString() : '' })}
-                        className="h-9 text-xs"
+                    <div className="space-y-2">
+                      <Label htmlFor="ends-at" id="ends-at-label">End date</Label>
+                      <DateTimePicker
+                        id="ends-at" labelId="ends-at-label"
+                        value={form.endsAt ? new Date(form.endsAt) : undefined}
+                        onChange={(d) => setForm({ ...form, endsAt: d ? d.toISOString() : '' })}
+                        placeholder="Select end"
                       />
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm">Frequency Caps</CardTitle>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Frequency caps</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0 space-y-3">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Max shows per user</Label>
-                      <Input
+                <CardContent>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="campaign-editor-max-shows-per-person">Max shows per person</Label>
+                      <Input id="campaign-editor-max-shows-per-person"
                         type="number"
                         value={form.maxImpressionsPerUser ?? ''}
                         onChange={(e) => setForm({ ...form, maxImpressionsPerUser: e.target.value ? parseInt(e.target.value, 10) : null })}
                         placeholder="Unlimited"
-                        className="h-9 text-xs"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Min interval (seconds)</Label>
-                      <Input
+                    <div className="space-y-2">
+                      <Label htmlFor="campaign-editor-min-interval-seconds">Min interval (seconds)</Label>
+                      <Input id="campaign-editor-min-interval-seconds"
                         type="number"
                         value={form.minIntervalSeconds ?? ''}
                         onChange={(e) => setForm({ ...form, minIntervalSeconds: e.target.value ? parseInt(e.target.value, 10) : null })}
                         placeholder="No limit"
-                        className="h-9 text-xs"
                       />
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-dashed">
-                <CardHeader className="p-4 pb-2">
-                  <CardTitle className="text-sm">Tags</CardTitle>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Tags</CardTitle>
                 </CardHeader>
-                <CardContent className="p-4 pt-0">
+                <CardContent className="space-y-2">
                   <Input
                     value={form.tags.join(', ')}
                     onChange={(e) => setForm({ ...form, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) })}
                     placeholder="onboarding, promo, seasonal"
-                    className="h-9 text-xs"
+                    aria-label="Tags"
                   />
-                  <p className="text-[11px] text-muted-foreground mt-1">Comma-separated for organization</p>
+                  <p className="text-xs text-muted-foreground">Comma-separated for organization</p>
                 </CardContent>
               </Card>
             </>
           )}
 
           {/* ── Step Navigation ─── */}
-          <div className="flex items-center justify-between pt-2 pb-4">
+          <div className="flex items-center justify-between">
             <Button
               variant="outline"
               size="sm"
@@ -1089,32 +1123,37 @@ export default function CampaignEditorPage() {
             >
               ← Previous
             </Button>
-            {currentStepIdx < STEPS.length - 1 ? (
+            {currentStepIdx < STEPS.length - 1 && (
               <Button
+                variant="outline"
                 size="sm"
                 onClick={() => setStep(STEPS[currentStepIdx + 1].key)}
               >
                 Next →
               </Button>
-            ) : (
-              <Button size="sm" onClick={handleSave} disabled={isSaving}>
-                <Save className="mr-1.5 h-3.5 w-3.5" />
-                {isSaving ? 'Saving...' : 'Save Campaign'}
-              </Button>
             )}
           </div>
-        </div>
+        </section>
 
-        {/* Right: Live Preview Panel */}
-        <div className="w-[340px] shrink-0 border-l bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-950 flex flex-col items-center justify-center">
-          <div className="sticky top-0 w-full text-center pt-3 pb-2">
-            <p className="text-[11px] font-semibold text-muted-foreground uppercase tracking-widest">Live Preview</p>
-          </div>
-          <div className="flex-1 flex items-center justify-center pb-8">
-            <PhonePreview form={form} />
-          </div>
-        </div>
+        {/* Right: live preview panel */}
+        <aside className="flex w-full shrink-0 flex-col items-center gap-3 rounded-xl border bg-muted/40 py-4 lg:sticky lg:top-0 lg:w-[340px]">
+          <p className="text-sm font-medium text-muted-foreground">Live preview</p>
+          <PhonePreview form={form} />
+        </aside>
       </div>
+
+      <PageActionBar>
+        <p className="text-sm text-muted-foreground">{saveStatus}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => navigate(listPath)}>
+            Cancel
+          </Button>
+          <Button onClick={handleSave} disabled={isSaving}>
+            <Save />
+            {isSaving ? 'Saving...' : isEditing ? 'Save changes' : 'Create campaign'}
+          </Button>
+        </div>
+      </PageActionBar>
 
       <Dialog
         open={pendingPreset !== null}
@@ -1144,6 +1183,6 @@ export default function CampaignEditorPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

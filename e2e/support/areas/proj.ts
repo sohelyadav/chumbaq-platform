@@ -207,7 +207,7 @@ export async function viewAsToken(staffToken: string, tenantId: string, ip: stri
 export function settingsInput(page: Page, label: string) {
   return page
     .locator('div.space-y-2')
-    .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}$`) }) })
+    .filter({ has: page.locator('label', { hasText: new RegExp(`^${label}${label === 'Domain' ? ' \\(optional\\)' : ''}$`) }) })
     .locator('input');
 }
 
@@ -353,7 +353,7 @@ export async function openViewAs(page: Page, viewAs: ViewAs, tenant: Account): P
   await page.waitForURL(/\/projects$/);
   await page
     .getByRole('region', { name: 'Impersonation session' })
-    .getByText(`Viewing ${tenant.email} as Super Admin · read-only`)
+    .getByText(`Viewing ${tenant.email} as super admin · read-only`)
     .waitFor();
 }
 
@@ -384,7 +384,7 @@ export async function openSwitcher(page: Page) {
 
 /** The selector's create dialog. */
 export function createDialog(page: Page) {
-  return page.getByRole('dialog', { name: 'New Project' });
+  return page.getByRole('dialog', { name: 'New project' });
 }
 
 /** Counts the page's `POST /api/projects` requests from now on. */

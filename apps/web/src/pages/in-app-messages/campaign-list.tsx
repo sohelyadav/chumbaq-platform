@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import {
   Plus, MessageSquare, Play, Pause, Copy, Trash2,
-  Eye, MousePointer, TrendingUp, MoreVertical, Search,
-  Filter, ArrowUpDown,
+  Eye, MousePointer, MoreVertical, Search, Maximize, PanelBottom, PanelTop,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger,
@@ -19,33 +18,34 @@ import {
   usePauseMessage,
   useDuplicateMessage,
   useDeleteInAppMessage,
-  type InAppMessage,
   type MessageStatus,
 } from '@/hooks/use-in-app-messages';
+import { humanise } from '@/lib/labels';
 import { toast } from '@/components/ui/use-toast';
+import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { StatGrid, StatCard } from '@/components/stat-card';
+import { StatusBadge } from '@/components/status-badge';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { StatLoading, TableLoading } from '@/components/loading';
+import { useConfirm } from '@/components/confirm';
+import { formatNumber, formatPercent } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
-const STATUS_CONFIG: Record<MessageStatus, { label: string; className: string }> = {
-  draft: { label: 'Draft', className: 'bg-yellow-100 text-yellow-800 border-yellow-300' },
-  scheduled: { label: 'Scheduled', className: 'bg-blue-100 text-blue-800 border-blue-300' },
-  active: { label: 'Active', className: 'bg-green-100 text-green-800 border-green-300' },
-  paused: { label: 'Paused', className: 'bg-gray-100 text-gray-600 border-gray-300' },
-  completed: { label: 'Completed', className: 'bg-purple-100 text-purple-800 border-purple-300' },
-  archived: { label: 'Archived', className: 'bg-slate-100 text-slate-600 border-slate-300' },
-};
-
-const TYPE_LABELS: Record<string, string> = {
-  modal: '💬 Modal',
-  bottom_sheet: '📋 Bottom Sheet',
-  banner_top: '🔔 Top Banner',
-  banner_bottom: '📢 Bottom Banner',
-  fullscreen: '📱 Full Screen',
+const TYPE_LABELS: Record<string, { label: string; icon: LucideIcon }> = {
+  modal: { label: 'Modal', icon: MessageSquare },
+  bottom_sheet: { label: 'Bottom sheet', icon: PanelBottom },
+  banner_top: { label: 'Top banner', icon: PanelTop },
+  banner_bottom: { label: 'Bottom banner', icon: PanelBottom },
+  fullscreen: { label: 'Full screen', icon: Maximize },
 };
 
 const TRIGGER_LABELS: Record<string, string> = {
   immediate: 'Immediate (Push)',
-  on_event: 'On Event',
-  on_screen: 'On Screen',
-  on_app_open: 'App Open',
+  on_event: 'On event',
+  on_screen: 'On screen',
+  on_app_open: 'App open',
   scheduled: 'Scheduled',
 };
 
@@ -55,11 +55,12 @@ export default function InAppMessagesCampaignListPage() {
   const [statusFilter, setStatusFilter] = useState<MessageStatus | undefined>(undefined);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const { data, isLoading } = useInAppMessages(projectId, statusFilter);
+  const { data, isLoading, error, refetch } = useInAppMessages(projectId, statusFilter);
   const activateMutation = useActivateMessage(projectId!);
   const pauseMutation = usePauseMessage(projectId!);
   const duplicateMutation = useDuplicateMessage(projectId!);
   const deleteMutation = useDeleteInAppMessage(projectId!);
+  const confirm = useConfirm();
 
   const messages = data?.data?.filter((m) =>
     !searchQuery || m.name.toLowerCase().includes(searchQuery.toLowerCase()),
@@ -70,7 +71,7 @@ export default function InAppMessagesCampaignListPage() {
       await activateMutation.mutateAsync(id);
       toast({ title: 'Campaign activated' });
     } catch {
-      toast({ title: 'Failed to activate', variant: 'destructive' });
+      toast({ title: 'Could not activate', variant: 'destructive' });
     }
   };
 
@@ -79,7 +80,7 @@ export default function InAppMessagesCampaignListPage() {
       await pauseMutation.mutateAsync(id);
       toast({ title: 'Campaign paused' });
     } catch {
-      toast({ title: 'Failed to pause', variant: 'destructive' });
+      toast({ title: 'Could not pause', variant: 'destructive' });
     }
   };
 
@@ -88,17 +89,23 @@ export default function InAppMessagesCampaignListPage() {
       await duplicateMutation.mutateAsync(id);
       toast({ title: 'Campaign duplicated' });
     } catch {
-      toast({ title: 'Failed to duplicate', variant: 'destructive' });
+      toast({ title: 'Could not duplicate', variant: 'destructive' });
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this campaign?')) return;
+    const ok = await confirm({
+      title: 'Are you sure you want to delete this campaign?',
+      description: 'This cannot be undone.',
+      confirmLabel: 'Delete campaign',
+      destructive: true,
+    });
+    if (!ok) return;
     try {
       await deleteMutation.mutateAsync(id);
       toast({ title: 'Campaign deleted' });
     } catch (error: any) {
-      toast({ title: error?.message || 'Failed to delete', variant: 'destructive' });
+      toast({ title: error?.message || 'Could not delete', variant: 'destructive' });
     }
   };
 
@@ -112,124 +119,88 @@ export default function InAppMessagesCampaignListPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold">In-App Messages</h1>
-          <p className="text-muted-foreground mt-1">
-            Create and manage in-app messaging campaigns
-          </p>
-        </div>
-        <Button onClick={() => navigate(`/projects/${projectId}/in-app-messages/new`)}>
-          <Plus className="mr-2 h-4 w-4" /> New Campaign
-        </Button>
-      </div>
+    <Page>
+      <PageHeader
+        title="In-app messages"
+        description="Create and manage in-app messaging campaigns"
+        actions={
+          <Button onClick={() => navigate(`/projects/${projectId}/in-app-messages/new`)}>
+            <Plus /> New campaign
+          </Button>
+        }
+      />
 
-      {/* Stats Summary */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">Total Campaigns</p>
-                <p className="text-2xl font-bold">{data?.total ?? 0}</p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <MessageSquare className="h-5 w-5" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">Active</p>
-                <p className="text-2xl font-bold">
-                  {data?.data?.filter((m) => m.status === 'active').length ?? 0}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-green-100 text-green-600">
-                <Play className="h-5 w-5" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">Total Impressions</p>
-                <p className="text-2xl font-bold">
-                  {(data?.data?.reduce((sum, m) => sum + m.totalImpressions, 0) ?? 0).toLocaleString()}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-100 text-blue-600">
-                <Eye className="h-5 w-5" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-xs text-muted-foreground">Total Clicks</p>
-                <p className="text-2xl font-bold">
-                  {(data?.data?.reduce((sum, m) => sum + m.totalClicks, 0) ?? 0).toLocaleString()}
-                </p>
-              </div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-purple-100 text-purple-600">
-                <MousePointer className="h-5 w-5" />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+      {isLoading ? (
+        <StatLoading />
+      ) : error && !data ? (
+        <QueryError error={error} onRetry={() => refetch()} what="campaigns" />
+      ) : (
+        <StatGrid>
+          <StatCard label="Total campaigns" value={formatNumber(data?.total ?? 0)} icon={MessageSquare} />
+          <StatCard
+            label="Active"
+            value={formatNumber(data?.data?.filter((m) => m.status === 'active').length ?? 0)}
+            icon={Play}
+          />
+          <StatCard
+            label="Total impressions"
+            value={formatNumber(data?.data?.reduce((sum, m) => sum + m.totalImpressions, 0) ?? 0)}
+            icon={Eye}
+          />
+          <StatCard
+            label="Total clicks"
+            value={formatNumber(data?.data?.reduce((sum, m) => sum + m.totalClicks, 0) ?? 0)}
+            icon={MousePointer}
+          />
+        </StatGrid>
+      )}
 
-      {/* Filters */}
-      <div className="flex items-center gap-3">
-        <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative max-w-sm flex-1">
+          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input aria-label="Search campaigns"
             placeholder="Search campaigns..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            className="pl-9"
           />
         </div>
-        <div className="flex items-center gap-1">
-          {statusFilters.map((f) => (
-            <Button
-              key={f.label}
-              variant={statusFilter === f.value ? 'default' : 'ghost'}
-              size="sm"
-              className="h-8 text-xs"
-              onClick={() => setStatusFilter(f.value)}
-            >
-              {f.label}
-            </Button>
-          ))}
-        </div>
+        <Tabs
+          value={statusFilter ?? 'all'}
+          onValueChange={(v) => setStatusFilter(v === 'all' ? undefined : (v as MessageStatus))}
+        >
+          <TabsList switcher>
+            {statusFilters.map((f) => (
+              <TabsTrigger key={f.label} value={f.value ?? 'all'}>
+                {f.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
       </div>
 
-      {/* Table */}
-      {isLoading ? (
-        <Card>
-          <CardContent className="p-6">
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="h-14 animate-pulse rounded bg-muted" />
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      ) : (
-        <Card>
+      {!(error && !data) && (
+      <TableCard>
+        {isLoading ? (
+          <TableLoading columns={8} />
+        ) : messages.length === 0 && (searchQuery || statusFilter) ? (
+          <EmptyState icon={MessageSquare} title="No campaigns match this filter." />
+        ) : messages.length === 0 ? (
+          <EmptyState
+            icon={MessageSquare}
+            title="No campaigns yet"
+            action={
+              <Button asChild>
+                <Link to={`/projects/${projectId}/in-app-messages/new`}>
+                  <Plus /> Create your first campaign
+                </Link>
+              </Button>
+            }
+          />
+        ) : (
           <Table>
             <TableHeader>
-              <TableRow className="[&_th]:text-xs">
+              <TableRow>
                 <TableHead className="w-[280px]">Campaign</TableHead>
                 <TableHead>Type</TableHead>
                 <TableHead>Trigger</TableHead>
@@ -242,87 +213,77 @@ export default function InAppMessagesCampaignListPage() {
             </TableHeader>
             <TableBody>
               {messages.map((msg) => {
-                const ctr = msg.totalImpressions > 0
-                  ? ((msg.totalClicks / msg.totalImpressions) * 100).toFixed(1)
-                  : '0.0';
-                const statusCfg = STATUS_CONFIG[msg.status];
+                const type = TYPE_LABELS[msg.messageType];
 
                 return (
-                  <TableRow
-                    key={msg.id}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/projects/${projectId}/in-app-messages/${msg.id}`)}
-                  >
+                  <TableRow key={msg.id}>
                     <TableCell>
                       <div className="min-w-0">
-                        <p className="font-medium truncate">{msg.name}</p>
-                        <p className="text-xs text-muted-foreground truncate">{msg.title}</p>
+                        <Link
+                          to={`/projects/${projectId}/in-app-messages/${msg.id}`}
+                          className="block truncate font-medium hover:underline"
+                        >
+                          {msg.name}
+                        </Link>
+                        <p className="truncate text-xs text-muted-foreground">{msg.title}</p>
                       </div>
                     </TableCell>
                     <TableCell className="text-sm">
-                      {TYPE_LABELS[msg.messageType] || msg.messageType}
+                      {type ? (
+                        <span className="flex items-center gap-2">
+                          <type.icon className="size-4 text-muted-foreground" />
+                          {type.label}
+                        </span>
+                      ) : (
+                        humanise(msg.messageType)
+                      )}
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">
-                      {TRIGGER_LABELS[msg.triggerType] || msg.triggerType}
+                      {TRIGGER_LABELS[msg.triggerType] || humanise(msg.triggerType)}
                     </TableCell>
                     <TableCell>
-                      <Badge variant="outline" className={statusCfg.className}>
-                        {statusCfg.label}
-                      </Badge>
+                      <StatusBadge kind="inApp" status={msg.status} />
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {msg.totalImpressions.toLocaleString()}
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(msg.totalImpressions)}
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      {msg.totalClicks.toLocaleString()}
+                    <TableCell className="text-right tabular-nums">
+                      {formatNumber(msg.totalClicks)}
                     </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {ctr}%
+                    <TableCell className="text-right tabular-nums text-muted-foreground">
+                      {formatPercent(msg.totalClicks, msg.totalImpressions)}
                     </TableCell>
                     <TableCell>
                       <DropdownMenu>
-                        <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                          <Button variant="ghost" size="sm" className="h-8 w-8 p-0">
-                            <MoreVertical className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
+                        <Tip label={`Actions for ${msg.name}`}>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" aria-label={`Actions for ${msg.name}`}>
+                              <MoreVertical />
+                            </Button>
+                          </DropdownMenuTrigger>
+                        </Tip>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={(e) => {
-                            e.stopPropagation();
-                            navigate(`/projects/${projectId}/in-app-messages/${msg.id}/edit`);
-                          }}>
+                          <DropdownMenuItem onClick={() => navigate(`/projects/${projectId}/in-app-messages/${msg.id}/edit`)}>
                             Edit
                           </DropdownMenuItem>
                           {msg.status === 'draft' || msg.status === 'paused' ? (
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation();
-                              handleActivate(msg.id);
-                            }}>
-                              <Play className="mr-2 h-4 w-4" /> Activate
+                            <DropdownMenuItem onClick={() => handleActivate(msg.id)}>
+                              <Play className="size-4" /> Activate
                             </DropdownMenuItem>
                           ) : msg.status === 'active' ? (
-                            <DropdownMenuItem onClick={(e) => {
-                              e.stopPropagation();
-                              handlePause(msg.id);
-                            }}>
-                              <Pause className="mr-2 h-4 w-4" /> Pause
+                            <DropdownMenuItem onClick={() => handlePause(msg.id)}>
+                              <Pause className="size-4" /> Pause
                             </DropdownMenuItem>
                           ) : null}
-                          <DropdownMenuItem onClick={(e) => {
-                            e.stopPropagation();
-                            handleDuplicate(msg.id);
-                          }}>
-                            <Copy className="mr-2 h-4 w-4" /> Duplicate
+                          <DropdownMenuItem onClick={() => handleDuplicate(msg.id)}>
+                            <Copy className="size-4" /> Duplicate
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
                             className="text-destructive"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDelete(msg.id);
-                            }}
+                            onClick={() => handleDelete(msg.id)}
                           >
-                            <Trash2 className="mr-2 h-4 w-4" /> Delete
+                            <Trash2 className="size-4" /> Delete
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
@@ -330,27 +291,11 @@ export default function InAppMessagesCampaignListPage() {
                   </TableRow>
                 );
               })}
-              {messages.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={8} className="h-32 text-center">
-                    <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                      <MessageSquare className="h-8 w-8 opacity-50" />
-                      <p>No campaigns yet</p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => navigate(`/projects/${projectId}/in-app-messages/new`)}
-                      >
-                        <Plus className="mr-1 h-3 w-3" /> Create your first campaign
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
-        </Card>
+        )}
+      </TableCard>
       )}
-    </div>
+    </Page>
   );
 }

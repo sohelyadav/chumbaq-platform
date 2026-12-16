@@ -311,10 +311,12 @@ export async function subscriptionRow(providerSubscriptionId: string): Promise<S
 
 // ------------------------------------------------------------------ the page
 
-/** The day as the billing page writes it, in UTC (specs pin the browser's time zone to UTC). */
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** The day as the billing page writes it ("27 Nov 2026"), in UTC (specs pin the browser's time zone to UTC). */
 export function longDate(at: number | string | Date): string {
   const date = typeof at === 'number' ? new Date(at * 1000) : new Date(at);
-  return date.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  return `${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]} ${date.getUTCFullYear()}`;
 }
 
 /** The first card on the page: the account's plan, state and usage. */

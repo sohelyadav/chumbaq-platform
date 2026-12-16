@@ -1,5 +1,6 @@
 import type { AccountActivityResponse, AccountActivityType, AccountSession } from '@chumbaq/shared';
 import { apiDelete, apiGet } from './api';
+import { formatDateTime } from './format';
 
 export const SESSIONS_QUERY_KEY = ['account-sessions'];
 export const ACTIVITY_QUERY_KEY = ['account-activity'];
@@ -40,6 +41,4 @@ export const ALERT_TYPES = new Set<AccountActivityType>([
   'factors_reset.completed',
 ]);
 
-export function formatWhen(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
-}
+export const formatWhen = formatDateTime;

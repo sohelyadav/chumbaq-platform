@@ -4,6 +4,7 @@ import {
   Param,
   Query,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RequireProjectPermission } from '../project-access/require-project-permission.decorator';
@@ -69,7 +70,7 @@ export class AttributionController {
   @Get('projects/:projectId/conversions/:conversionId/attribution')
   async getConversionAttribution(
     @Param('projectId') projectId: string,
-    @Param('conversionId') conversionId: string,
+    @Param('conversionId', ParseUUIDPipe) conversionId: string,
   ) {
     return this.attributionService.getConversionAttribution(projectId, conversionId);
   }

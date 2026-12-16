@@ -148,7 +148,7 @@ async function totpTenantWithStaleLink(page: Page, ip: string, label: string): P
   await page.getByRole('button', { name: LOST_DEVICE }).click();
   await page.getByLabel('Recovery code').fill(totp.recoveryCodes[0]);
   await page.getByRole('button', { name: 'Use recovery code' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   await withStaffLink(page, account, { stale: true });
   return { account, totp, since };
 }
@@ -438,7 +438,7 @@ test('AUTH-217 a mistyped address on the first submit is stopped by the browser,
     if (index < 2) await page.reload();
     await email.fill(value);
     await page.getByLabel('Password', { exact: true }).fill('x');
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
+    await page.getByRole('button', { name: 'Sign in', exact: true }).click();
     expect(await email.evaluate((e) => (e as HTMLInputElement).validity.typeMismatch)).toBe(true);
     expect(await email.evaluate((e) => (e as HTMLInputElement).validationMessage)).not.toBe('');
     await expect(errors).toHaveCount(0);
@@ -448,7 +448,7 @@ test('AUTH-217 a mistyped address on the first submit is stopped by the browser,
   await page.reload();
   await email.fill('a@b');
   await page.getByLabel('Password', { exact: true }).fill('x');
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   expect(await email.evaluate((e) => (e as HTMLInputElement).validity.valid)).toBe(true);
   await expect(page.getByText('Invalid email address', { exact: true })).toBeVisible();
   expect(sent).toHaveLength(0);
@@ -465,7 +465,7 @@ test("AUTH-223 a tenant's passkey without user verification works as a second fa
   await submitLogin(page, account.email, account.password);
   await page.getByRole('button', { name: 'Use passkey' }).click();
   expect(((await (await offered).json()) as { data: { userVerification: string } }).data.userVerification).toBe('preferred');
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
   const [session] = await sessionsSince(account.userId, since);
   expect(session.amr).toEqual(['pwd', 'webauthn']);
 
@@ -492,7 +492,7 @@ test("AUTH-223 a tenant's passkey without user verification works as a second fa
   await expect(page.getByText(PROMPT_CANCELLED, { exact: true }).or(page.getByText(PASSKEY_REFUSED, { exact: true }))).toBeVisible({
     timeout: 75_000,
   });
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   for (const request of verifies) expect((await request.response())?.status()).toBe(401);
 });
 
@@ -510,7 +510,7 @@ test('AUTH-225 the recovery-code link disappears once every code is used', async
   await expect(page.getByRole('button', { name: LOST_DEVICE })).toHaveCount(0);
   await page.getByLabel('Code from your authenticator app').fill(await freshTotpCode(totp));
   await page.getByRole('button', { name: 'Confirm' }).click();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
   await withStaffLink(page, account, { stale: true });
   await bannerCancel(page).click();
@@ -608,7 +608,7 @@ test('AUTH-228 an authenticator secret that cannot be decrypted answers 503, on 
     await page.getByRole('button', { name: LOST_DEVICE }).click();
     await page.getByLabel('Recovery code').fill(totp.recoveryCodes[0]);
     await page.getByRole('button', { name: 'Use recovery code' }).click();
-    await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 
     // 3. The dialog says the same and stays open.
     await withStaffLink(page, account, { stale: true });
@@ -668,7 +668,7 @@ test('AUTH-232 suspension or a 503 at the second step stays on the step', async 
   await expect(page.getByRole('alert')).toHaveText(NOT_AVAILABLE);
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole('button', { name: 'Start again' }).click();
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   await restore();
 
   // A passkey tenant, in a browser of its own.
@@ -693,7 +693,7 @@ test('AUTH-232 suspension or a 503 at the second step stays on the step', async 
     const [after] = await customerPasskeyRows(keyed.userId);
     expect(Number(after.counter)).toBeGreaterThan(Number(key.counter));
     await keyPage.getByRole('button', { name: 'Start again' }).click();
-    await expect(keyPage.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+    await expect(keyPage.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   } finally {
     await context.close();
   }
@@ -789,7 +789,7 @@ test('AUTH-240 a throttled refresh during page load does not sign out', async ({
   });
   await page.reload();
   await expect(page).toHaveURL(/\/login$/);
-  await expect(page.getByRole('heading', { name: 'Login to your account' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
   expect(await notes()).toEqual(before);
   expect((await refreshCookie(page))?.value).toBe(cookieBefore!.value);
 
@@ -798,7 +798,7 @@ test('AUTH-240 a throttled refresh during page load does not sign out', async ({
   await page.reload();
   expect((await restored).status()).toBe(200);
   await expect(page).toHaveURL(/\/projects$/);
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toBeVisible();
 });
 
 test('AUTH-241 a refresh that succeeds while /auth/me fails keeps the session on this browser', async ({ page, clientIp }) => {
@@ -818,6 +818,10 @@ test('AUTH-241 a refresh that succeeds while /auth/me fails keeps the session on
     expect((await refreshed).status()).toBe(200);
     await expect(page).toHaveURL(/\/login$/);
     await page.unrouteAll();
+    // The app's own navigation to /login can still be in flight: reload only once it has settled.
+    await expect(page.getByRole('heading', { name: 'Sign in to Chumbaq' })).toBeVisible();
+    await page.waitForLoadState('load');
+    await page.waitForLoadState('networkidle');
 
     const refreshes = recordRequests(page, '/api/auth/refresh');
     await page.reload();

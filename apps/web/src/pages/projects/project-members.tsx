@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react';
-import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
-import { Check, Copy, History, Mail, RotateCw, Trash2, UserPlus, Users, X } from 'lucide-react';
+import { Check, Copy, History, Mail, MoreVertical, RotateCw, Trash2, UserPlus, X } from 'lucide-react';
 import type { CreatedInvitation, ProjectMember, ProjectRole } from '@chumbaq/shared';
 import { Badge } from '@/components/ui/badge';
+import { humanise } from '@/lib/labels';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {
   Dialog,
   DialogContent,
@@ -34,6 +38,12 @@ import {
 } from '@/hooks/use-project-members';
 import { useProjects } from '@/hooks/use-projects';
 import { copyText } from '@/lib/clipboard';
+import { TableCard } from '@/components/table-card';
+import { Page, PageHeader } from '@/components/page';
+import { EmptyState } from '@/components/empty-state';
+import { QueryError } from '@/components/query-error';
+import { TableLoading } from '@/components/loading';
+import { formatDate } from '@/lib/format';
 import {
   ROLE_DESCRIPTIONS,
   assignableRoles,
@@ -44,11 +54,12 @@ import {
   seatLabel,
   seatRefusalStands,
 } from '@/lib/project-role';
+import { Tip } from '@/components/tip';
 
 const SEAT_LIMIT_MESSAGE = 'Your plan has no free seats. Upgrade to invite teammates.';
 
 function RoleBadge({ role }: { role: ProjectRole }) {
-  return <Badge variant={role === 'member' ? 'outline' : 'default'}>{roleLabel(role)}</Badge>;
+  return <Badge variant="outline">{humanise(role)}</Badge>;
 }
 
 function RolePicker({
@@ -92,8 +103,8 @@ export default function ProjectMembersPage() {
   const manages = can(project, 'members.manage');
   const myRole = project?.role ?? 'member';
 
-  const { data: membersResponse, isLoading } = useProjectMembers(projectId);
-  const { data: invitations } = useProjectInvitations(projectId, manages);
+  const { data: membersResponse, isLoading, error, refetch } = useProjectMembers(projectId);
+  const { data: invitations, error: invitationsError, refetch: refetchInvitations } = useProjectInvitations(projectId, manages);
   const changeRole = useChangeMemberRole(projectId);
   const removeMember = useRemoveMember(projectId);
   const createInvitation = useCreateInvitation(projectId);
@@ -218,45 +229,46 @@ export default function ProjectMembersPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-3xl font-bold">Members</h1>
-        <p className="text-muted-foreground mt-1">
-          People who can open this project, and what their role lets them do.
-        </p>
-        {seats && <p className="text-sm text-muted-foreground mt-1">{seatLabel(seats)}</p>}
-        {can(project, 'activity.view') && (
-          <p className="text-sm mt-1">
-            <Link to={`/projects/${projectId}/activity?group=team`} className="inline-flex items-center gap-1 text-primary hover:underline">
-              <History className="h-3.5 w-3.5" />
-              See who changed the team
-            </Link>
-          </p>
-        )}
-      </div>
+    <Page>
+      <PageHeader
+        title="Members"
+        description={
+          <>
+            People who can open this project, and what their role lets them do.
+            {seats && <span className="mt-1 block">{seatLabel(seats)}</span>}
+            {can(project, 'activity.view') && (
+              <span className="mt-1 block">
+                <Link
+                  to={`/projects/${projectId}/activity?group=team`}
+                  className="inline-flex items-center gap-1 text-primary hover:underline"
+                >
+                  <History className="size-4" />
+                  See who changed the team
+                </Link>
+              </span>
+            )}
+          </>
+        }
+      />
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Users className="h-5 w-5" />
+      <TableCard
+        title={
+          <>
             Members
             {membersResponse && (
-              <span className="text-sm font-normal text-muted-foreground">({members.length})</span>
+              <span className="ml-2 text-sm font-normal text-muted-foreground">({members.length})</span>
             )}
-          </CardTitle>
-          <CardDescription>
-            Owners can do everything. Admins manage channels, keys and members, but not owners. Members
-            work with links, campaigns and people.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {isLoading ? (
-            <div className="space-y-3">
-              {[...Array(3)].map((_, i) => (
-                <div key={i} className="h-12 animate-pulse rounded bg-muted" />
-              ))}
-            </div>
-          ) : (
+          </>
+        }
+        description="Owners can do everything. Admins manage channels, keys and members, but not owners. Members work with links, campaigns and people."
+      >
+        {isLoading ? (
+          <TableLoading columns={3} rows={3} />
+        ) : error && !membersResponse ? (
+          <div className="p-6">
+            <QueryError error={error} onRetry={() => refetch()} what="members" />
+          </div>
+        ) : (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -275,7 +287,7 @@ export default function ProjectMembersPage() {
                   return (
                     <TableRow key={member.userId}>
                       <TableCell>
-                        <p className="font-medium text-sm">
+                        <p className="text-sm font-medium">
                           {member.name || member.email}
                           {isMe && <span className="ml-1.5 text-xs text-muted-foreground">(you)</span>}
                         </p>
@@ -297,20 +309,22 @@ export default function ProjectMembersPage() {
                         </div>
                       </TableCell>
                       <TableCell className="text-sm text-muted-foreground">
-                        {format(new Date(member.createdAt), 'MMM d, yyyy')}
+                        {formatDate(member.createdAt)}
                       </TableCell>
                       {manages && (
                         <TableCell>
                           {editable && (
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                              aria-label={`Remove ${member.name || member.email}`}
-                              onClick={() => setRemoving(member)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            <Tip label="Remove">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  className="text-muted-foreground hover:text-destructive"
+                                  aria-label={`Remove ${member.name || member.email}`}
+                                  onClick={() => setRemoving(member)}
+                                >
+                                  <Trash2 />
+                                </Button>
+                              </Tip>
                           )}
                         </TableCell>
                       )}
@@ -319,25 +333,21 @@ export default function ProjectMembersPage() {
                 })}
               </TableBody>
             </Table>
-          )}
-        </CardContent>
-      </Card>
+        )}
+      </TableCard>
 
       {manages && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Mail className="h-5 w-5" />
-              Pending invites
-            </CardTitle>
-            <CardDescription>
-              Each link works once and for 7 days. Resending makes a new link and the old one stops working.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {!invitations || invitations.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No pending invites.</p>
-            ) : (
+        <TableCard
+          title="Pending invites"
+          description="Each link works once and for 7 days. Resending makes a new link and the old one stops working."
+        >
+          {invitationsError && !invitations ? (
+            <div className="p-6">
+              <QueryError error={invitationsError} onRetry={() => refetchInvitations()} what="invites" />
+            </div>
+          ) : !invitations || invitations.length === 0 ? (
+            <EmptyState icon={Mail} title="No pending invites." />
+          ) : (
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -364,35 +374,35 @@ export default function ProjectMembersPage() {
                           {invitation.expired ? (
                             <Badge variant="outline">Expired</Badge>
                           ) : (
-                            format(new Date(invitation.expiresAt), 'MMM d, yyyy')
+                            formatDate(invitation.expiresAt)
                           )}
                         </TableCell>
                         <TableCell>
                           {mayChange && (
-                            <div className="flex items-center justify-end gap-1">
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8"
-                                aria-label={`Resend the invite to ${invitation.email}`}
-                                title="Resend"
-                                disabled={resendInvitation.isPending}
-                                onClick={() => void handleResend(invitation.id)}
-                              >
-                                <RotateCw className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-8 w-8 hover:text-destructive"
-                                aria-label={`Cancel the invite to ${invitation.email}`}
-                                title="Cancel invite"
-                                disabled={revokeInvitation.isPending}
-                                onClick={() => void handleRevoke(invitation.id)}
-                              >
-                                <X className="h-4 w-4" />
-                              </Button>
-                            </div>
+                            <DropdownMenu>
+                              <Tip label={`Actions for ${invitation.email}`}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button variant="ghost" size="icon" aria-label={`Actions for ${invitation.email}`}>
+                                    <MoreVertical />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                              </Tip>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuItem
+                                  disabled={resendInvitation.isPending}
+                                  onClick={() => void handleResend(invitation.id)}
+                                >
+                                  <RotateCw className="size-4" /> Resend
+                                </DropdownMenuItem>
+                                <DropdownMenuItem
+                                  className="text-destructive"
+                                  disabled={revokeInvitation.isPending}
+                                  onClick={() => void handleRevoke(invitation.id)}
+                                >
+                                  <X className="size-4" /> Cancel invite
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           )}
                         </TableCell>
                       </TableRow>
@@ -400,28 +410,27 @@ export default function ProjectMembersPage() {
                   })}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
-        </Card>
+          )}
+        </TableCard>
       )}
 
       {manages && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <UserPlus className="h-5 w-5" />
+              <UserPlus className="size-4" />
               Invite
             </CardTitle>
             <CardDescription>They join with this role once they accept with that email address.</CardDescription>
           </CardHeader>
           <CardContent>
             {full ? (
-              <div role="status" className="rounded-md border bg-muted/40 px-4 py-3 text-sm">
-                <p className="font-medium">Upgrade to invite teammates</p>
-                <p className="text-muted-foreground mt-1">
+              <Alert role="status">
+                <AlertTitle>Upgrade to invite teammates</AlertTitle>
+                <AlertDescription>
                   Every seat on this plan is taken. Remove someone or cancel a pending invite to free one.
-                </p>
-              </div>
+                </AlertDescription>
+              </Alert>
             ) : (
               <form onSubmit={handleInvite} className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
@@ -443,9 +452,9 @@ export default function ProjectMembersPage() {
                 </div>
                 <p className="text-xs text-muted-foreground">{ROLE_DESCRIPTIONS[inviteRole]}</p>
                 {inviteError && (
-                  <p role="alert" className="text-sm text-destructive">
-                    {inviteError}
-                  </p>
+                  <Alert variant="destructive">
+                    <AlertDescription>{inviteError}</AlertDescription>
+                  </Alert>
                 )}
                 <Button type="submit" disabled={createInvitation.isPending}>
                   {createInvitation.isPending ? 'Inviting...' : 'Send invite'}
@@ -473,17 +482,19 @@ export default function ProjectMembersPage() {
           )}
           {created && (
             <div className="flex items-center gap-2">
-              <code className="flex-1 p-3 bg-muted rounded text-sm font-mono break-all select-all">
+              <code className="flex-1 select-all break-all rounded bg-muted p-3 font-mono text-sm">
                 {created.inviteUrl}
               </code>
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Copy invite link"
-                onClick={() => void handleCopy(created.inviteUrl)}
-              >
-                {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              </Button>
+              <Tip label="Copy invite link">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Copy invite link"
+                  onClick={() => void handleCopy(created.inviteUrl)}
+                >
+                  {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                </Button>
+              </Tip>
             </div>
           )}
           <p className="text-xs text-muted-foreground">
@@ -515,6 +526,6 @@ export default function ProjectMembersPage() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }

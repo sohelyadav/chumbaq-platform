@@ -10,6 +10,7 @@ import {
   BadRequestException,
   NotFoundException,
   Req,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ProjectSuspensionService, TEST_SEND_SUSPENDED } from '../projects/project-suspension.service';
 import type { Request } from 'express';
@@ -38,6 +39,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { activityContext } from '../project-activity/activity-context';
 import { requesterOf } from '../project-activity/messaging-activity';
 import { queryLimit } from '../../common/query-limit';
+import { PersonIdPipe } from '../people/person-id.pipe';
 
 @Controller('push-notifications')
 @UseGuards(JwtAuthGuard)
@@ -56,7 +58,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('project.read')
   async getExperimentReport(
     @Param('projectId') projectId: string,
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', ParseUUIDPipe) campaignId: string,
   ) {
     return this.pushAnalyticsService.getExperimentReport(projectId, campaignId);
   }
@@ -65,7 +67,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('project.read')
   async getCampaignReport(
     @Param('projectId') projectId: string,
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', ParseUUIDPipe) campaignId: string,
   ) {
     return this.pushAnalyticsService.getCampaignReport(projectId, campaignId);
   }
@@ -203,7 +205,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('people.read')
   async getPersonHistory(
     @Param('projectId') projectId: string,
-    @Param('personId') personId: string,
+    @Param('personId', PersonIdPipe) personId: string,
   ) {
     const [identity] = await this.identityService.findByIds([personId]);
     // Checked against the project as well as existing: an id from another
@@ -271,7 +273,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('messaging.write')
   async cancelScheduled(
     @Param('projectId') projectId: string,
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', ParseUUIDPipe) campaignId: string,
     @CurrentUser('userId') userId: string,
     @Req() req: Request,
   ) {
@@ -282,7 +284,7 @@ export class PushNotificationsController {
   @RequireProjectPermission('project.read')
   async getCampaign(
     @Param('projectId') projectId: string,
-    @Param('campaignId') campaignId: string,
+    @Param('campaignId', ParseUUIDPipe) campaignId: string,
   ) {
     return this.pushNotificationsService.getCampaign(projectId, campaignId);
   }

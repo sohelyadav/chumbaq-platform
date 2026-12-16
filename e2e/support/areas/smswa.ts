@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from 'crypto';
 import { expect, type Browser, type Locator, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { shownDate } from '../format';
 import { adminApi, enrolAndSignInStaff } from '../admin';
 import { api, apiUrl, createAccount, createApiKey, createProject, newClientIp, type Account, type Project } from '../api';
 import {
@@ -17,6 +18,7 @@ import { newPersonContext } from '../fixtures';
 import { stubCalls, type StubProvider } from '../provider-stub';
 import { hubSignature, interaktSignature, publicApiUrl, twilioSignature } from '../signing';
 import { assertE2eDatabase, stackEnv } from '../stack';
+import { statValue as hookValue } from '../stat-tile';
 
 /**
  * Helpers for the SMS and WhatsApp specs (SMSWA): projects with a sender and a seeded
@@ -343,7 +345,7 @@ export async function openSms(page: Page, projectId: string, tab: 'Campaigns' | 
 export function card(page: Page, title: string): Locator {
   return page
     .locator('[data-slot="card"]')
-    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title}\\s*$`) }) });
+    .filter({ has: page.locator('[data-slot="card-title"]', { hasText: new RegExp(`^\\s*${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*$`) }) });
 }
 
 /** The "STOP and START replies" block of the Twilio card. */
@@ -356,9 +358,9 @@ export function reachLine(page: Page): Locator {
   return page.locator('p').filter({ has: page.locator('svg.lucide-users') });
 }
 
-/** Date as the suppression list shows it (date-fns `MMM d, yyyy`), in this machine's zone. */
+/** Date as the suppression list shows it ("27 Nov 2026"), in this machine's zone. */
 export function sinceLabel(at: string | Date): string {
-  return new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return shownDate(new Date(at));
 }
 
 // ---- View-as
@@ -700,7 +702,7 @@ export async function traitSegment(as: Caller, projectId: string, value: string,
 /** Opens the SMS composer and waits for the project's SMS settings to have loaded. */
 export async function openSmsComposer(page: Page, projectId: string, sender = DEFAULT_SENDER): Promise<void> {
   await page.goto(`/projects/${projectId}/sms/new`);
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
   await expect(card(page, 'Preview').getByText(`From ${sender}. Tokens are filled in per person.`, { exact: true })).toBeVisible();
 }
 
@@ -953,8 +955,5 @@ export async function seedDetailRow(projectId: string, channel: 'sms' | 'whatsap
 
 /** An engagement card of the campaign detail page by its label (`Delivered`, `Read`, ...). */
 export function engagementValue(page: Page, label: string): Locator {
-  return card(page, 'Engagement')
-    .locator('div.rounded-lg.border')
-    .filter({ has: page.locator('div.text-xs', { hasText: new RegExp(`^\\s*${label}\\s*$`) }) })
-    .locator('p.text-2xl');
+  return hookValue(card(page, 'Engagement'), label);
 }

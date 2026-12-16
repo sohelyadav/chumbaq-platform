@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useParams } from 'react-router-dom';
+import { Spinner } from '@/components/loading';
 
 export default function ShortRedirectPage() {
   const { shortCode } = useParams<{ shortCode: string }>();
@@ -11,8 +12,8 @@ export default function ShortRedirectPage() {
   }, [shortCode]);
 
   return (
-    <div className="flex items-center justify-center min-h-screen">
-      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+    <div className="flex min-h-screen items-center justify-center">
+      <Spinner className="size-8" />
     </div>
   );
 }

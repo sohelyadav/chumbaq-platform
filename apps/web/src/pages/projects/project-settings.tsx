@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { ArrowLeft, LogOut, Trash2, Wallet } from 'lucide-react';
-import { format } from 'date-fns';
+import { Copy, FolderOpen, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import { SelectContent, SelectItem, SelectRoot as Select, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useProject, useUpdateProject, useDeleteProject, useVerifyDomain } from '@/hooks/use-projects';
@@ -26,6 +27,14 @@ import {
 import { useAuth } from '@/hooks/use-auth';
 import { can } from '@/lib/project-role';
 import { toast } from '@/components/ui/use-toast';
+import { Page, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
+import { copyText } from '@/lib/clipboard';
+import { formatDate } from '@/lib/format';
+import { Tip } from '@/components/tip';
 
 const projectSchema = z.object({
   name: z.string().min(1, 'Name is required'),
@@ -45,14 +54,14 @@ type ProjectForm = z.infer<typeof projectSchema>;
 export default function ProjectSettingsPage() {
   const { projectId } = useParams<{ projectId: string }>();
   const navigate = useNavigate();
-  const { data: project, isLoading } = useProject(projectId);
+  const { data: project, isLoading, error, refetch } = useProject(projectId);
   const updateProject = useUpdateProject(projectId!);
   const deleteProject = useDeleteProject(projectId!);
   const [showDelete, setShowDelete] = useState(false);
   const [showLeave, setShowLeave] = useState(false);
   const [billingTarget, setBillingTarget] = useState<string>('');
   const { user } = useAuth();
-  const { data: membersResponse } = useProjectMembers(projectId);
+  const { data: membersResponse, error: membersError, refetch: refetchMembers } = useProjectMembers(projectId);
   const offerBilling = useOfferBilling(projectId!);
   const cancelBillingOffer = useCancelBillingOffer(projectId!);
   const acceptBilling = useAcceptBilling(projectId!);
@@ -163,7 +172,7 @@ export default function ProjectSettingsPage() {
       });
       toast({ title: 'Project updated' });
     } catch {
-      toast({ title: 'Error', description: 'Failed to update project', variant: 'destructive' });
+      toast({ title: 'Error', description: 'Could not update project', variant: 'destructive' });
     }
   };
 
@@ -178,43 +187,41 @@ export default function ProjectSettingsPage() {
     setShowDelete(false);
   };
 
-  if (isLoading) {
+  if (isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (error && !project && !isNotFound(error)) {
     return (
-      <div className="space-y-6 max-w-3xl">
-        <div className="h-8 w-48 animate-pulse rounded bg-muted" />
-        <Card>
-          <CardContent className="p-6">
-            <div className="h-60 animate-pulse rounded bg-muted" />
-          </CardContent>
-        </Card>
-      </div>
+      <Page width="narrow">
+        <QueryError error={error} onRetry={() => refetch()} what="this project" />
+      </Page>
     );
   }
 
   if (!project) {
     return (
-      <div className="space-y-6">
-        <h1 className="text-3xl font-bold">Project not found</h1>
-        <Button variant="outline" onClick={() => navigate('/')}>
-          Back to projects
-        </Button>
-      </div>
+      <Page width="narrow">
+        <EmptyState
+          icon={FolderOpen}
+          title="Project not found"
+          action={
+            <Button variant="outline" onClick={() => navigate('/')}>
+              Back to projects
+            </Button>
+          }
+        />
+      </Page>
     );
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-3xl font-bold">{project.name}</h1>
-      </div>
+    <Page width="narrow">
+      <PageHeader title="Project settings" />
 
       {!administers && (
-        <p role="status" className="rounded-md border bg-muted/40 px-4 py-3 text-sm text-muted-foreground">
-          Only owners can change these settings.
-        </p>
+        <Alert role="status">
+          <AlertDescription>Only owners can change these settings.</AlertDescription>
+        </Alert>
       )}
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -228,23 +235,23 @@ export default function ProjectSettingsPage() {
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Project Name</Label>
-                <Input {...register('name')} />
-                {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
+                <Label htmlFor="project-settings-project-name">Project name</Label>
+                <Input id="project-settings-project-name" {...register('name')} />
+                {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="project-domain">Domain (optional)</Label>
                 <Input id="project-domain" placeholder="example.com" {...register('domain')} />
                 <p className="text-xs text-muted-foreground">Only needed for app links.</p>
-                {errors.domain && <p className="text-sm text-destructive">{errors.domain.message}</p>}
+                {errors.domain && <p className="text-xs text-destructive">{errors.domain.message}</p>}
               </div>
             </div>
             <DomainProof projectId={projectId as string} />
             <div className="space-y-2">
-              <Label>Web Fallback URL</Label>
-              <Input placeholder="https://example.com" {...register('webFallbackUrl')} />
+              <Label htmlFor="project-settings-web-fallback-url">Web fallback URL</Label>
+              <Input id="project-settings-web-fallback-url" placeholder="https://example.com" {...register('webFallbackUrl')} />
               {errors.webFallbackUrl && (
-                <p className="text-sm text-destructive">{errors.webFallbackUrl.message}</p>
+                <p className="text-xs text-destructive">{errors.webFallbackUrl.message}</p>
               )}
             </div>
           </CardContent>
@@ -253,28 +260,28 @@ export default function ProjectSettingsPage() {
         {/* iOS Config */}
         <Card>
           <CardHeader>
-            <CardTitle>iOS Configuration</CardTitle>
+            <CardTitle>iOS configuration</CardTitle>
             <CardDescription>Configure iOS app settings for deep linking</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Bundle ID</Label>
-                <Input placeholder="com.example.myapp" {...register('iosBundleId')} />
+                <Label htmlFor="project-settings-bundle-id">Bundle ID</Label>
+                <Input id="project-settings-bundle-id" placeholder="com.example.myapp" {...register('iosBundleId')} />
               </div>
               <div className="space-y-2">
-                <Label>Team ID</Label>
-                <Input placeholder="ABCDE12345" {...register('iosTeamId')} />
+                <Label htmlFor="project-settings-team-id">Team ID</Label>
+                <Input id="project-settings-team-id" placeholder="ABCDE12345" {...register('iosTeamId')} />
               </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>App Store URL</Label>
-                <Input placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
+                <Label htmlFor="project-settings-app-store-url">App Store URL</Label>
+                <Input id="project-settings-app-store-url" placeholder="https://apps.apple.com/app/..." {...register('iosAppStoreUrl')} />
               </div>
               <div className="space-y-2">
-                <Label>App Store ID</Label>
-                <Input placeholder="123456789" {...register('iosAppStoreId')} />
+                <Label htmlFor="project-settings-app-store-id">App Store ID</Label>
+                <Input id="project-settings-app-store-id" placeholder="123456789" {...register('iosAppStoreId')} />
               </div>
             </div>
           </CardContent>
@@ -283,26 +290,27 @@ export default function ProjectSettingsPage() {
         {/* Android Config */}
         <Card>
           <CardHeader>
-            <CardTitle>Android Configuration</CardTitle>
+            <CardTitle>Android configuration</CardTitle>
             <CardDescription>Configure Android app settings for deep linking</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Package Name</Label>
-                <Input placeholder="com.example.myapp" {...register('androidPackageName')} />
+                <Label htmlFor="project-settings-package-name">Package name</Label>
+                <Input id="project-settings-package-name" placeholder="com.example.myapp" {...register('androidPackageName')} />
               </div>
               <div className="space-y-2">
-                <Label>Play Store URL</Label>
+                <Label htmlFor="project-settings-play-store-url">Play Store URL</Label>
                 <Input
+                  id="project-settings-play-store-url"
                   placeholder="https://play.google.com/store/apps/details?id=..."
                   {...register('androidPlayStoreUrl')}
                 />
               </div>
             </div>
             <div className="space-y-2">
-              <Label>SHA-256 Fingerprints</Label>
-              <Input
+              <Label htmlFor="project-settings-sha-256-fingerprints">SHA-256 fingerprints</Label>
+              <Input id="project-settings-sha-256-fingerprints"
                 placeholder="AA:BB:CC:DD:..."
                 {...register('androidSha256Fingerprints')}
               />
@@ -319,7 +327,7 @@ export default function ProjectSettingsPage() {
         {administers && (
           <div className="flex gap-3">
             <Button type="submit" disabled={isSubmitting}>
-              {isSubmitting ? 'Saving...' : 'Save Changes'}
+              {isSubmitting ? 'Saving...' : 'Save changes'}
             </Button>
           </div>
         )}
@@ -330,12 +338,10 @@ export default function ProjectSettingsPage() {
       {offerIsMine && billingOffer && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" /> Take over billing
-            </CardTitle>
+            <CardTitle>Take over billing</CardTitle>
             <CardDescription>
               You have been offered billing ownership of this project, until{' '}
-              {format(new Date(billingOffer.expiresAt), 'MMM d, yyyy')}. It then counts towards your
+              {formatDate(billingOffer.expiresAt)}. It then counts towards your
               project limit and its members use your seats.
             </CardDescription>
           </CardHeader>
@@ -353,9 +359,7 @@ export default function ProjectSettingsPage() {
       {administers && project.isBillingOwner && (
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Wallet className="h-5 w-5" /> Billing owner
-            </CardTitle>
+            <CardTitle>Billing owner</CardTitle>
             <CardDescription>
               This project is billed to you. You can hand billing to another owner; it moves once they accept.
             </CardDescription>
@@ -365,12 +369,18 @@ export default function ProjectSettingsPage() {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">
                   Offered to {offeredTo?.name || offeredTo?.email || 'another owner'}, until{' '}
-                  {format(new Date(billingOffer.expiresAt), 'MMM d, yyyy')}.
+                  {formatDate(billingOffer.expiresAt)}.
                 </p>
                 <Button variant="outline" onClick={() => void handleCancelOffer()} disabled={cancelBillingOffer.isPending}>
                   Cancel offer
                 </Button>
               </div>
+            ) : !membersResponse ? (
+              membersError ? (
+                <QueryError error={membersError} onRetry={() => refetchMembers()} what="the project's members" />
+              ) : (
+                <Skeleton className="h-9 w-64" aria-busy="true" />
+              )
             ) : otherOwners.length === 0 ? (
               <p className="text-sm text-muted-foreground">
                 Billing can only move to another owner. Make someone an owner on the Members page first.
@@ -400,9 +410,7 @@ export default function ProjectSettingsPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <LogOut className="h-5 w-5" /> Leave project
-          </CardTitle>
+          <CardTitle>Leave project</CardTitle>
           <CardDescription>
             {project.isBillingOwner
               ? 'This project is billed to you, so you cannot leave it. Move billing to another owner first.'
@@ -421,14 +429,14 @@ export default function ProjectSettingsPage() {
       {administers && (
         <Card className="border-destructive/50">
           <CardHeader>
-            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardTitle className="text-destructive">Danger zone</CardTitle>
             <CardDescription>
               Deleting a project will also delete all its links and analytics data.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <Button variant="destructive" type="button" onClick={() => setShowDelete(true)}>
-              <Trash2 className="mr-2 h-4 w-4" /> Delete Project
+              <Trash2 /> Delete project
             </Button>
           </CardContent>
         </Card>
@@ -456,7 +464,7 @@ export default function ProjectSettingsPage() {
       <Dialog open={showDelete} onOpenChange={setShowDelete}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Delete Project</DialogTitle>
+            <DialogTitle>Delete project</DialogTitle>
             <DialogDescription>
               Are you sure you want to delete &quot;{project.name}&quot;? This will permanently
               delete all links and analytics data. This action cannot be undone.
@@ -467,12 +475,12 @@ export default function ProjectSettingsPage() {
               Cancel
             </Button>
             <Button variant="destructive" onClick={handleDelete} disabled={deleteProject.isPending}>
-              {deleteProject.isPending ? 'Deleting...' : 'Delete Project'}
+              {deleteProject.isPending ? 'Deleting...' : 'Delete project'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </Page>
   );
 }
 
@@ -493,12 +501,13 @@ function DomainProof({ projectId }: { projectId: string }) {
   }
   const canVerify = can(project, 'project.admin');
   return (
-    <div className="space-y-2 rounded-md border border-border/60 p-3 text-sm">
+    <div className="space-y-4 rounded-md border p-4 text-sm">
       <p>
         To open app links on <span className="font-medium">{project.domain}</span>, prove you control it: add a TXT
-        record named <code className="break-all">_chumbaq-verify.{project.domain}</code> with the value{' '}
-        <code className="break-all">chumbaq-verify={project.domainVerificationToken}</code>, then verify.
+        record with this name and value, then verify.
       </p>
+      <CopyField label="Record name" value={`_chumbaq-verify.${project.domain}`} />
+      <CopyField label="Record value" value={`chumbaq-verify=${project.domainVerificationToken}`} />
       {canVerify && (
         <Button
           type="button"
@@ -522,6 +531,27 @@ function DomainProof({ projectId }: { projectId: string }) {
           {verify.isPending ? 'Checking...' : 'Verify domain'}
         </Button>
       )}
+    </div>
+  );
+}
+
+function CopyField({ label, value }: { label: string; value: string }) {
+  const labelId = useId();
+  const copy = async () => {
+    const ok = await copyText(value);
+    toast(ok ? { title: 'Copied' } : { title: 'Could not copy', description: 'Select the text and copy it by hand.', variant: 'destructive' });
+  };
+  return (
+    <div className="space-y-2">
+      <p id={labelId} className="text-sm font-medium">{label}</p>
+      <div className="flex items-start gap-2">
+        <code aria-labelledby={labelId} className="min-w-0 flex-1 rounded-md border bg-muted px-3 py-2 font-mono text-xs break-all">{value}</code>
+        <Tip label="Copy">
+            <Button type="button" variant="outline" size="icon" aria-label={`Copy ${label.toLowerCase()}`} onClick={() => void copy()}>
+              <Copy />
+            </Button>
+          </Tip>
+      </div>
     </div>
   );
 }

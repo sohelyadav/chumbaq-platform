@@ -25,7 +25,10 @@ import {
   Users2,
   Filter,
   History,
+  type LucideIcon,
 } from "lucide-react"
+
+import { useLocation } from "react-router-dom"
 
 import { NavMain } from "@/components/nav-main"
 import { NavUser } from "@/components/nav-user"
@@ -38,52 +41,42 @@ import {
   SidebarRail,
 } from "@/components/ui/sidebar"
 import { useCurrentProject } from "@/contexts/project-context"
+import { NAV_GROUPS, sectionFor } from "@/lib/nav"
 import { can } from "@/lib/project-role"
+
+const ICONS: Record<string, LucideIcon> = {
+  "": LayoutDashboard,
+  "push-notifications": Bell,
+  "in-app-messages": MessageSquare,
+  email: Mail,
+  sms: Smartphone,
+  whatsapp: MessageCircle,
+  journeys: Workflow,
+  segments: Filter,
+  users: Contact,
+  events: Activity,
+  analytics: BarChart3,
+  "widgets/banners": Image,
+  "widgets/carousels": Layers,
+  "widgets/stories": Play,
+  "widgets/grids": Grid3X3,
+  "widgets/swipe-strips": GalleryHorizontal,
+  links: Link2,
+  attribution: Target,
+  touchpoints: GitBranch,
+  mixpanel: Users2,
+  "api-keys": Key,
+  webhooks: Webhook,
+  team: Users,
+  activity: History,
+  settings: Settings,
+}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const { projectId, project } = useCurrentProject()
   const base = `/projects/${projectId}`
-
-  const mainItems = [
-    { title: "Dashboard", url: base, icon: LayoutDashboard, exact: true },
-    { title: "Analytics", url: `${base}/analytics`, icon: BarChart3 },
-    { title: "Attribution", url: `${base}/attribution`, icon: Target },
-    { title: "Touchpoints", url: `${base}/touchpoints`, icon: GitBranch },
-    { title: "Users", url: `${base}/users`, icon: Contact },
-    { title: "Events", url: `${base}/events`, icon: Activity },
-    { title: "Links", url: `${base}/links`, icon: Link2 },
-  ]
-
-  const widgetItems = [
-    { title: "Banners", url: `${base}/widgets/banners`, icon: Image },
-    { title: "Carousels", url: `${base}/widgets/carousels`, icon: Layers },
-    { title: "Stories", url: `${base}/widgets/stories`, icon: Play },
-    { title: "Grids", url: `${base}/widgets/grids`, icon: Grid3X3 },
-    { title: "Swipe Strips", url: `${base}/widgets/swipe-strips`, icon: GalleryHorizontal },
-  ]
-
-  const engagementItems = [
-    { title: "Audiences", url: `${base}/segments`, icon: Filter },
-    { title: "In-App Messages", url: `${base}/in-app-messages`, icon: MessageSquare },
-    { title: "Push Notifications", url: `${base}/push-notifications`, icon: Bell },
-    { title: "Email", url: `${base}/email`, icon: Mail },
-    { title: "SMS", url: `${base}/sms`, icon: Smartphone },
-    { title: "WhatsApp", url: `${base}/whatsapp`, icon: MessageCircle },
-    { title: "Journeys", url: `${base}/journeys`, icon: Workflow },
-  ]
-
-  const configureItems = [
-    { title: "Mixpanel Cohorts", url: `${base}/mixpanel/cohorts`, icon: Users2 },
-    { title: "API Keys", url: `${base}/api-keys`, icon: Key },
-    { title: "Webhooks", url: `${base}/webhooks`, icon: Webhook },
-    { title: "Members", url: `${base}/team`, icon: Users },
-    // Owners and admins only; the API refuses members anyway.
-    ...(can(project, "activity.view") ? [{ title: "Activity", url: `${base}/activity`, icon: History }] : []),
-  ]
-
-  const settingsItems = [
-    { title: "Project Settings", url: `${base}/settings`, icon: Settings },
-  ]
+  // Same rule as the breadcrumb, so the two cannot disagree.
+  const current = sectionFor(useLocation().pathname)
 
   return (
     <Sidebar collapsible="icon" variant="inset" {...props}>
@@ -91,11 +84,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         <ProjectSwitcher />
       </SidebarHeader>
       <SidebarContent>
-        <NavMain label="Main" items={mainItems} />
-        <NavMain label="Widgets" items={widgetItems} />
-        <NavMain label="Engagement" items={engagementItems} />
-        <NavMain label="Configure" items={configureItems} />
-        <NavMain items={settingsItems} />
+        {NAV_GROUPS.map((group) => (
+          <NavMain
+            key={group.label ?? "top"}
+            label={group.label}
+            items={group.items
+              .filter((i) => !i.permission || can(project, i.permission))
+              .map((i) => ({
+                title: i.title,
+                url: [base, i.href ?? i.path].filter(Boolean).join("/"),
+                icon: ICONS[i.path],
+                active: current?.path === i.path,
+              }))}
+          />
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

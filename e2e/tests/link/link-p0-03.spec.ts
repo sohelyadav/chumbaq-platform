@@ -593,7 +593,7 @@ test('LINK-228 bulk-imported javascript: destination on desktop', async ({ page,
   await waitUntil(async () => failed, (all) => all.length > 0, 'the refused redirect', 10_000);
   expect(failed[0]).toMatch(/net::ERR_(UNSAFE_REDIRECT|ABORTED)/);
   // The catch-all page's spinner is still the document shown.
-  await expect(page.locator('.animate-spin')).toBeVisible();
+  await expect.poll(() => page.content()).toContain('animate-spin');
   expect(page.url()).toBe(new URL(`/${link.short_code}`, baseURL).href);
   expect(dialogs).toEqual([]);
   // The raw request, the API host, the hop and the page's own each recorded a click.

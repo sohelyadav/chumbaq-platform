@@ -1,6 +1,7 @@
+import { confirmDialog } from '../../support/row-menu';
 import { randomBytes } from 'crypto';
 import { allowClipboard, readClipboard } from '../../support/browser-tools';
-import { expect, openSidebarGroup, sidebarLink, signIn, test } from '../../support/fixtures';
+import { expect, sidebarLink, signIn, test } from '../../support/fixtures';
 import { publicApiUrl } from '../../support/signing';
 import {
   activityOf,
@@ -61,12 +62,10 @@ const fakeSid = () => `AC${hex(16)}`;
 
 test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   test.info().annotations.push({ type: 'issue', description: 'SMSWA-001' });
-  test.fail();
   const p = await smsProject('smswa-001', { twilio: true });
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}`);
-  await openSidebarGroup(page, 'Engagement');
-  await expect(sidebarLink(page, 'Push Notifications')).toBeVisible();
+  await expect(sidebarLink(page, 'Push notifications')).toBeVisible();
   await expect(sidebarLink(page, 'SMS')).toBeVisible({ timeout: 5000 });
   await sidebarLink(page, 'SMS').click();
 
@@ -80,7 +79,7 @@ test('SMSWA-001 open the SMS page from the sidebar', async ({ page }) => {
   for (const tab of ['Campaigns', 'Suppressions', 'Settings']) {
     await expect(page.getByRole('tab', { name: tab, exact: true })).toBeVisible();
   }
-  await expect(page.getByRole('link', { name: 'New text' })).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
 });
 
 test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', async ({ page }) => {
@@ -94,8 +93,10 @@ test('SMSWA-002 not set up: warning on the Campaigns tab, no create button', asy
     'Sent is what Twilio accepted. Delivered and undelivered come from its delivery reports, which need the API to be reachable from the internet.',
   );
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Create your first text' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'New text' })).toHaveAttribute('disabled', '');
+  await expect(page.getByRole('link', { name: 'Create your first campaign' })).toHaveCount(0);
+  // Not ready: a disabled button, not a link that would still open the composer.
+  await expect(page.getByRole('button', { name: 'New campaign' })).toBeDisabled();
+  await expect(page.getByRole('link', { name: 'New campaign' })).toHaveCount(0);
 });
 
 test('SMSWA-004 ready project with no campaigns shows the create button', async ({ page }) => {
@@ -105,14 +106,14 @@ test('SMSWA-004 ready project with no campaigns shows the create button', async 
 
   await expect(page.getByText('No SMS campaigns yet.')).toBeVisible();
   await expect(page.getByText(NOT_SET_UP)).toHaveCount(0);
-  const newText = page.getByRole('link', { name: 'New text' });
+  const newText = page.getByRole('link', { name: 'New campaign' });
   await expect(newText).toBeEnabled();
   await expect(newText).not.toHaveAttribute('disabled');
-  const create = page.getByRole('link', { name: 'Create your first text' });
+  const create = page.getByRole('link', { name: 'Create your first campaign' });
   await expect(create).toHaveAttribute('href', `/projects/${p.project.id}/sms/new`);
   await create.click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/sms/new$`));
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
 });
 
 test('SMSWA-007 campaign list columns and only SMS rows', async ({ page }) => {
@@ -180,7 +181,7 @@ test('SMSWA-012 clicking a row opens the shared campaign detail', async ({ page 
 
   await signIn(page, p.owner);
   await openSms(page, p.project.id, 'Campaigns');
-  await campaignRow(page, c.title).click();
+  await campaignRow(page, c.title).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/push-notifications/${c.id}$`));
   const heading = page.getByRole('heading', { level: 1, name: c.title, exact: true });
   await expect(heading).toBeVisible();
@@ -206,7 +207,7 @@ test('SMSWA-014 campaign title with HTML is shown as text', async ({ page }) => 
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect(await page.evaluate(() => (window as any).__xss)).toBeUndefined();
 
-  await campaignRow(page, name).click();
+  await campaignRow(page, name).getByRole('link').click();
   await expect(page).toHaveURL(new RegExp(`/push-notifications/${campaign.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
@@ -321,7 +322,7 @@ test('SMSWA-020 empty opt-out line stores none', async ({ page }) => {
   await expect(page.getByLabel('Opt-out line')).toHaveValue('');
 
   await page.goto(`/projects/${p.project.id}/sms/new`);
-  await expect(page.getByRole('heading', { name: 'New text', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New SMS campaign', exact: true })).toBeVisible();
   // Shown only once the settings have loaded (this project has a sender, no Twilio), so the
   // checks below read the stored line rather than the page before it arrives.
   await expect(page.getByRole('link', { name: 'Finish setup' })).toBeVisible();
@@ -636,13 +637,10 @@ test('SMSWA-060 dismissing the confirm keeps the suppression', async ({ page }) 
   const deletes = recordRequests(page, 'DELETE', /\/api\/sms\/suppressions\//);
   const row = page.getByRole('row').filter({ hasText: '+14155550199' });
   await expect(row).toHaveCount(1);
-  let asked = '';
-  page.once('dialog', async (dialog) => {
-    asked = dialog.message();
-    await dialog.dismiss();
-  });
   await row.getByRole('button', { name: 'Resubscribe' }).click();
-  await expect.poll(() => asked).toBe('Text +14155550199 again? Only do this if they asked to be resubscribed.');
+  const confirm = confirmDialog(page, 'Text +14155550199 again? Only do this if they asked to be resubscribed.');
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(confirm).toHaveCount(0);
   await expect(row).toHaveCount(1);
   await page.reload();
   await page.getByRole('tab', { name: 'Suppressions', exact: true }).click();
@@ -666,8 +664,8 @@ test('SMSWA-066 member can add and lift suppressions', async ({ page }) => {
   await expect(row.getByRole('cell').nth(1)).toHaveText('Added by hand');
   expect((await suppressionRows(p.project.id)).map((r) => [r.address, r.reason, r.source])).toEqual([['+14155550188', 'manual', 'dashboard']]);
 
-  page.once('dialog', (dialog) => dialog.accept());
   await row.getByRole('button', { name: 'Resubscribe' }).click();
+  await confirmDialog(page, 'Text +14155550188 again? Only do this if they asked to be resubscribed.').getByRole('button', { name: 'Resubscribe' }).click();
   await expect(page.getByText('Nobody is suppressed.')).toBeVisible();
   expect(await suppressionRows(p.project.id)).toHaveLength(0);
   expect((await smsSuppressionList(member, p.project.id)).total).toBe(0);

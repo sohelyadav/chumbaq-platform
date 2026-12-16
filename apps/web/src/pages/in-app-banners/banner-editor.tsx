@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ImageIcon, Type } from 'lucide-react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Image, ImageIcon, Type } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,6 +10,11 @@ import { DateTimePicker } from '@/components/ui/date-time-picker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { Page, PageActionBar, PageHeader } from '@/components/page';
+import { PageLoading } from '@/components/loading';
+import { QueryError } from '@/components/query-error';
+import { EmptyState } from '@/components/empty-state';
+import { isNotFound } from '@/lib/api';
 
 import {
   useBannerCategoryDetail,
@@ -29,12 +34,13 @@ const ASPECT_RATIOS = [
   { label: '9:16', value: '9:16' },
 ];
 
-const WIDGET_LAYOUTS: Record<string, { layout: string; label: string; itemLabel: string }> = {
-  banners: { layout: 'single', label: 'Banner', itemLabel: 'banner' },
-  carousels: { layout: 'carousel', label: 'Carousel', itemLabel: 'slide' },
-  stories: { layout: 'single', label: 'Story', itemLabel: 'story' },
-  grids: { layout: 'grid', label: 'Grid', itemLabel: 'tile' },
-  'swipe-strips': { layout: 'swipe_strip', label: 'Swipe Strip', itemLabel: 'card' },
+// `listLabel` is the sidebar's title for the widget type's list.
+const WIDGET_LAYOUTS: Record<string, { layout: string; label: string; itemLabel: string; listLabel: string }> = {
+  banners: { layout: 'single', label: 'Banner', itemLabel: 'banner', listLabel: 'Banners' },
+  carousels: { layout: 'carousel', label: 'Carousel', itemLabel: 'slide', listLabel: 'Carousels' },
+  stories: { layout: 'single', label: 'Story', itemLabel: 'story', listLabel: 'Stories' },
+  grids: { layout: 'grid', label: 'Grid', itemLabel: 'tile', listLabel: 'Grids' },
+  'swipe-strips': { layout: 'swipe_strip', label: 'Swipe strip', itemLabel: 'card', listLabel: 'Swipe strips' },
 };
 
 interface BannerForm {
@@ -99,7 +105,7 @@ export default function BannerEditorPage() {
   const widgetInfo = WIDGET_LAYOUTS[type || ''] || WIDGET_LAYOUTS.banners;
   const isStory = type === 'stories';
 
-  const { data: category } = useBannerCategoryDetail(isEdit ? categoryId : undefined);
+  const { data: category, isLoading, error, refetch } = useBannerCategoryDetail(isEdit ? categoryId : undefined);
   const { data: bannerItems } = useInAppBanners(isEdit ? categoryId : undefined);
   const createCategory = useCreateBannerCategory(projectId!);
 
@@ -176,8 +182,8 @@ export default function BannerEditorPage() {
 
   const handleSave = async () => {
     if (!isStory && !form.name) { toast({ title: 'Name is required', variant: 'destructive' }); return; }
-    if (!isMultiItem && !isStory && (!form.imageUrl || !form.clickUrl)) { toast({ title: 'Image URL and Click URL are required', variant: 'destructive' }); return; }
-    if (isStory && form.storyType === 'image' && (!form.name || !form.imageUrl)) { toast({ title: 'Name and Image URL are required', variant: 'destructive' }); return; }
+    if (!isMultiItem && !isStory && (!form.imageUrl || !form.clickUrl)) { toast({ title: 'Image URL and click URL are required', variant: 'destructive' }); return; }
+    if (isStory && form.storyType === 'image' && (!form.name || !form.imageUrl)) { toast({ title: 'Name and image URL are required', variant: 'destructive' }); return; }
     if (isStory && form.storyType === 'text' && (!form.storyText || !form.storyBgColor)) { toast({ title: 'Story text and background color are required', variant: 'destructive' }); return; }
     if (form.aspectRatio === 'custom' && !/^\d+:\d+$/.test(form.customRatio)) { toast({ title: 'Enter a valid custom ratio (e.g. 5:4)', variant: 'destructive' }); return; }
     if (!isMultiItem && form.startsAt && form.expiresAt && form.startsAt >= form.expiresAt) { toast({ title: 'End date must be after start date', variant: 'destructive' }); return; }
@@ -289,7 +295,7 @@ export default function BannerEditorPage() {
         goBack();
       }
     } catch {
-      toast({ title: `Failed to ${isEdit ? 'update' : 'create'} ${widgetInfo.itemLabel}`, variant: 'destructive' });
+      toast({ title: `Could not ${isEdit ? 'update' : 'create'} ${widgetInfo.itemLabel}`, variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -315,34 +321,55 @@ export default function BannerEditorPage() {
   const previewWidth = Math.min(268, maxPhoneContent * (ratioW / ratioH));
   const bannerHeight = previewWidth * (ratioH / ratioW);
 
+  if (isEdit && isLoading) return <PageLoading />;
+
+  // A missing, foreign or malformed id is not found; anything else is a failed load.
+  if (isEdit && error && !category && !isNotFound(error)) {
+    return (
+      <Page width="narrow">
+        <QueryError error={error} onRetry={() => refetch()} what="this widget" />
+      </Page>
+    );
+  }
+
+  if (isEdit && !category) {
+    return (
+      <Page width="narrow">
+        <EmptyState
+          icon={Image}
+          title="Category not found."
+          action={
+            <Button variant="outline" asChild>
+              <Link to={`/projects/${projectId}/widgets/${type}`}>
+                <ArrowLeft /> Back to {widgetInfo.listLabel.toLowerCase()}
+              </Link>
+            </Button>
+          }
+        />
+      </Page>
+    );
+  }
+
+  const saveStatus = saving ? 'Saving...' : !isFormValid ? 'Fill in the required fields to save.' : '';
+
   return (
-    <div className="max-w-6xl">
-      {/* Header */}
-      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={goBack} className="h-8 w-8">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <h1 className="text-lg font-semibold">{isEdit ? 'Edit' : 'New'} {widgetInfo.label}</h1>
-        </div>
-        <div className="flex items-center gap-2 self-end sm:self-auto">
-          <Button variant="outline" size="sm" onClick={goBack}>Cancel</Button>
-          <Button size="sm" onClick={handleSave} disabled={saving || !isFormValid}>
-            {saving ? 'Saving...' : isEdit ? 'Save' : 'Create'}
-          </Button>
-        </div>
-      </div>
+    // The single layout keeps its phone preview beside the form, so it needs the wider page.
+    <Page width={isMultiItem ? 'narrow' : 'wide'}>
+      <PageHeader
+        title={`${isEdit ? 'Edit' : 'New'} ${widgetInfo.label.toLowerCase()}`}
+        back={{ to: `/projects/${projectId}/widgets/${type}`, label: widgetInfo.listLabel }}
+      />
 
       {isMultiItem ? (
         /* ── Multi-item layout: single-column, container settings only ── */
-        <div className="max-w-2xl">
+        <div>
           <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-base">{widgetInfo.label} Details</CardTitle>
+            <CardHeader>
+              <CardTitle>{widgetInfo.label} details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="space-y-1.5">
-                <Label htmlFor="banner-name">Name <span className="text-destructive">*</span></Label>
+              <div className="space-y-2">
+                <Label htmlFor="banner-name">Name</Label>
                 <Input
                   id="banner-name"
                   value={form.name}
@@ -351,7 +378,7 @@ export default function BannerEditorPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="description">Description <span className="font-normal text-muted-foreground">(optional)</span></Label>
                 <Input
                   id="description"
@@ -361,13 +388,13 @@ export default function BannerEditorPage() {
                 />
               </div>
 
-              <div className="space-y-1.5">
-                <Label>Aspect Ratio</Label>
+              <div className="space-y-2">
+                <Label htmlFor="banner-editor-aspect-ratio">Aspect ratio</Label>
                 <Select
                   value={form.aspectRatio}
                   onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                 >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectTrigger id="banner-editor-aspect-ratio"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {ASPECT_RATIOS.map((r) => (
                       <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -378,8 +405,8 @@ export default function BannerEditorPage() {
               </div>
 
               {form.aspectRatio === 'custom' && (
-                <div className="space-y-1.5">
-                  <Label htmlFor="custom-ratio">Custom Ratio</Label>
+                <div className="space-y-2">
+                  <Label htmlFor="custom-ratio">Custom ratio</Label>
                   <Input
                     id="custom-ratio"
                     value={form.customRatio}
@@ -391,13 +418,13 @@ export default function BannerEditorPage() {
 
               {/* Layout-specific settings */}
               <div className="space-y-3 rounded-md border p-4">
-                <Label className="text-sm font-medium">{widgetInfo.label} Settings</Label>
+                <Label className="text-sm font-medium">{widgetInfo.label} settings</Label>
 
                 {/* Carousel settings */}
                 {widgetInfo.layout === 'carousel' && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="auto-rotate" className="text-sm">Auto Rotate</Label>
+                      <Label htmlFor="auto-rotate" className="text-sm">Auto rotate</Label>
                       <Switch
                         id="auto-rotate"
                         checked={form.autoRotate}
@@ -405,8 +432,8 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     {form.autoRotate && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="rotation-interval" className="text-xs text-muted-foreground">Rotation Interval (seconds)</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="rotation-interval">Rotation interval (seconds)</Label>
                         <Input
                           id="rotation-interval"
                           type="number"
@@ -417,7 +444,7 @@ export default function BannerEditorPage() {
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="show-dots" className="text-sm">Show Dots</Label>
+                      <Label htmlFor="show-dots" className="text-sm">Show dots</Label>
                       <Switch
                         id="show-dots"
                         checked={form.config.showDots ?? true}
@@ -425,7 +452,7 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="show-arrows" className="text-sm">Show Arrows</Label>
+                      <Label htmlFor="show-arrows" className="text-sm">Show arrows</Label>
                       <Switch
                         id="show-arrows"
                         checked={form.config.showArrows ?? true}
@@ -433,7 +460,7 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="infinite-loop" className="text-sm">Infinite Loop</Label>
+                      <Label htmlFor="infinite-loop" className="text-sm">Infinite loop</Label>
                       <Switch
                         id="infinite-loop"
                         checked={form.config.infinite ?? true}
@@ -446,8 +473,8 @@ export default function BannerEditorPage() {
                 {/* Grid settings */}
                 {widgetInfo.layout === 'grid' && (
                   <div className="space-y-3">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="grid-columns" className="text-xs text-muted-foreground">Columns</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="grid-columns">Columns</Label>
                       <Input
                         id="grid-columns"
                         type="number"
@@ -457,8 +484,8 @@ export default function BannerEditorPage() {
                         onChange={(e) => updateConfig('columns', parseInt(e.target.value, 10) || 2)}
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="grid-gap" className="text-xs text-muted-foreground">Gap (px)</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="grid-gap">Gap (px)</Label>
                       <Input
                         id="grid-gap"
                         type="number"
@@ -474,7 +501,7 @@ export default function BannerEditorPage() {
                 {widgetInfo.layout === 'stories' && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="auto-advance" className="text-sm">Auto Advance</Label>
+                      <Label htmlFor="auto-advance" className="text-sm">Auto advance</Label>
                       <Switch
                         id="auto-advance"
                         checked={form.config.autoAdvance ?? true}
@@ -482,8 +509,8 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     {(form.config.autoAdvance ?? true) && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="advance-interval" className="text-xs text-muted-foreground">Advance Interval (seconds)</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="advance-interval">Advance interval (seconds)</Label>
                         <Input
                           id="advance-interval"
                           type="number"
@@ -494,7 +521,7 @@ export default function BannerEditorPage() {
                       </div>
                     )}
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="show-progress" className="text-sm">Show Progress Bar</Label>
+                      <Label htmlFor="show-progress" className="text-sm">Show progress bar</Label>
                       <Switch
                         id="show-progress"
                         checked={form.config.showProgressBar ?? true}
@@ -508,7 +535,7 @@ export default function BannerEditorPage() {
                 {widgetInfo.layout === 'swipe_strip' && (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="strip-auto-rotate" className="text-sm">Auto Rotate</Label>
+                      <Label htmlFor="strip-auto-rotate" className="text-sm">Auto rotate</Label>
                       <Switch
                         id="strip-auto-rotate"
                         checked={form.autoRotate}
@@ -516,8 +543,8 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     {form.autoRotate && (
-                      <div className="space-y-1.5">
-                        <Label htmlFor="strip-rotation-interval" className="text-xs text-muted-foreground">Rotation Interval (seconds)</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="strip-rotation-interval">Rotation interval (seconds)</Label>
                         <Input
                           id="strip-rotation-interval"
                           type="number"
@@ -527,8 +554,8 @@ export default function BannerEditorPage() {
                         />
                       </div>
                     )}
-                    <div className="space-y-1.5">
-                      <Label htmlFor="item-width" className="text-xs text-muted-foreground">Item Width (px)</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="item-width">Item width (px)</Label>
                       <Input
                         id="item-width"
                         type="number"
@@ -537,8 +564,8 @@ export default function BannerEditorPage() {
                         onChange={(e) => updateConfig('itemWidth', parseInt(e.target.value, 10) || 120)}
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label htmlFor="strip-gap" className="text-xs text-muted-foreground">Gap (px)</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="strip-gap">Gap (px)</Label>
                       <Input
                         id="strip-gap"
                         type="number"
@@ -548,7 +575,7 @@ export default function BannerEditorPage() {
                       />
                     </div>
                     <div className="flex items-center justify-between">
-                      <Label htmlFor="snap-to-item" className="text-sm">Snap to Item</Label>
+                      <Label htmlFor="snap-to-item" className="text-sm">Snap to item</Label>
                       <Switch
                         id="snap-to-item"
                         checked={form.config.snapToItem ?? true}
@@ -562,7 +589,7 @@ export default function BannerEditorPage() {
               {/* Container appearance settings */}
               <div className="space-y-3 border-t pt-4">
                 <Label className="text-sm font-medium">Appearance</Label>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="heading">Heading <span className="font-normal text-muted-foreground">(optional)</span></Label>
                   <Input
                     id="heading"
@@ -571,8 +598,8 @@ export default function BannerEditorPage() {
                     placeholder="e.g. Featured Offers"
                   />
                 </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="bg-color">Background Color <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                <div className="space-y-2">
+                  <Label htmlFor="bg-color">Background color <span className="font-normal text-muted-foreground">(optional)</span></Label>
                   <div className="flex items-center gap-2">
                     <Input
                       id="bg-color"
@@ -581,7 +608,7 @@ export default function BannerEditorPage() {
                       onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
                       className="h-9 w-12 cursor-pointer p-1"
                     />
-                    <Input
+                    <Input aria-label="Background hex code"
                       value={form.backgroundColor}
                       onChange={(e) => setForm({ ...form, backgroundColor: e.target.value })}
                       placeholder="#ffffff"
@@ -589,7 +616,7 @@ export default function BannerEditorPage() {
                     />
                   </div>
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Label htmlFor="padding">Padding (px) <span className="font-normal text-muted-foreground">(optional)</span></Label>
                   <Input
                     id="padding"
@@ -609,8 +636,8 @@ export default function BannerEditorPage() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
           {/* Form */}
           <Card>
-            <CardHeader className="pb-4">
-              <CardTitle className="text-base">{widgetInfo.label} Details</CardTitle>
+            <CardHeader>
+              <CardTitle>{widgetInfo.label} details</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               {/* Story type toggle */}
@@ -642,8 +669,8 @@ export default function BannerEditorPage() {
               {isStory && form.storyType === 'text' ? (
                 /* === Text story fields === */
                 <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="story-text">Story Text <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="story-text">Story text</Label>
                     <Textarea
                       id="story-text"
                       value={form.storyText}
@@ -653,16 +680,17 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label>Background Color <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="story-bg-color">Background color</Label>
                     <div className="flex items-center gap-2">
                       <Input
+                        id="story-bg-color"
                         type="color"
                         value={form.storyBgColor}
                         onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })}
                         className="h-9 w-12 cursor-pointer p-1"
                       />
-                      <Input
+                      <Input aria-label="Background hex code"
                         value={form.storyBgColor}
                         onChange={(e) => setForm({ ...form, storyBgColor: e.target.value })}
                         placeholder="#6366f1"
@@ -671,16 +699,17 @@ export default function BannerEditorPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label>Text Color</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="story-text-color">Text color</Label>
                     <div className="flex items-center gap-2">
                       <Input
+                        id="story-text-color"
                         type="color"
                         value={form.storyTextColor}
                         onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })}
                         className="h-9 w-12 cursor-pointer p-1"
                       />
-                      <Input
+                      <Input aria-label="Text hex code"
                         value={form.storyTextColor}
                         onChange={(e) => setForm({ ...form, storyTextColor: e.target.value })}
                         placeholder="#ffffff"
@@ -689,8 +718,8 @@ export default function BannerEditorPage() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cta-text">CTA Text <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="cta-text">CTA text <span className="font-normal text-muted-foreground">(optional)</span></Label>
                     <Input
                       id="cta-text"
                       value={form.ctaText}
@@ -699,8 +728,8 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="click-url">Click URL {form.ctaText ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="click-url">Click URL {!form.ctaText && <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
                     <Input
                       id="click-url"
                       value={form.clickUrl}
@@ -710,17 +739,17 @@ export default function BannerEditorPage() {
                   </div>
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Start Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-start-date" id="banner-editor-start-date-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date" labelId="banner-editor-start-date-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label>End Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-end-date" id="banner-editor-end-date-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date" labelId="banner-editor-end-date-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"
@@ -730,26 +759,26 @@ export default function BannerEditorPage() {
 
                   {/* UTM */}
                   <div className="space-y-3 border-t pt-4">
-                    <Label className="text-sm font-medium">UTM Tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Label className="text-sm font-medium">UTM tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-source" className="text-xs text-muted-foreground">Source</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-source">Source</Label>
                         <Input id="utm-source" value={form.utmSource} onChange={(e) => setForm({ ...form, utmSource: e.target.value })} placeholder="e.g. app, website" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-medium" className="text-xs text-muted-foreground">Medium</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-medium">Medium</Label>
                         <Input id="utm-medium" value={form.utmMedium} onChange={(e) => setForm({ ...form, utmMedium: e.target.value })} placeholder="e.g. banner, email" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-campaign" className="text-xs text-muted-foreground">Campaign</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-campaign">Campaign</Label>
                         <Input id="utm-campaign" value={form.utmCampaign} onChange={(e) => setForm({ ...form, utmCampaign: e.target.value })} placeholder="e.g. summer_sale_2025" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-content" className="text-xs text-muted-foreground">Content</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-content">Content</Label>
                         <Input id="utm-content" value={form.utmContent} onChange={(e) => setForm({ ...form, utmContent: e.target.value })} placeholder="e.g. hero_v1" />
                       </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <Label htmlFor="utm-term" className="text-xs text-muted-foreground">Term</Label>
+                      <div className="space-y-2 sm:col-span-2">
+                        <Label htmlFor="utm-term">Term</Label>
                         <Input id="utm-term" value={form.utmTerm} onChange={(e) => setForm({ ...form, utmTerm: e.target.value })} placeholder="e.g. running+shoes" />
                       </div>
                     </div>
@@ -758,8 +787,8 @@ export default function BannerEditorPage() {
               ) : isStory && form.storyType === 'image' ? (
                 /* === Image story fields === */
                 <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="banner-name">Name <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="banner-name">Name</Label>
                     <Input
                       id="banner-name"
                       value={form.name}
@@ -768,19 +797,19 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="image-url">Image URL <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="image-url">Image URL</Label>
                     <Input
                       id="image-url"
                       value={form.imageUrl}
                       onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }}
                       placeholder="https://example.com/story.jpg"
                     />
-                    {imgError && <p className="text-xs text-destructive">Failed to load image preview. Check the URL.</p>}
+                    {imgError && <p className="text-xs text-destructive">Could not load the image preview. Check the URL.</p>}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="cta-text">CTA Text <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="cta-text">CTA text <span className="font-normal text-muted-foreground">(optional)</span></Label>
                     <Input
                       id="cta-text"
                       value={form.ctaText}
@@ -789,8 +818,8 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="click-url">Click URL {form.ctaText ? <span className="text-destructive">*</span> : <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="click-url">Click URL {!form.ctaText && <span className="font-normal text-muted-foreground">(optional)</span>}</Label>
                     <Input
                       id="click-url"
                       value={form.clickUrl}
@@ -799,13 +828,13 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label>Aspect Ratio</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="banner-editor-aspect-ratio-2">Aspect ratio</Label>
                     <Select
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="banner-editor-aspect-ratio-2"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -816,8 +845,8 @@ export default function BannerEditorPage() {
                   </div>
 
                   {form.aspectRatio === 'custom' && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-ratio">Custom Ratio</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="custom-ratio">Custom ratio</Label>
                       <Input
                         id="custom-ratio"
                         value={form.customRatio}
@@ -828,17 +857,17 @@ export default function BannerEditorPage() {
                   )}
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Start Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-start-date-2" id="banner-editor-start-date-2-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date-2" labelId="banner-editor-start-date-2-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label>End Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-end-date-2" id="banner-editor-end-date-2-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date-2" labelId="banner-editor-end-date-2-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"
@@ -848,26 +877,26 @@ export default function BannerEditorPage() {
 
                   {/* UTM */}
                   <div className="space-y-3 border-t pt-4">
-                    <Label className="text-sm font-medium">UTM Tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Label className="text-sm font-medium">UTM tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-source" className="text-xs text-muted-foreground">Source</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-source">Source</Label>
                         <Input id="utm-source" value={form.utmSource} onChange={(e) => setForm({ ...form, utmSource: e.target.value })} placeholder="e.g. app, website" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-medium" className="text-xs text-muted-foreground">Medium</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-medium">Medium</Label>
                         <Input id="utm-medium" value={form.utmMedium} onChange={(e) => setForm({ ...form, utmMedium: e.target.value })} placeholder="e.g. banner, email" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-campaign" className="text-xs text-muted-foreground">Campaign</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-campaign">Campaign</Label>
                         <Input id="utm-campaign" value={form.utmCampaign} onChange={(e) => setForm({ ...form, utmCampaign: e.target.value })} placeholder="e.g. summer_sale_2025" />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-content" className="text-xs text-muted-foreground">Content</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-content">Content</Label>
                         <Input id="utm-content" value={form.utmContent} onChange={(e) => setForm({ ...form, utmContent: e.target.value })} placeholder="e.g. hero_v1" />
                       </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <Label htmlFor="utm-term" className="text-xs text-muted-foreground">Term</Label>
+                      <div className="space-y-2 sm:col-span-2">
+                        <Label htmlFor="utm-term">Term</Label>
                         <Input id="utm-term" value={form.utmTerm} onChange={(e) => setForm({ ...form, utmTerm: e.target.value })} placeholder="e.g. running+shoes" />
                       </div>
                     </div>
@@ -876,8 +905,8 @@ export default function BannerEditorPage() {
               ) : (
                 /* === Standard banner fields === */
                 <>
-                  <div className="space-y-1.5">
-                    <Label htmlFor="banner-name">Name <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="banner-name">Name</Label>
                     <Input
                       id="banner-name"
                       value={form.name}
@@ -886,19 +915,19 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="image-url">Image URL <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="image-url">Image URL</Label>
                     <Input
                       id="image-url"
                       value={form.imageUrl}
                       onChange={(e) => { setForm({ ...form, imageUrl: e.target.value }); setImgError(false); }}
                       placeholder="https://example.com/banner.jpg"
                     />
-                    {imgError && <p className="text-xs text-destructive">Failed to load image preview. Check the URL.</p>}
+                    {imgError && <p className="text-xs text-destructive">Could not load the image preview. Check the URL.</p>}
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="click-url">Click URL <span className="text-destructive">*</span></Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="click-url">Click URL</Label>
                     <Input
                       id="click-url"
                       value={form.clickUrl}
@@ -907,13 +936,13 @@ export default function BannerEditorPage() {
                     />
                   </div>
 
-                  <div className="space-y-1.5">
-                    <Label>Aspect Ratio</Label>
+                  <div className="space-y-2">
+                    <Label htmlFor="banner-editor-aspect-ratio-3">Aspect ratio</Label>
                     <Select
                       value={form.aspectRatio}
                       onValueChange={(v) => setForm({ ...form, aspectRatio: v })}
                     >
-                      <SelectTrigger><SelectValue /></SelectTrigger>
+                      <SelectTrigger id="banner-editor-aspect-ratio-3"><SelectValue /></SelectTrigger>
                       <SelectContent>
                         {ASPECT_RATIOS.map((r) => (
                           <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>
@@ -924,8 +953,8 @@ export default function BannerEditorPage() {
                   </div>
 
                   {form.aspectRatio === 'custom' && (
-                    <div className="space-y-1.5">
-                      <Label htmlFor="custom-ratio">Custom Ratio</Label>
+                    <div className="space-y-2">
+                      <Label htmlFor="custom-ratio">Custom ratio</Label>
                       <Input
                         id="custom-ratio"
                         value={form.customRatio}
@@ -936,17 +965,17 @@ export default function BannerEditorPage() {
                   )}
 
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div className="space-y-1.5">
-                      <Label>Start Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-start-date-3" id="banner-editor-start-date-3-label">Start date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-start-date-3" labelId="banner-editor-start-date-3-label"
                         value={form.startsAt}
                         onChange={(date) => setForm({ ...form, startsAt: date })}
                         placeholder="Select start"
                       />
                     </div>
-                    <div className="space-y-1.5">
-                      <Label>End Date <span className="font-normal text-muted-foreground">(optional)</span></Label>
-                      <DateTimePicker
+                    <div className="space-y-2">
+                      <Label htmlFor="banner-editor-end-date-3" id="banner-editor-end-date-3-label">End date <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                      <DateTimePicker id="banner-editor-end-date-3" labelId="banner-editor-end-date-3-label"
                         value={form.expiresAt}
                         onChange={(date) => setForm({ ...form, expiresAt: date })}
                         placeholder="Select end"
@@ -956,10 +985,10 @@ export default function BannerEditorPage() {
 
                   {/* UTM & Campaign Tracking */}
                   <div className="space-y-3 border-t pt-4">
-                    <Label className="text-sm font-medium">UTM Tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
+                    <Label className="text-sm font-medium">UTM tracking <span className="font-normal text-muted-foreground">(optional)</span></Label>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-source" className="text-xs text-muted-foreground">Source</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-source">Source</Label>
                         <Input
                           id="utm-source"
                           value={form.utmSource}
@@ -967,8 +996,8 @@ export default function BannerEditorPage() {
                           placeholder="e.g. app, website"
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-medium" className="text-xs text-muted-foreground">Medium</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-medium">Medium</Label>
                         <Input
                           id="utm-medium"
                           value={form.utmMedium}
@@ -976,8 +1005,8 @@ export default function BannerEditorPage() {
                           placeholder="e.g. banner, email"
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-campaign" className="text-xs text-muted-foreground">Campaign</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-campaign">Campaign</Label>
                         <Input
                           id="utm-campaign"
                           value={form.utmCampaign}
@@ -985,8 +1014,8 @@ export default function BannerEditorPage() {
                           placeholder="e.g. summer_sale_2025"
                         />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label htmlFor="utm-content" className="text-xs text-muted-foreground">Content</Label>
+                      <div className="space-y-2">
+                        <Label htmlFor="utm-content">Content</Label>
                         <Input
                           id="utm-content"
                           value={form.utmContent}
@@ -994,8 +1023,8 @@ export default function BannerEditorPage() {
                           placeholder="e.g. hero_v1"
                         />
                       </div>
-                      <div className="space-y-1.5 sm:col-span-2">
-                        <Label htmlFor="utm-term" className="text-xs text-muted-foreground">Term</Label>
+                      <div className="space-y-2 sm:col-span-2">
+                        <Label htmlFor="utm-term">Term</Label>
                         <Input
                           id="utm-term"
                           value={form.utmTerm}
@@ -1013,8 +1042,8 @@ export default function BannerEditorPage() {
           {/* Preview panel */}
           <div className="lg:sticky lg:top-6">
             <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">Preview</CardTitle>
+              <CardHeader>
+                <CardTitle>Preview</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex justify-center">
@@ -1133,6 +1162,16 @@ export default function BannerEditorPage() {
           </div>
         </div>
       )}
-    </div>
+
+      <PageActionBar>
+        <p className="text-sm text-muted-foreground">{saveStatus}</p>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={goBack}>Cancel</Button>
+          <Button onClick={handleSave} disabled={saving || !isFormValid}>
+            {saving ? 'Saving...' : isEdit ? 'Save changes' : `Create ${widgetInfo.label.toLowerCase()}`}
+          </Button>
+        </div>
+      </PageActionBar>
+    </Page>
   );
 }

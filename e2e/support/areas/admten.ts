@@ -537,11 +537,6 @@ export function customerToast(page: Page, title: string) {
     .filter({ has: page.getByText(title, { exact: true }) });
 }
 
-/** The link detail page's actions menu button (an icon button beside the tabs). */
-export function linkActionsButton(page: Page) {
-  return page.getByRole('tablist').locator('xpath=..').locator('button[aria-haspopup="menu"]');
-}
-
 /**
  * Records the status and message of every API answer the tab receives with a status of
  * 400 or more, read on the way in (a view-as tab navigates away as soon as a refusal

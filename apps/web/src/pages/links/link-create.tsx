@@ -10,6 +10,8 @@ import { Switch } from '@/components/ui/switch';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { useCreateLink } from '@/hooks/use-links';
+import { DateTimePicker } from '@/components/ui/date-time-picker';
+import { Page, PageHeader } from '@/components/page';
 import { toast } from '@/components/ui/use-toast';
 
 const linkSchema = z.object({
@@ -39,6 +41,11 @@ const linkSchema = z.object({
 });
 
 type LinkForm = z.infer<typeof linkSchema>;
+
+// The form keeps the `datetime-local` string the API has always been sent: local wall time, no zone.
+const pad = (n: number) => String(n).padStart(2, '0');
+const toLocalInput = (d: Date) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 
 export default function LinkCreatePage() {
   const { projectId } = useParams<{ projectId: string }>();
@@ -124,34 +131,34 @@ export default function LinkCreatePage() {
         err && typeof err === 'object' && 'response' in err
           ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
           : undefined;
-      toast({ title: 'Error', description: message || 'Failed to create link', variant: 'destructive' });
+      toast({ title: 'Error', description: message || 'Could not create link', variant: 'destructive' });
     }
   };
 
   return (
-    <div className="space-y-6 w-full ">
-      <h1 className="text-3xl font-bold">Create Link</h1>
+    <Page width="narrow">
+      <PageHeader title="New link" back={{ to: `/projects/${projectId}/links`, label: 'Links' }} />
 
-      <form onSubmit={handleSubmit(onSubmit)}>
+      <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         <Tabs defaultValue="basic">
-          <TabsList>
+          <TabsList variant="line">
             <TabsTrigger value="basic">Basic</TabsTrigger>
-            <TabsTrigger value="deeplink">Deep Linking</TabsTrigger>
-            <TabsTrigger value="social">Social Preview</TabsTrigger>
+            <TabsTrigger value="deeplink">Deep linking</TabsTrigger>
+            <TabsTrigger value="social">Social preview</TabsTrigger>
             <TabsTrigger value="settings">Settings</TabsTrigger>
           </TabsList>
 
           <TabsContent value="basic">
             <Card>
               <CardHeader>
-                <CardTitle>Basic Information</CardTitle>
+                <CardTitle>Basic information</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="longUrl">Destination URL</Label>
                   <Input id="longUrl" placeholder="https://example.com/page" {...register('longUrl')} />
                   {errors.longUrl && (
-                    <p className="text-sm text-destructive">{errors.longUrl.message}</p>
+                    <p className="text-xs text-destructive">{errors.longUrl.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -173,7 +180,7 @@ export default function LinkCreatePage() {
                     Leave blank to auto-generate. Cannot be changed after creation.
                   </p>
                   {errors.shortCode && (
-                    <p className="text-sm text-destructive">{errors.shortCode.message}</p>
+                    <p className="text-xs text-destructive">{errors.shortCode.message}</p>
                   )}
                 </div>
                 <div className="space-y-2">
@@ -189,35 +196,35 @@ export default function LinkCreatePage() {
           </TabsContent>
 
           <TabsContent value="deeplink">
-            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Deep Linking</CardTitle>
+                  <CardTitle>Deep linking</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
-                      <Label>iOS Deep Link URL</Label>
-                      <Input placeholder="myapp://path" {...register('iosUrl')} />
-                      {errors.iosUrl && <p className="text-sm text-destructive">{errors.iosUrl.message}</p>}
+                      <Label htmlFor="link-create-ios-deep-link-url">iOS deep link URL</Label>
+                      <Input id="link-create-ios-deep-link-url" placeholder="myapp://path" {...register('iosUrl')} />
+                      {errors.iosUrl && <p className="text-xs text-destructive">{errors.iosUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Deep Link URL</Label>
-                      <Input placeholder="myapp://path" {...register('androidUrl')} />
-                      {errors.androidUrl && <p className="text-sm text-destructive">{errors.androidUrl.message}</p>}
+                      <Label htmlFor="link-create-android-deep-link-url">Android deep link URL</Label>
+                      <Input id="link-create-android-deep-link-url" placeholder="myapp://path" {...register('androidUrl')} />
+                      {errors.androidUrl && <p className="text-xs text-destructive">{errors.androidUrl.message}</p>}
                     </div>
                     <div className="space-y-2">
-                      <Label>iOS Fallback URL</Label>
-                      <Input placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
+                      <Label htmlFor="link-create-ios-fallback-url">iOS fallback URL</Label>
+                      <Input id="link-create-ios-fallback-url" placeholder="https://apps.apple.com/..." {...register('iosFallbackUrl')} />
                     </div>
                     <div className="space-y-2">
-                      <Label>Android Fallback URL</Label>
-                      <Input placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
+                      <Label htmlFor="link-create-android-fallback-url">Android fallback URL</Label>
+                      <Input id="link-create-android-fallback-url" placeholder="https://play.google.com/..." {...register('androidFallbackUrl')} />
                     </div>
                   </div>
                   <div className="space-y-2">
-                    <Label>Deep Link Parameters (JSON)</Label>
-                    <Textarea
+                    <Label htmlFor="link-create-deep-link-parameters-json">Deep link parameters (JSON)</Label>
+                    <Textarea id="link-create-deep-link-parameters-json"
                       placeholder='{"screen": "product", "id": "123"}'
                       rows={4}
                       className="font-mono text-sm"
@@ -227,9 +234,9 @@ export default function LinkCreatePage() {
                 </CardContent>
               </Card>
 
-              <Card className="h-fit">
+              <Card>
                 <CardHeader>
-                  <CardTitle>Deep Link Flow</CardTitle>
+                  <CardTitle>Deep link flow</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-muted/20 p-4">
@@ -254,22 +261,22 @@ export default function LinkCreatePage() {
                       </defs>
 
                       <rect x="310" y="20" width="280" height="44" rx="8" className="fill-background stroke-muted-foreground" />
-                      <text x="450" y="48" textAnchor="middle" className="fill-foreground text-[14px] font-semibold">
-                        Your Dynamic Link
+                      <text x="450" y="48" textAnchor="middle" className="fill-foreground text-sm font-semibold">
+                        Your dynamic link
                       </text>
 
-                      <rect x="70" y="110" width="220" height="34" rx="6" className="fill-emerald-500/20 stroke-emerald-500" />
-                      <text x="180" y="132" textAnchor="middle" className="fill-emerald-700 text-[13px] font-semibold">
+                      <rect x="70" y="110" width="220" height="34" rx="6" className="fill-success/20 stroke-success" />
+                      <text x="180" y="132" textAnchor="middle" className="fill-success text-sm font-semibold">
                         Android
                       </text>
 
-                      <rect x="340" y="110" width="220" height="34" rx="6" className="fill-sky-500/20 stroke-sky-500" />
-                      <text x="450" y="132" textAnchor="middle" className="fill-sky-700 text-[13px] font-semibold">
+                      <rect x="340" y="110" width="220" height="34" rx="6" className="fill-info/20 stroke-info" />
+                      <text x="450" y="132" textAnchor="middle" className="fill-info text-sm font-semibold">
                         iOS
                       </text>
 
-                      <rect x="610" y="110" width="220" height="34" rx="6" className="fill-fuchsia-500/20 stroke-fuchsia-500" />
-                      <text x="720" y="132" textAnchor="middle" className="fill-fuchsia-700 text-[13px] font-semibold">
+                      <rect x="610" y="110" width="220" height="34" rx="6" className="fill-primary/20 stroke-primary" />
+                      <text x="720" y="132" textAnchor="middle" className="fill-primary text-sm font-semibold">
                         Desktop
                       </text>
 
@@ -277,33 +284,33 @@ export default function LinkCreatePage() {
                       <line x1="450" y1="64" x2="450" y2="110" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <line x1="450" y1="64" x2="720" y2="110" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
 
-                      <text x="120" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Click</text>
+                      <text x="120" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Click</text>
                       <line x1="180" y1="144" x2="180" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
 
-                      <rect x="80" y="230" width="200" height="30" rx="15" className="fill-emerald-500/10 stroke-emerald-500" />
-                      <text x="180" y="250" textAnchor="middle" className="fill-emerald-700 text-[12px] font-semibold">
-                        App Installed?
+                      <rect x="80" y="230" width="200" height="30" rx="15" className="fill-success/10 stroke-success" />
+                      <text x="180" y="250" textAnchor="middle" className="fill-success text-xs font-semibold">
+                        App installed?
                       </text>
 
-                      <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-[11px]">Yes</text>
+                      <text x="110" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">Yes</text>
                       <line x1="140" y1="260" x2="140" y2="320" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="80" y="330" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="140" y="355" textAnchor="middle" className="fill-foreground text-[11px]">App with deep link</text>
+                      <text x="140" y="355" textAnchor="middle" className="fill-foreground text-xs">App with deep link</text>
 
-                      <text x="250" y="300" textAnchor="middle" className="fill-muted-foreground text-[11px]">No</text>
+                      <text x="250" y="300" textAnchor="middle" className="fill-muted-foreground text-xs">No</text>
                       <line x1="220" y1="260" x2="220" y2="320" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="200" y="330" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="260" y="355" textAnchor="middle" className="fill-foreground text-[11px]">Play Store</text>
+                      <text x="260" y="355" textAnchor="middle" className="fill-foreground text-xs">Play Store</text>
 
-                      <text x="450" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Type into browser</text>
+                      <text x="450" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Type into browser</text>
                       <line x1="450" y1="144" x2="450" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="390" y="230" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="450" y="255" textAnchor="middle" className="fill-foreground text-[11px]">Web link</text>
+                      <text x="450" y="255" textAnchor="middle" className="fill-foreground text-xs">Web link</text>
 
-                      <text x="720" y="190" textAnchor="middle" className="fill-muted-foreground text-[11px]">Type into browser</text>
+                      <text x="720" y="190" textAnchor="middle" className="fill-muted-foreground text-xs">Type into browser</text>
                       <line x1="720" y1="144" x2="720" y2="220" stroke="currentColor" strokeWidth="2" markerEnd="url(#arrow)" />
                       <rect x="660" y="230" width="120" height="40" rx="6" className="fill-background stroke-muted-foreground" />
-                      <text x="720" y="255" textAnchor="middle" className="fill-foreground text-[11px]">Web link</text>
+                      <text x="720" y="255" textAnchor="middle" className="fill-foreground text-xs">Web link</text>
                     </svg>
                   </div>
                 </CardContent>
@@ -312,32 +319,32 @@ export default function LinkCreatePage() {
           </TabsContent>
 
           <TabsContent value="social">
-            <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle>Social Preview</CardTitle>
+                  <CardTitle>Social preview</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label>OG Title</Label>
-                    <Input placeholder="Preview title" {...register('ogTitle')} />
+                    <Label htmlFor="link-create-og-title">OG title</Label>
+                    <Input id="link-create-og-title" placeholder="Preview title" {...register('ogTitle')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Description</Label>
-                    <Textarea placeholder="Preview description" rows={3} {...register('ogDescription')} />
+                    <Label htmlFor="link-create-og-description">OG description</Label>
+                    <Textarea id="link-create-og-description" placeholder="Preview description" rows={3} {...register('ogDescription')} />
                   </div>
                   <div className="space-y-2">
-                    <Label>OG Image URL</Label>
-                    <Input placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
+                    <Label htmlFor="link-create-og-image-url">OG image URL</Label>
+                    <Input id="link-create-og-image-url" placeholder="https://example.com/image.png" {...register('ogImageUrl')} />
                     {errors.ogImageUrl && (
-                      <p className="text-sm text-destructive">{errors.ogImageUrl.message}</p>
+                      <p className="text-xs text-destructive">{errors.ogImageUrl.message}</p>
                     )}
                   </div>
                 </CardContent>
               </Card>
               <Card>
                 <CardHeader>
-                  <CardTitle>Live Preview</CardTitle>
+                  <CardTitle>Live preview</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <div className="rounded-lg border bg-background overflow-hidden">
@@ -376,35 +383,46 @@ export default function LinkCreatePage() {
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Active</Label>
-                    <p className="text-sm text-muted-foreground">Enable or disable this link</p>
+                    <Label htmlFor="link-create-active">Active</Label>
+                    <p className="text-xs text-muted-foreground">Enable or disable this link</p>
                   </div>
                   <Controller
                     name="isActive"
                     control={control}
                     render={({ field }) => (
-                      <Switch checked={field.value} onCheckedChange={field.onChange} />
+                      <Switch id="link-create-active" checked={field.value} onCheckedChange={field.onChange} />
                     )}
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label>Expiration Date</Label>
-                  <Input type="datetime-local" {...register('expiresAt')} />
+                  <Label htmlFor="expiresAt" id="expiresAt-label">Expiration date</Label>
+                  <Controller
+                    name="expiresAt"
+                    control={control}
+                    render={({ field }) => (
+                      <DateTimePicker
+                        id="expiresAt" labelId="expiresAt-label"
+                        value={field.value ? new Date(field.value) : undefined}
+                        onChange={(date) => field.onChange(date ? toLocalInput(date) : '')}
+                        placeholder="No expiry"
+                      />
+                    )}
+                  />
                 </div>
               </CardContent>
             </Card>
           </TabsContent>
         </Tabs>
 
-        <div className="flex gap-3 mt-6">
+        <div className="flex gap-2">
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating...' : 'Create Link'}
+            {isSubmitting ? 'Creating...' : 'Create link'}
           </Button>
           <Button type="button" variant="outline" onClick={() => navigate(`/projects/${projectId}/links`)}>
             Cancel
           </Button>
         </div>
       </form>
-    </div>
+    </Page>
   );
 }

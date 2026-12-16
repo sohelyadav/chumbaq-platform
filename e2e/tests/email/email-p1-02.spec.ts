@@ -73,7 +73,7 @@ const backLink = (page: import('@playwright/test').Page, projectId: string) =>
   page.locator(`a[href="/projects/${projectId}/email"]`).filter({ has: page.locator('svg.lucide-arrow-left') });
 
 const sendButton = (page: import('@playwright/test').Page, name = 'Send email') =>
-  card(page, 'Preview').getByRole('button', { name, exact: true });
+  page.locator('[data-slot="page-action-bar"]').getByRole('button', { name, exact: true });
 
 // ------------------------------------------------------------ F. Send a test ---
 
@@ -145,7 +145,7 @@ test('EMAIL-085 composer layout and defaults', async ({ page }) => {
   await signIn(page, p.owner);
   const release = await holdPosts(page, '/api/email/audience-preview');
   await page.goto(`/projects/${p.project.id}/email/new`);
-  await expect(page.getByRole('heading', { name: 'New email', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'New email campaign', exact: true })).toBeVisible();
   await expect(reachLine(page)).toHaveText('Counting…');
   release();
   await expect(reachLine(page)).toHaveText('2 recipient(s)');
@@ -252,9 +252,9 @@ test('EMAIL-093 choose a segment', async ({ page }) => {
 
   const selects = card(page, 'Audience').getByRole('combobox');
   await selects.first().click();
-  await page.getByRole('option', { name: 'A segment', exact: true }).click();
+  await page.getByRole('option', { name: 'An audience', exact: true }).click();
   await expect(selects).toHaveCount(2);
-  await expect(selects.nth(1)).toHaveText('Choose a segment');
+  await expect(selects.nth(1)).toHaveText('Choose an audience');
   await selects.nth(1).click();
   const options = page.getByRole('option');
   await expect(options).toHaveCount(2);
@@ -474,7 +474,7 @@ test('EMAIL-113 composer on a project that is not ready', async ({ page }) => {
   await signIn(page, p.owner);
   await page.goto(`/projects/${p.project.id}/email/new`);
 
-  const notReady = page.locator('[data-slot="card"]').filter({ hasText: 'Email is not set up yet.' });
+  const notReady = page.locator('[data-slot="alert"]').filter({ hasText: 'Email is not set up yet.' });
   await expect(notReady).toHaveText('Email is not set up yet. Finish setup first.');
   await expect(notReady.getByRole('link', { name: 'Finish setup' })).toHaveAttribute('href', `/projects/${p.project.id}/email`);
   // The reach is known and not zero, so only setup holds the buttons back.
@@ -588,10 +588,10 @@ test('EMAIL-122 engagement cards for email', async ({ page }) => {
   await page.goto(`/projects/${p.project.id}/push-notifications/${id}`);
   const engagement = card(page, 'Engagement');
   await expect(engagement.locator('[data-slot="card-description"]')).toHaveText('Reported by your email provider through its delivery webhook.');
-  for (const [label, value] of [['Delivered', '4'], ['Opened', '3'], ['Clicks', '1'], ['Bounced', '1'], ['Click-through rate', '25%']]) {
+  for (const [label, value] of [['Delivered', '4'], ['Opened', '3'], ['Clicks', '1'], ['Bounced', '1'], ['Click-through rate', '25.0%']]) {
     await expect(statTile(engagement, label), label).toHaveText(value);
   }
-  await expect(engagement.locator('div.rounded-lg.border.p-4')).toHaveCount(5);
+  await expect(engagement.locator('[data-slot="card"]')).toHaveCount(5);
   await expect(engagement.getByText('Dismissed')).toHaveCount(0);
   await expect(engagement.getByText('Impressions')).toHaveCount(0);
 });
@@ -624,14 +624,17 @@ test('EMAIL-125 delivery card and failures for email', async ({ page }) => {
   await expect(delivery.getByRole('columnheader')).toHaveText(['Address', 'Provider error']);
   for (const failure of failures) {
     const cell = delivery.getByRole('cell', { name: `…${failure.token.slice(-10)}`, exact: true });
-    await expect(cell).toHaveAttribute('title', failure.token);
+    // The full address opens on a click (or tap), in a popover.
+    await cell.getByRole('button').click();
+    await expect(page.getByRole('dialog').locator('p')).toHaveText(['Address', failure.token, 'Provider error', failure.error]);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
   }
   await expect(delivery.getByRole('cell', { name: error, exact: true })).toHaveCount(2);
 
-  const badge = delivery.getByText(`${error} × 2`, { exact: true });
-  await expect(badge).toBeVisible();
-  await badge.hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Reported by your email provider');
+  const group = delivery.getByRole('listitem').filter({ hasText: `${error} × 2` });
+  await expect(group.getByText(`${error} × 2`, { exact: true })).toBeVisible();
+  await expect(group.getByText('Reported by your email provider', { exact: true })).toBeVisible();
 });
 
 test('EMAIL-126 campaign stopped by setup or suspension shows the reason', async ({ page }) => {

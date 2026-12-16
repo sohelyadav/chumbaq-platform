@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Locator, Page, Request } from '@playwright/test';
 import { createAccount, createProject, newClientIp } from '../../support/api';
@@ -193,18 +194,18 @@ test('SEG-063 a saved audience loads into the editor as saved', async ({ page, c
   await expect(kept.getByRole('combobox').nth(0)).toHaveText('Materialised');
   await expect(kept.locator('input[type="number"]')).toHaveValue('15');
   await expect(kept.getByRole('combobox').nth(1)).toHaveText('Draft');
-  await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save changes', exact: true })).toBeVisible();
 
   // A count is fetched for exactly the stored definition.
   const response = await counted;
   expect(response.request().postDataJSON().definition).toEqual(definition);
-  await expect(countCaption(page)).toHaveText('people match');
+  await expect(countCaption(page)).toHaveText(/^(people match|person matches)\.$/);
 
   // Saved again untouched, the editor writes back exactly the stored definition, so
   // the fixture is one the editor itself produces.
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && new URL(r.url()).pathname === `/api/projects/${pid}/segments/${mixed.id}`),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   expect(patch.postDataJSON()).toEqual({
     name: 'Mixed',
@@ -235,7 +236,7 @@ test('SEG-064 editing and saving an audience', async ({ page, clientIp }) => {
 
   const [patch] = await Promise.all([
     page.waitForRequest((r) => r.method() === 'PATCH' && new URL(r.url()).pathname === `/api/projects/${pid}/segments/${vip.id}`),
-    page.getByRole('button', { name: 'Save', exact: true }).click(),
+    page.getByRole('button', { name: 'Save changes', exact: true }).click(),
   ]);
   // The whole form, with the empty description left out.
   expect(patch.postDataJSON()).toEqual({
@@ -285,8 +286,7 @@ test('SEG-067 a status change clears a stored error', async ({ page, clientIp })
   await expect(rowNamed(page, 'SEG-067 failing').locator('svg.text-destructive')).toHaveCount(0);
 });
 
-// Asserts the behaviour the case records for today: the editor has no not-found state.
-test('SEG-071 an unknown or another project’s audience id opens a blank editor', async ({ page, clientIp }) => {
+test('SEG-071 an unknown or another project’s audience id shows a not-found page', async ({ page, clientIp }) => {
   const p = await segProject(clientIp, 'seg071');
   const pid = p.project.id;
   const x = await createAccount(clientIp, 'seg071-x');
@@ -302,18 +302,10 @@ test('SEG-071 an unknown or another project’s audience id opens a blank editor
   await signIn(page, p.owner);
   for (const id of [randomUUID(), foreign.id]) {
     await page.goto(`/projects/${pid}/segments/${id}`);
-    await expect(page.getByRole('heading', { level: 1, name: 'Audience', exact: true })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('No rules yet — this audience would match nobody.', { exact: true })).toBeVisible();
-    await expect(audienceName(page)).toHaveValue('');
-    await expect(page.getByText('SEG-071 foreign audience')).toHaveCount(0);
-
-    await audienceName(page).fill('SEG-071 typed');
-    await page.getByRole('button', { name: 'Profile', exact: true }).click();
-    await ruleCards(page).first().getByPlaceholder('value').fill('IN');
-    await page.getByRole('button', { name: 'Save', exact: true }).click();
-    const refused = toastTitled(page, 'Could not save');
-    await expect(refused).toBeVisible();
-    await expect(refused).toContainText(`Segment ${id} not found`);
+    await expect(page.getByText('Audience not found.', { exact: true })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('link', { name: 'Back to audiences' })).toBeVisible();
+    // No editor to type into, and nothing of the other project's audience.
+    await expect(audienceName(page)).toHaveCount(0);
     await expect(page.getByText('SEG-071 foreign audience')).toHaveCount(0);
   }
   expect(await segmentRow(foreign.id)).toMatchObject({ name: 'SEG-071 foreign audience', project_id: p2.id });
@@ -681,7 +673,7 @@ test('SEG-100 empty journeys list', async ({ page, clientIp }) => {
   await expect(page.getByText('No journeys yet', { exact: true })).toBeVisible();
   await expect(
     page.getByText(
-      'A journey starts when someone does something or joins a segment, then runs them through steps over hours or days — wait, send a push, branch on segment membership, exit.',
+      'A journey starts when someone does something or joins an audience, then runs them through steps over hours or days — wait, send a push, branch on audience membership, exit.',
       { exact: true },
     ),
   ).toBeVisible();
@@ -715,9 +707,9 @@ test('SEG-102 a failed journeys list shows an error card after one retry', async
   await signIn(page, p.owner);
   await openJourneys(page, pid);
 
-  await expect(page.getByText('Could not load journeys. Try refreshing the page.', { exact: true })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Could not load journeys.', { exact: true })).toBeVisible({ timeout: 15_000 });
   expect(attempts).toBe(2);
-  await expect(page.locator('div.border-destructive\\/40').filter({ hasText: 'Could not load journeys.' })).toHaveCount(1);
+  await expect(page.locator('[data-slot="alert"]').filter({ hasText: 'Could not load journeys.' })).toHaveCount(1);
   await expect(page.getByText('No journeys yet', { exact: true })).toHaveCount(0);
   await expect(page.getByText('SEG-102 hidden')).toHaveCount(0);
 });
@@ -772,7 +764,7 @@ test('SEG-114 a delete is refused once another tab has activated the journey', a
 
   // Another tab activates it; this list still shows it paused.
   await setJourneyStatus(p.owner, pid, clientIp, journey.id, 'active');
-  await rowNamed(page, 'Welcome').getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(rowNamed(page, 'Welcome'), 'Delete');
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('Delete "Welcome"?');
   await dialog.getByRole('button', { name: 'Delete journey' }).click();
@@ -844,7 +836,7 @@ test('SEG-119 create page defaults', async ({ page, clientIp }) => {
   await expect(trigger.getByText('Event name', { exact: true })).toBeVisible();
   await expect(journeyEventName(page)).toHaveValue('');
   await expect(trigger.getByText('Anyone who fires this event enters the journey at step 1.', { exact: true })).toBeVisible();
-  expect(await selectOptions(trigger.getByRole('combobox'))).toEqual(['They do something', 'They join a segment']);
+  expect(await selectOptions(trigger.getByRole('combobox'))).toEqual(['They do something', 'They join an audience']);
 
   const steps = cardTitled(page, 'Steps');
   await expect(steps.locator('[data-slot="card-description"]')).toHaveText(
@@ -931,13 +923,13 @@ test('SEG-124 a segment trigger', async ({ page, clientIp }) => {
   await page.goto(`/projects/${pid}/journeys/new`);
   await journeyName(page).fill('Win back');
   const trigger = cardTitled(page, 'Trigger');
-  await choose(trigger.getByRole('combobox').nth(0), 'They join a segment');
-  await expect(trigger.getByText('Segment', { exact: true })).toBeVisible();
+  await choose(trigger.getByRole('combobox').nth(0), 'They join an audience');
+  await expect(trigger.getByText('Audience', { exact: true })).toBeVisible();
   await expect(journeyEventName(page)).toHaveCount(0);
-  await expect(trigger.getByText('Anyone who becomes a member of this segment enters the journey at step 1.', { exact: true })).toBeVisible();
+  await expect(trigger.getByText('Anyone who becomes a member of this audience enters the journey at step 1.', { exact: true })).toBeVisible();
   const segmentSelect = trigger.getByRole('combobox').nth(1);
-  await expect(segmentSelect).toHaveText('Choose a segment');
-  await expect(journeyActionBar(page)).toHaveText('A segment trigger needs a segment.');
+  await expect(segmentSelect).toHaveText('Choose an audience');
+  await expect(journeyActionBar(page)).toHaveText('An audience trigger needs an audience.');
   expect(await selectOptions(segmentSelect)).toEqual(expect.arrayContaining(['Lapsed', 'VIP']));
 
   await choose(segmentSelect, 'Lapsed');
@@ -962,7 +954,7 @@ test('SEG-126 a wait step and its units', async ({ page, clientIp }) => {
   const amount = wait.getByRole('textbox');
   const unit = wait.getByRole('combobox');
   const save = page.getByRole('button', { name: 'Save draft' });
-  await expect(wait).toContainText('Wait 1 days');
+  await expect(wait).toContainText('Wait 1 day');
   await expect(amount).toHaveValue('1');
   await expect(unit).toHaveText('days');
   await expect(wait.getByText('Wait for', { exact: true })).toBeVisible();
@@ -1222,7 +1214,7 @@ test('SEG-138 a server refusal on save is shown', async ({ page, clientIp }) => 
     },
   );
   await save.click();
-  const joined = toastTitled(page, 'Could not save journey').filter({ hasText: 'name must be a string steps must be an array' });
+  const joined = toastTitled(page, 'Could not save journey').filter({ hasText: 'name must be a string; steps must be an array' });
   await expect(joined).toHaveCount(1);
 });
 
@@ -1252,7 +1244,7 @@ test('SEG-140 a saved journey loads into the editor as saved', async ({ page, cl
 
   await signIn(page, p.owner);
   await openJourneys(page, pid);
-  await rowNamed(page, 'SEG-140 everything').getByRole('link', { name: 'Edit' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-140 everything'), 'Edit');
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/journeys/${journey.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'SEG-140 everything', exact: true })).toBeVisible();
   await expect(journeyName(page)).toHaveValue('SEG-140 everything');
@@ -1336,29 +1328,33 @@ test('SEG-144 a journey that is not found', async ({ page, clientIp }) => {
     expect(response.status).toBe(404);
     expect(messageOf(response)).toBe(JOURNEY_NOT_FOUND);
   }
-  // As the case records for today: a malformed id reaches the database and answers 500.
+  // A malformed id is refused before it reaches the database.
   const malformed = await raw('GET', `/api/projects/${pid}/journeys/not-a-uuid`, undefined, as(p, clientIp));
-  expect(malformed.status).toBe(500);
-  expect(messageOf(malformed)).toBe('Internal server error');
+  expect(malformed.status).toBe(400);
+  expect(messageOf(malformed)).toBe('Validation failed (uuid is expected)');
 
   await signIn(page, p.owner);
   const release = await holdRequests(page, 'GET', `/api/projects/${pid}/journeys/${missing}`);
   const missingGets = recordRequests(page, 'GET', `/api/projects/${pid}/journeys/${missing}`);
   await page.goto(`/projects/${pid}/journeys/${missing}`);
   await expect(page.locator('[data-slot="skeleton"]').first()).toBeVisible();
-  await expect(page.getByText('Journey not found. It may have been deleted.')).toHaveCount(0);
+  await expect(page.getByText('Journey not found.', { exact: true })).toHaveCount(0);
   release();
   for (const id of [missing, foreign.id, 'not-a-uuid']) {
     const gets = id === missing ? missingGets : recordRequests(page, 'GET', `/api/projects/${pid}/journeys/${id}`);
     if (id !== missing) await page.goto(`/projects/${pid}/journeys/${id}`);
-    await expect(page.getByText('Journey not found. It may have been deleted.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Back to journeys' })).toBeVisible();
+    // A missing, foreign or malformed id (the API's 400) is the same not-found page.
+    await expect(page.getByText('Journey not found.', { exact: true })).toBeVisible();
+    await expect(page.getByText('It may have been deleted.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Back to journeys' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Retry' })).toHaveCount(0);
     await expect(page.getByText('SEG-144 foreign journey')).toHaveCount(0);
     // No retry: a query that retries stays loading until its last attempt fails, so
     // when the not-found page shows, every GET it would make has been made.
     expect(gets, id).toHaveLength(1);
   }
-  await page.getByRole('button', { name: 'Back to journeys' }).click();
+  await page.goto(`/projects/${pid}/journeys/${missing}`);
+  await page.getByRole('link', { name: 'Back to journeys' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${pid}/journeys$`));
   await expect(page.getByRole('heading', { name: 'Journeys', exact: true })).toBeVisible();
 });

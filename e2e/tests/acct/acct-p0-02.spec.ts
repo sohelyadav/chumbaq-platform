@@ -2,6 +2,7 @@ import type { Page, Response } from '@playwright/test';
 import { adminUrl, enrolAndSignInStaff } from '../../support/admin';
 import { createAccount, createProject, newClientIp, PASSWORD } from '../../support/api';
 import { addAuthenticator, enrolTenantPasskey, enrolTotp, nextTotpCode, settingsCard } from '../../support/factors';
+import { formatInPage } from '../../support/format';
 import { expect, newPersonContext, signIn, test } from '../../support/fixtures';
 import { waitForMail } from '../../support/mailbox';
 import {
@@ -61,11 +62,6 @@ const RESET_LINE_2 =
 
 const confirmDialog = (page: Page) => page.getByRole('dialog', { name: 'Confirm it is you' });
 const pathOf = (response: Response) => new URL(response.url()).pathname;
-
-/** The date format the settings page uses, as this browser writes it. */
-function formatInPage(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }), iso);
-}
 
 /** Opens the project sidebar's account menu (the button with the person's name and address). */
 async function openSidebarAccountMenu(page: Page, email: string) {
@@ -297,7 +293,7 @@ test('ACCT-094 an unverified address cannot add a passkey', async ({ page, clien
   await page.goto('/settings');
   const body = (await (await listed).json()) as { data: { canEnrol: boolean; passkeys: unknown[] } };
   expect(body.data).toEqual({ canEnrol: false, passkeys: [] });
-  await expect(settingsCard(page, 'Change Password')).toBeVisible();
+  await expect(settingsCard(page, 'Change password')).toBeVisible();
   await expect(settingsCard(page, 'Passkeys')).toHaveCount(0);
 
   const token = await reauthWithPassword(account.accessToken, PASSWORD, clientIp);
@@ -531,14 +527,14 @@ test('ACCT-124 the pending reset banner on settings', async ({ page, clientIp })
 
   const banner = page.getByRole('alert').filter({ hasText: 'Support will remove' });
   const when = await formatInPage(page, reset.executeAfter.toISOString());
-  await expect(banner.locator('p').first()).toHaveText(`Support will remove your passkeys, authenticator app and recovery codes on ${when}.`);
-  await expect(banner.locator('p').nth(1)).toHaveText(RESET_LINE_2);
+  await expect(banner.locator('p > span').first()).toHaveText(`Support will remove your passkeys, authenticator app and recovery codes on ${when}.`);
+  await expect(banner.locator('p > span').nth(1)).toHaveText(RESET_LINE_2);
   const cancel = banner.getByRole('button', { name: 'Cancel' });
   await expect(cancel).toBeEnabled();
   await expect(cancel).toHaveClass(/destructive/);
   // Above the cards.
   const bannerBox = await banner.boundingBox();
-  const firstCard = await settingsCard(page, 'Profile Details').boundingBox();
+  const firstCard = await settingsCard(page, 'Profile details').boundingBox();
   expect(bannerBox!.y).toBeLessThan(firstCard!.y);
   expect(JSON.stringify(body)).not.toMatch(/staff@example\.com|Lost phone|video|Checked/);
 });
@@ -607,7 +603,7 @@ test('ACCT-129 using a factor on the settings page cancels a pending reset', asy
   expect(await authEvents(account.userId, since, 'factors_reset.cancelled')).toEqual([{ type: 'factors_reset.cancelled', reason: 'sign_in' }]);
 
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Account settings' })).toBeVisible();
   await expect(settingsCard(page, 'Recent security activity').locator('p', { hasText: 'Removal of your second factors cancelled' })).toHaveCount(1);
   await expect(banner).toHaveCount(0);
 });
@@ -656,12 +652,12 @@ test('ACCT-138 no Admin app link for anyone else', async ({ page, clientIp, brow
   const checkMenus = async (tab: Page, person: { email: string; name: string }) => {
     await tab.goto(`/projects/${project.id}`);
     const sidebarMenu = await openSidebarAccountMenu(tab, person.email);
-    await expect(sidebarMenu.getByRole('menuitem', { name: 'Account Settings' })).toBeVisible();
+    await expect(sidebarMenu.getByRole('menuitem', { name: 'Account settings' })).toBeVisible();
     await expect(sidebarMenu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
     await tab.keyboard.press('Escape');
     await tab.goto('/projects');
     const headerMenu = await openHeaderAccountMenu(tab, person.name);
-    await expect(headerMenu.getByRole('menuitem', { name: 'Log out' })).toBeVisible();
+    await expect(headerMenu.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
     await expect(headerMenu.getByRole('menuitem', { name: 'Admin app' })).toHaveCount(0);
     await tab.keyboard.press('Escape');
   };
@@ -711,12 +707,12 @@ test('ACCT-141 settings in view-as is read-only and private', async ({ page, cli
     const me = tab.waitForResponse((r) => pathOf(r) === '/api/auth/me');
     await tab.goto('/settings');
     await me;
-    await expect(tab.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
-    const profile = settingsCard(tab, 'Profile Details');
-    await expect(profile.locator('input').nth(0)).toHaveValue(tenant.name);
-    await expect(profile.locator('input').nth(1)).toHaveValue(tenant.email);
-    await expect(settingsCard(tab, 'Change Password')).toBeVisible();
-    await expect(tab.getByRole('button', { name: 'Update Password' })).toBeVisible();
+    await expect(tab.getByRole('heading', { name: 'Account settings' })).toBeVisible();
+    const profile = settingsCard(tab, 'Profile details');
+    await expect(profile.locator('dd').nth(0)).toHaveText(tenant.name);
+    await expect(profile.locator('dd').nth(1)).toHaveText(tenant.email);
+    await expect(settingsCard(tab, 'Change password')).toBeVisible();
+    await expect(tab.getByRole('button', { name: 'Change password' })).toBeVisible();
     for (const title of ['Authenticator app', 'Passkeys', 'Recovery codes', "Where you're signed in", 'Recent security activity']) {
       await expect(settingsCard(tab, title), title).toHaveCount(0);
     }
@@ -737,14 +733,14 @@ test('ACCT-142 a password change is refused in view-as', async ({ page, clientIp
     const tab = await viewAs.context.newPage();
     await openViewAs(tab, await viewAsHandoffUrl(staffToken, tenant.userId, viewAs.ip));
     await tab.goto('/settings');
-    await expect(tab.getByRole('heading', { name: 'Account Settings' })).toBeVisible();
+    await expect(tab.getByRole('heading', { name: 'Account settings' })).toBeVisible();
     const since = await dbNow();
     const patches = recordResponses(tab, 'PATCH', '/api/users/me/password');
 
     await passwordField(tab, 'currentPassword').fill(PASSWORD);
     await passwordField(tab, 'newPassword').fill(NEW_PASSWORD);
     await passwordField(tab, 'confirmPassword').fill(NEW_PASSWORD);
-    await tab.getByRole('button', { name: 'Update Password' }).click();
+    await tab.getByRole('button', { name: 'Change password' }).click();
 
     await expect(toastTitled(tab, 'Read-only session')).toContainText(READ_ONLY);
     await expect(toastTitled(tab, 'Error')).toContainText(READ_ONLY);
@@ -858,15 +854,15 @@ test('ACCT-158 changing the password needs no second factor and keeps the factor
   await passwordField(page, 'currentPassword').fill(PASSWORD);
   await passwordField(page, 'newPassword').fill(NEW_PASSWORD);
   await passwordField(page, 'confirmPassword').fill(NEW_PASSWORD);
-  await page.getByRole('button', { name: 'Update Password' }).click();
+  await page.getByRole('button', { name: 'Change password' }).click();
   await page.waitForURL(`${baseURL}/login?passwordChanged=1`);
   expect(patches.map((r) => r.status())).toEqual([200]);
   expect(await factorSnapshot(account.userId)).toEqual(before);
 
   await page.getByLabel('Email').fill(account.email);
   await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD);
-  await page.getByRole('button', { name: 'Login', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByLabel('Code from your authenticator app')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Use passkey' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Your Projects' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Your projects' })).toHaveCount(0);
 });

@@ -154,12 +154,14 @@ describe('MessageAnalyticsService', () => {
   describe('getTimeseries', () => {
     it('pivots event rows into date-bucketed records', async () => {
       const qb = makeQb();
+      // Real Date objects, a separate instance for every row, as the driver returns them.
+      const day1At = () => new Date('2024-01-01T00:00:00.000Z');
       qb.getRawMany.mockResolvedValueOnce([
-        { date: '2024-01-01', eventType: 'impression', count: '10' },
-        { date: '2024-01-01', eventType: 'click', count: '2' },
-        { date: '2024-01-01', eventType: 'cta_click', count: '1' },
-        { date: '2024-01-01', eventType: 'dismiss', count: '1' },
-        { date: '2024-01-02', eventType: 'impression', count: '5' },
+        { date: day1At(), eventType: 'impression', count: '10' },
+        { date: day1At(), eventType: 'click', count: '2' },
+        { date: day1At(), eventType: 'cta_click', count: '1' },
+        { date: day1At(), eventType: 'dismiss', count: '1' },
+        { date: new Date('2024-01-02T00:00:00.000Z'), eventType: 'impression', count: '5' },
       ]);
       qbQueue.push(qb);
 
@@ -170,13 +172,13 @@ describe('MessageAnalyticsService', () => {
       });
 
       expect(result).toHaveLength(2);
-      const day1 = result.find((r) => r.date === '2024-01-01')!;
+      const day1 = result.find((r) => r.date === '2024-01-01T00:00:00.000Z')!;
       expect(day1.impressions).toBe(10);
       // clicks counts both click and cta_click
       expect(day1.clicks).toBe(3);
       expect(day1.dismissals).toBe(1);
 
-      const day2 = result.find((r) => r.date === '2024-01-02')!;
+      const day2 = result.find((r) => r.date === '2024-01-02T00:00:00.000Z')!;
       expect(day2.impressions).toBe(5);
       expect(day2.clicks).toBe(0);
     });

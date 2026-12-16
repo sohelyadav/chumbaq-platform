@@ -1,8 +1,10 @@
+import { confirmDialog, pickRowAction, rowActions, rowMenuEntry } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page, Response } from '@playwright/test';
 import { api, newClientIp } from '../../support/api';
 import { seedFcmConfig } from '../../support/channels';
 import { expect, signIn, test } from '../../support/fixtures';
+import { shownDateTime } from '../../support/format';
 import { mailsTo } from '../../support/mailbox';
 import { campaignRecipients } from '../../support/seed';
 import { stubCalls } from '../../support/provider-stub';
@@ -45,6 +47,7 @@ import {
   webhookCard,
   webhookRows,
   type SdkProject,
+  keyRow,
 } from '../../support/areas/integ';
 
 /**
@@ -72,7 +75,7 @@ function cohortRow(page: Page, name: string) {
 
 async function openCohorts(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/mixpanel/cohorts`);
-  await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mixpanel cohorts' })).toBeVisible();
 }
 
 async function openCohort(page: Page, projectId: string, cohortId: string, heading: string): Promise<void> {
@@ -82,11 +85,6 @@ async function openCohort(page: Page, projectId: string, cohortId: string, headi
 
 function isApi(r: Response, method: string, suffix: string): boolean {
   return r.request().method() === method && new URL(r.url()).pathname.endsWith(suffix);
-}
-
-/** A date-time as this page shows it (`toLocaleString` in the browser). */
-function localDateTime(page: Page, iso: string): Promise<string> {
-  return page.evaluate((value) => new Date(value).toLocaleString(), iso);
 }
 
 /** Answers the dashboard's cohort list from Mixpanel with `cohorts`, after `delayMs`. */
@@ -113,26 +111,26 @@ test('INTEG-094 cohorts page before Mixpanel is connected', async ({ page }) => 
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   await expect(page.getByRole('button', { name: 'Configure', exact: true }).and(page.locator('[data-slot="button"]'))).toBeVisible();
-  const importCard = cardTitled(page, 'Import Cohort');
+  const importCard = cardTitled(page, 'Import cohort');
   await expect(importCard).toContainText('Select a cohort from Mixpanel to import.');
   await expect(importCard.getByRole('button', { name: 'Import', exact: true })).toBeDisabled();
-  const imported = cardTitled(page, 'Imported Cohorts');
+  const imported = cardTitled(page, 'Imported cohorts');
   await expect(imported).toContainText('Cohorts synced from your Mixpanel project.');
-  await expect(imported.getByText('No cohorts imported yet. Use the import panel above to get started.', { exact: true })).toBeVisible();
+  await expect(imported.getByText('No cohorts imported yet.', { exact: true })).toBeVisible();
+  await expect(imported.getByText('Use the import panel above to get started.', { exact: true })).toBeVisible();
 
   await expect.poll(() => available.length).toBeGreaterThan(0);
   expect(available[0]).toEqual({ status: 400, message: NOT_CONFIGURED });
-  await expect(page.getByRole('combobox')).toBeEnabled();
-  await page.getByRole('combobox').click();
-  const options = page.getByRole('option');
-  await expect(options).toHaveText(['No new cohorts available']);
-  await expect(options.first()).toHaveAttribute('aria-disabled', 'true');
-  await page.keyboard.press('Escape');
+  // The failed lookup replaces the picker with a retryable error that carries the API's message.
+  const failed = importCard.getByRole('alert');
+  await expect(failed).toContainText('Could not load Mixpanel cohorts.');
+  await expect(failed.getByText(NOT_CONFIGURED, { exact: true })).toBeVisible();
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
 
-  // Nothing on the page says what went wrong.
+  // Only the alert says what went wrong: no toast, and the message is not repeated elsewhere.
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
-  await expect(page.getByText(NOT_CONFIGURED)).toHaveCount(0);
-  await expect(page.getByText(/not configured|connect/i)).toHaveCount(0);
+  await expect(page.getByText(NOT_CONFIGURED)).toHaveCount(1);
 });
 
 test('INTEG-095 the cohort select', async ({ page }) => {
@@ -152,7 +150,7 @@ test('INTEG-095 the cohort select', async ({ page }) => {
   await expect(select).toBeEnabled({ timeout: 10_000 });
   await expect(select).toHaveText('Select a cohort');
   await select.click();
-  await expect(page.getByRole('option')).toHaveText(['Buyers (1,234 users)']);
+  await expect(page.getByRole('option')).toHaveText(['Buyers (1,234 people)']);
   await page.keyboard.press('Escape');
 
   // Every available cohort already imported.
@@ -172,14 +170,15 @@ test('INTEG-097 import fails when Mixpanel refuses the credentials', async ({ pa
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   await page.getByRole('combobox').click();
-  await page.getByRole('option', { name: 'Lapsed (3 users)' }).click();
+  await page.getByRole('option', { name: 'Lapsed (3 people)' }).click();
   const imported = page.waitForResponse((r) => isApi(r, 'POST', '/mixpanel/cohorts/import'));
   await page.getByRole('button', { name: 'Import', exact: true }).click();
   const response = await imported;
   expect(response.status()).toBe(500);
   expect((await response.json()).message).toBe('Internal server error');
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to import cohort' })).toBeVisible();
-  await expect(page.getByText('No cohorts imported yet. Use the import panel above to get started.', { exact: true })).toBeVisible();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not import cohort' })).toBeVisible();
+  await expect(page.getByText('No cohorts imported yet.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Use the import panel above to get started.', { exact: true })).toBeVisible();
 
   expect(await sql(`SELECT id FROM mixpanel_cohorts WHERE "projectId" = $1`, [p.project.id])).toHaveLength(0);
   const calls = (await stubCalls('mixpanel')).filter((c) => c.path === `/api/2.0/cohorts/list?project_id=${mixpanelProjectId}`);
@@ -243,7 +242,7 @@ test('INTEG-099 the imported cohorts table', async ({ page }) => {
 
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
-  await expect(page.locator('thead th')).toHaveText(['Name', 'Status', 'Mixpanel Count', 'Resolved', 'Unresolved', 'Last Synced', 'Actions']);
+  await expect(page.locator('thead th')).toHaveText(['Name', 'Status', 'Mixpanel count', 'Resolved', 'Unresolved', 'Last synced', 'Actions']);
   const rows = page.locator('tbody tr');
   await expect(rows.locator('td:first-child')).toHaveText(['Fresh', 'Broken', 'In progress', 'Synced one']);
 
@@ -253,30 +252,32 @@ test('INTEG-099 the imported cohorts table', async ({ page }) => {
     '1,500',
     '1,200',
     '300',
-    await localDateTime(page, synced.lastSyncedAt),
+    shownDateTime(new Date(synced.lastSyncedAt)),
     '',
   ]);
-  const badges: Array<[string, string, RegExp]> = [
-    ['Synced one', 'Synced', /bg-green-500/],
-    ['In progress', 'Syncing', /bg-yellow-500/],
-    ['Broken', 'Error', /bg-red-500/],
-    ['Fresh', 'Pending', /bg-gray-400/],
+  const badges: Array<[string, string, string]> = [
+    ['Synced one', 'Synced', 'success'],
+    ['In progress', 'Syncing', 'info'],
+    ['Broken', 'Failed', 'destructive'],
+    ['Fresh', 'Pending', 'secondary'],
   ];
-  for (const [name, label, colour] of badges) {
+  for (const [name, label, variant] of badges) {
     const badge = cohortRow(page, name).locator('[data-slot="badge"]');
     await expect(badge).toHaveText(label);
-    await expect(badge).toHaveClass(colour);
+    await expect(badge).toHaveAttribute('data-variant', variant);
   }
   for (const name of ['In progress', 'Broken', 'Fresh']) {
     await expect(cohortRow(page, name).locator('td').nth(5)).toHaveText('—');
   }
   for (const name of ['Synced one', 'Broken', 'Fresh', 'In progress']) {
-    const buttons = cohortRow(page, name).getByRole('button');
-    await expect(buttons).toHaveCount(3);
-    if (name === 'In progress') await expect(buttons.nth(0)).toBeDisabled();
-    else await expect(buttons.nth(0)).toBeEnabled();
-    await expect(buttons.nth(1)).toBeEnabled();
-    await expect(buttons.nth(2)).toBeEnabled();
+    const row = cohortRow(page, name);
+    await expect(row.getByRole('button')).toHaveCount(1);
+    const sync = await rowMenuEntry(row, 'Sync');
+    if (name === 'In progress') await expect(sync).toHaveAttribute('aria-disabled', 'true');
+    else await expect(sync).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(page.getByRole('menuitem', { name: 'View', exact: true })).toBeEnabled();
+    await expect(page.getByRole('menuitem', { name: 'Delete', exact: true })).toBeEnabled();
+    await page.keyboard.press('Escape');
   }
   expect(await page.content()).not.toContain(errorText);
 });
@@ -296,14 +297,18 @@ test('INTEG-100 cohort names are shown as text', async ({ page }) => {
   await expect(row.locator('td').first()).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 
-  await row.getByRole('button').nth(1).click();
+  await pickRowAction(row, 'View');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}$`));
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(name);
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
 
   await openCohorts(page, p.project.id);
-  await cohortRow(page, name).getByRole('button').nth(2).click();
-  await expect.poll(() => dialogs).toEqual([`confirm: Delete cohort "${name}"?`]);
+  await pickRowAction(cohortRow(page, name), 'Delete');
+  const confirm = confirmDialog(page, `Delete cohort "${name}"?`);
+  await expect(confirm).toBeVisible();
+  await expect(page.locator('img[src="x"]')).toHaveCount(0);
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  expect(dialogs).toEqual([]);
   await expect(cohortRow(page, name)).toBeVisible();
   await expect(page.locator('img[src="x"]')).toHaveCount(0);
   expect((await cohortSnapshot(cohort.id)).cohort).toBeDefined();
@@ -343,7 +348,7 @@ test('INTEG-101 sync a cohort from the list', async ({ page }) => {
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   const started = page.waitForResponse((r) => isApi(r, 'POST', `/mixpanel/cohorts/${cohort.id}/sync`));
-  await cohortRow(page, 'Weekly buyers').getByRole('button').nth(0).click();
+  await pickRowAction(cohortRow(page, 'Weekly buyers'), 'Sync');
   const startedResponse = await started;
   expect(startedResponse.status()).toBe(201);
   expect((await startedResponse.json()).data.status).toBe('syncing');
@@ -366,9 +371,9 @@ test('INTEG-101 sync a cohort from the list', async ({ page }) => {
   // 2. Mixpanel refuses the credentials: an error toast, and the cohort as it was.
   await refuseMixpanelCredentials(mixpanelProjectId);
   const refused = page.waitForResponse((r) => isApi(r, 'POST', `/mixpanel/cohorts/${cohort.id}/sync`));
-  await cohortRow(page, 'Weekly buyers').getByRole('button').nth(0).click();
+  await pickRowAction(cohortRow(page, 'Weekly buyers'), 'Sync');
   expect((await refused).status()).toBe(500);
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to sync cohort' })).toBeVisible();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not sync cohort' })).toBeVisible();
   await expect(cohortRow(page, 'Weekly buyers').locator('td').nth(1)).toHaveText('Synced');
   const afterRefusal = await cohortSnapshot(cohort.id);
   expect(afterRefusal.cohort).toMatchObject({ status: 'synced', mixpanelUserCount: 3, resolvedCount: 1, unresolvedCount: 2 });
@@ -391,20 +396,16 @@ test('INTEG-103 delete a cohort', async ({ page }) => {
     if (r.method() === 'DELETE' && r.url().includes('/mixpanel/cohorts/')) deletes.push(r.url());
   });
 
-  let message = '';
-  page.once('dialog', async (d) => {
-    message = d.message();
-    await d.dismiss();
-  });
-  await row.getByRole('button').nth(2).click();
-  await expect.poll(() => message).toBe('Delete cohort "Lapsed"?');
+  await pickRowAction(row, 'Delete');
+  await expect(confirmDialog(page, 'Delete cohort "Lapsed"?')).toBeVisible();
+  await confirmDialog(page).getByRole('button', { name: 'Cancel' }).click();
   await expect(row).toBeVisible();
   expect(deletes).toHaveLength(0);
   expect((await cohortSnapshot(cohort.id)).members).toHaveLength(3);
 
-  page.once('dialog', (d) => d.accept());
   const deleted = page.waitForResponse((r) => isApi(r, 'DELETE', `/mixpanel/cohorts/${cohort.id}`));
-  await row.getByRole('button').nth(2).click();
+  await pickRowAction(row, 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   const response = await deleted;
   expect(response.status()).toBe(200);
   expect(await response.json()).toEqual({ data: { message: 'Cohort deleted successfully' } });
@@ -454,9 +455,9 @@ test('INTEG-104 delete: edge cases', async ({ page }) => {
         : route.fallback(),
   );
   await openCohorts(page, p.project.id);
-  page.once('dialog', (d) => d.accept());
-  await cohortRow(page, 'Server says no').getByRole('button').nth(2).click();
-  await expect(toast(page, 'Error').filter({ hasText: 'Failed to delete cohort' })).toBeVisible();
+  await pickRowAction(cohortRow(page, 'Server says no'), 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
+  await expect(toast(page, 'Error').filter({ hasText: 'Could not delete cohort' })).toBeVisible();
   await expect(cohortRow(page, 'Server says no')).toBeVisible();
   expect((await cohortSnapshot(kept.id)).cohort).toBeDefined();
 });
@@ -476,14 +477,18 @@ test('INTEG-105 a member can import, sync and delete cohorts', async ({ page }) 
   await signIn(page, member);
   await openCohorts(page, p.project.id);
   await expect(page.getByRole('button', { name: 'Configure', exact: true }).and(page.locator('[data-slot="button"]'))).toBeVisible();
-  await expect(cardTitled(page, 'Import Cohort').getByRole('combobox')).toBeVisible();
-  await expect(cardTitled(page, 'Import Cohort').getByRole('button', { name: 'Import', exact: true })).toBeVisible();
+  await expect(cardTitled(page, 'Import cohort').getByRole('combobox')).toBeVisible();
+  await expect(cardTitled(page, 'Import cohort').getByRole('button', { name: 'Import', exact: true })).toBeVisible();
   const row = cohortRow(page, 'Member managed');
-  await expect(row.getByRole('button')).toHaveCount(3);
-  for (const i of [0, 1, 2]) await expect(row.getByRole('button').nth(i)).toBeEnabled();
+  await expect(row.getByRole('button')).toHaveCount(1);
+  await expect(rowActions(row)).toBeEnabled();
+  for (const item of ['Sync', 'View', 'Delete']) {
+    await expect(await rowMenuEntry(row, item)).not.toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
+  }
 
-  page.once('dialog', (d) => d.accept());
-  await row.getByRole('button').nth(2).click();
+  await pickRowAction(row, 'Delete');
+  await confirmDialog(page).getByRole('button', { name: 'Delete cohort' }).click();
   await expect(toast(page, 'Cohort deleted')).toBeVisible();
   await expect(row).toHaveCount(0);
   const [entry] = await activityRows(p.project.id, 'content.deleted');
@@ -532,22 +537,23 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
       await route.fallback();
     },
   );
-  await cohortRow(page, 'Buyers').getByRole('button').nth(1).click();
+  await pickRowAction(cohortRow(page, 'Buyers'), 'View');
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts/${cohort.id}$`));
-  await expect(page.locator('main .animate-pulse, .animate-pulse').first()).toBeVisible();
+  await expect(page.locator('[aria-busy="true"]').first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Buyers', exact: true })).toBeVisible();
-  await expect(cohortStat(page, 'Push Enabled')).toHaveText('—');
+  // The push figures are still on their way: a skeleton, never a made-up number.
+  await expect(cohortStat(page, 'Push enabled').locator('[data-slot="skeleton"]')).toBeVisible();
 
   const checkPage = async () => {
     await expect(page.getByRole('heading', { name: 'Buyers', exact: true })).toBeVisible();
-    await expect(page.locator('h1 + [data-slot="badge"]')).toHaveText('Synced');
-    await expect(page.getByText(`Last synced: ${await localDateTime(page, body.data.lastSyncedAt)}`, { exact: true })).toBeVisible();
+    await expect(page.locator('h1 + div [data-slot="badge"]')).toHaveText('Synced');
+    await expect(page.getByText(`Last synced: ${shownDateTime(new Date(body.data.lastSyncedAt))}`, { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sync', exact: true })).toBeEnabled();
-    await expect(cohortStat(page, 'Mixpanel Count')).toHaveText('4');
+    await expect(cohortStat(page, 'Mixpanel count')).toHaveText('4');
     await expect(cohortStat(page, 'Resolved')).toHaveText('3');
     await expect(cohortStat(page, 'Unresolved')).toHaveText('1');
-    await expect(cohortStat(page, 'Push Enabled')).toHaveText('2', { timeout: 10_000 });
-    await expect(cardTitled(page, 'Send Push Campaign')).toBeVisible();
+    await expect(cohortStat(page, 'Push enabled')).toHaveText('2', { timeout: 10_000 });
+    await expect(cardTitled(page, 'Send push campaign')).toBeVisible();
     await expect(cardTitled(page, 'Members')).toBeVisible();
   };
   await checkPage();
@@ -555,9 +561,10 @@ test('INTEG-107 the cohort detail page', async ({ page }) => {
   await page.reload();
   await checkPage();
 
-  await page.locator('button:has(svg.lucide-arrow-left)').click();
+  // The back link, after the breadcrumb that names the same page.
+  await page.locator('main').getByRole('link', { name: 'Mixpanel cohorts', exact: true }).last().click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts$`));
-  await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mixpanel cohorts' })).toBeVisible();
 });
 
 test('INTEG-108 an unknown or foreign cohort id', async ({ page }) => {
@@ -580,8 +587,8 @@ test('INTEG-108 an unknown or foreign cohort id', async ({ page }) => {
   };
   for (const id of [unknownId, c2.id, 'not-a-uuid']) {
     await page.goto(`/projects/${p.project.id}/mixpanel/cohorts/${id}`);
-    await expect(page.getByRole('heading', { name: 'Cohort not found' })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByRole('button', { name: 'Back to Cohorts' })).toBeVisible();
+    await expect(page.getByText('Cohort not found', { exact: true })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('link', { name: 'Back to cohorts' })).toBeVisible();
     const content = await page.content();
     expect(content).not.toContain('Their secret cohort');
     expect(content).not.toContain('their-member-1');
@@ -589,9 +596,9 @@ test('INTEG-108 an unknown or foreign cohort id', async ({ page }) => {
     expect(seen.length, id).toBeGreaterThan(0);
     for (const [, status, message] of seen) expect([status, message], id).toEqual(expected[id]);
   }
-  await page.getByRole('button', { name: 'Back to Cohorts' }).click();
+  await page.getByRole('link', { name: 'Back to cohorts' }).click();
   await expect(page).toHaveURL(new RegExp(`/projects/${p.project.id}/mixpanel/cohorts$`));
-  await expect(page.getByRole('heading', { name: 'Mixpanel Cohorts' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Mixpanel cohorts' })).toBeVisible();
 });
 
 test('INTEG-109 the members table', async ({ page }) => {
@@ -615,18 +622,18 @@ test('INTEG-109 the members table', async ({ page }) => {
   await signIn(page, p.owner);
   await openCohort(page, p.project.id, cohort.id, 'Mixed members');
   const table = cardTitled(page, 'Members');
-  await expect(table.locator('thead th')).toHaveText(['Distinct ID', 'Resolved', 'Resolved By', 'Added At']);
+  await expect(table.locator('thead th')).toHaveText(['Distinct ID', 'Resolved', 'Resolved by', 'Added at']);
   const rows = table.locator('tbody tr');
   await expect(rows.locator('td:first-child')).toHaveText(['<b>x</b>', 'ghost-4', 'mail-3', 'anon-2', 'ext-1']);
   const expected: Array<[string, string, string]> = [
     ['<b>x</b>', 'Unresolved', '—'],
     ['ghost-4', 'Unresolved', '—'],
-    ['mail-3', 'Resolved', 'email'],
-    ['anon-2', 'Resolved', 'distinct_id'],
-    ['ext-1', 'Resolved', 'external_user_id'],
+    ['mail-3', 'Resolved', 'Email'],
+    ['anon-2', 'Resolved', 'Distinct id'],
+    ['ext-1', 'Resolved', 'External user id'],
   ];
   for (const [i, [id, badge, by]] of expected.entries()) {
-    await expect(rows.nth(i).locator('td')).toHaveText([id, badge, by, await localDateTime(page, addedAt.get(id)!)]);
+    await expect(rows.nth(i).locator('td')).toHaveText([id, badge, by, shownDateTime(new Date(addedAt.get(id)!))]);
   }
   await expect(table.locator('tbody b')).toHaveCount(0);
 
@@ -651,9 +658,10 @@ test('INTEG-110 the members filter', async ({ page }) => {
   const members = cardTitled(page, 'Members');
   const rows = members.locator('tbody tr');
   await expect(rows).toHaveCount(5);
-  const button = (name: string) => members.getByRole('button', { name, exact: true });
-  await expect(button('all')).toHaveAttribute('data-variant', 'default');
-  await expect(button('resolved')).toHaveAttribute('data-variant', 'outline');
+  const tab = (name: string) => members.getByRole('tab', { name: name[0].toUpperCase() + name.slice(1), exact: true });
+  const selected = (name: string, on: boolean) => expect(tab(name)).toHaveAttribute('aria-selected', String(on));
+  await selected('all', true);
+  await selected('resolved', false);
   expect(queries.at(-1)?.has('resolved')).toBe(false);
 
   const steps: Array<[string, number, string | null, string]> = [
@@ -665,12 +673,12 @@ test('INTEG-110 the members filter', async ({ page }) => {
     const seenBefore = queries.length;
     if (param !== null) {
       const sent = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith('/members') && new URL(r.url()).searchParams.get('resolved') === param);
-      await button(name).click();
+      await tab(name).click();
       expect(new URL((await sent).url()).searchParams.get('page')).toBe('1');
     } else {
       // "all" is the first page already fetched (the query cache answers it): whatever
       // is asked for again names no filter.
-      await button(name).click();
+      await tab(name).click();
     }
     await expect(rows).toHaveCount(count);
     for (const query of queries.slice(seenBefore)) {
@@ -678,9 +686,9 @@ test('INTEG-110 the members filter', async ({ page }) => {
       expect(query.get('page')).toBe('1');
     }
     if (badge) await expect(rows.locator('[data-slot="badge"]')).toHaveText(Array(count).fill(badge));
-    await expect(button(name)).toHaveAttribute('data-variant', 'default');
+    await selected(name, true);
     for (const other of ['all', 'resolved', 'unresolved'].filter((o) => o !== name)) {
-      await expect(button(other)).toHaveAttribute('data-variant', 'outline');
+      await selected(other, false);
     }
   }
 });
@@ -751,16 +759,16 @@ test('INTEG-119 push form validation', async ({ page }) => {
   });
   await signIn(page, p.owner);
   await openCohort(page, p.project.id, cohort.id, 'Form check');
-  const form = cardTitled(page, 'Send Push Campaign');
+  const form = cardTitled(page, 'Send push campaign');
   await expect(form.getByPlaceholder('myapp://screen/path')).toHaveValue('');
-  await expect(form.getByText('Deep Link URL (optional)', { exact: true })).toBeVisible();
+  await expect(form.getByText('Deep link URL (optional)', { exact: true })).toBeVisible();
 
-  await form.getByRole('button', { name: 'Send Push' }).click();
+  await form.getByRole('button', { name: 'Send push' }).click();
   await expect(form.getByText('Title is required', { exact: true })).toBeVisible();
   await expect(form.getByText('Body is required', { exact: true })).toBeVisible();
 
   await form.getByPlaceholder('Notification title').fill('Only a title');
-  await form.getByRole('button', { name: 'Send Push' }).click();
+  await form.getByRole('button', { name: 'Send push' }).click();
   await expect(form.getByText('Body is required', { exact: true })).toBeVisible();
   await expect(form.getByText('Title is required', { exact: true })).toHaveCount(0);
   expect(posts).toEqual([]);
@@ -768,7 +776,7 @@ test('INTEG-119 push form validation', async ({ page }) => {
   // Positive control: with a body too the form does send, and that is the only request.
   await form.getByPlaceholder('Notification body').fill('And a body');
   const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/cohorts/${cohort.id}/push`));
-  await form.getByRole('button', { name: 'Send Push' }).click();
+  await form.getByRole('button', { name: 'Send push' }).click();
   await sent;
   expect(posts).toHaveLength(1);
 });
@@ -778,13 +786,13 @@ test('INTEG-120 platform choice', async ({ page }) => {
   const { cohort, d1, d2 } = await reachableCohort(p);
   await signIn(page, p.owner);
   await openCohort(page, p.project.id, cohort.id, 'Buyers');
-  const form = cardTitled(page, 'Send Push Campaign');
+  const form = cardTitled(page, 'Send push campaign');
   const send = async (title: string) => {
     await form.getByPlaceholder('Notification title').fill(title);
     await form.getByPlaceholder('Notification body').fill('Body');
     const request = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith(`/cohorts/${cohort.id}/push`));
     const response = page.waitForResponse((r) => isApi(r, 'POST', `/cohorts/${cohort.id}/push`));
-    await form.getByRole('button', { name: 'Send Push' }).click();
+    await form.getByRole('button', { name: 'Send push' }).click();
     const r = await response;
     expect(r.status()).toBe(201);
     return { body: (await request).postDataJSON(), data: (await r.json()).data };
@@ -935,12 +943,12 @@ test('INTEG-135 deleting a project removes its integrations', async () => {
 // ---------------------------------------------------------------- API keys (additions)
 
 function keyCard(page: Page, name: string) {
-  return page.locator('[data-slot="card"]').filter({ has: page.getByText(name, { exact: true }) });
+  return keyRow(page, name);
 }
 
 async function openApiKeys(page: Page, projectId: string): Promise<void> {
   await page.goto(`/projects/${projectId}/api-keys`);
-  await expect(page.getByRole('heading', { name: 'API Keys' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'API keys' })).toBeVisible();
 }
 
 test("INTEG-136 an admin sees and revokes an owner's privacy key", async ({ page }) => {
@@ -1002,8 +1010,8 @@ test('INTEG-138 view-as sees the privacy option but cannot make a privacy key', 
   await openViewAs(page, handoff);
   await openApiKeys(page, p.project.id);
   const since = new Date();
-  await page.getByRole('button', { name: 'Create Key' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Create API Key' });
+  await page.getByRole('button', { name: 'New key' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New API key' });
   await expect(dialog.getByText('Server-only privacy key', { exact: true })).toBeVisible();
   const warning = dialog.getByText('This key can delete or export any person in this project.', { exact: false });
   await expect(warning).toHaveCount(0);
@@ -1011,12 +1019,12 @@ test('INTEG-138 view-as sees the privacy option but cannot make a privacy key', 
   await expect(warning).toBeVisible();
   await dialog.getByPlaceholder('e.g., Production API Key').fill('va-priv');
 
-  await refusedAsReadOnly(page, `/projects/${p.project.id}/api-keys`, 'POST', () => dialog.getByRole('button', { name: 'Create', exact: true }).click());
+  await refusedAsReadOnly(page, `/projects/${p.project.id}/api-keys`, 'POST', () => dialog.getByRole('button', { name: 'Create key', exact: true }).click());
   // The create fails only once the request has settled; a re-authentication would hold it
   // open, so with this toast shown no dialog for it can still be coming.
-  await expect(toast(page, 'Failed to create key')).toBeVisible();
+  await expect(toast(page, 'Could not create key')).toBeVisible();
   await expect(page.getByRole('dialog', { name: /Confirm it is you/ })).toHaveCount(0);
-  await expect(dialog.getByRole('heading', { name: 'Create API Key' })).toBeVisible();
+  await expect(dialog.getByRole('heading', { name: 'New API key' })).toBeVisible();
   await expect(dialog.getByPlaceholder('e.g., Production API Key')).toHaveValue('va-priv');
   await expect(dialog.getByRole('checkbox')).toBeChecked();
 
@@ -1044,12 +1052,12 @@ test('INTEG-144 closing the secret dialog any way loses the secret', async ({ pa
 
   // 1. Escape on "Webhook created".
   const url = literalHookUrl('escape');
-  await page.getByRole('button', { name: 'Add Webhook' }).click();
-  const add = page.getByRole('dialog', { name: 'Add Webhook' });
+  await page.getByRole('button', { name: 'New webhook' }).click();
+  const add = page.getByRole('dialog', { name: 'New webhook' });
   await add.getByPlaceholder(HOOK_FIELD).fill(url);
   await add.getByText('click', { exact: true }).click();
   const created = page.waitForResponse((r) => isApi(r, 'POST', '/webhooks'));
-  await add.getByRole('button', { name: 'Create', exact: true }).click();
+  await add.getByRole('button', { name: 'Create webhook', exact: true }).click();
   const createdSecret = ((await (await created).json()) as { data: { secret: string } }).data.secret;
   const reveal = page.getByRole('dialog', { name: 'Webhook created' });
   await expect(reveal.locator('code')).toHaveText(createdSecret);
@@ -1061,7 +1069,7 @@ test('INTEG-144 closing the secret dialog any way loses the secret', async ({ pa
   expect(await page.content()).not.toContain(createdSecret);
 
   // 2. A click outside "New signing secret".
-  await webhookCard(page, other.url).getByRole('button', { name: 'Rotate secret' }).click();
+  await pickRowAction(webhookCard(page, other.url), 'Rotate secret');
   const rotated = page.waitForResponse((r) => isApi(r, 'POST', `/webhooks/${other.id}/rotate-secret`));
   await page.getByRole('dialog', { name: 'Rotate signing secret?' }).getByRole('button', { name: 'Rotate', exact: true }).click();
   const rotatedSecret = ((await (await rotated).json()) as { data: { secret: string } }).data.secret;
@@ -1187,11 +1195,12 @@ test('INTEG-157 the cohort list when Mixpanel refuses the credentials', async ({
   await signIn(page, p.owner);
   await openCohorts(page, p.project.id);
   await expect.poll(() => answers.length).toBeGreaterThan(0);
-  await expect(page.getByRole('combobox')).toBeEnabled({ timeout: 10_000 });
-  await page.getByRole('combobox').click();
-  await expect(page.getByRole('option')).toHaveText(['No new cohorts available']);
-  await page.keyboard.press('Escape');
-  // Today's behaviour as the case is written: nothing on the page says what went wrong.
+  // The picker gives way to a retryable error; it says the list failed, with only the server's bare 500 message.
+  const failed = cardTitled(page, 'Import cohort').getByRole('alert');
+  await expect(failed).toContainText('Could not load Mixpanel cohorts.');
+  await expect(failed.getByText('Internal server error', { exact: true })).toBeVisible();
+  await expect(failed.getByRole('button', { name: 'Retry', exact: true })).toBeVisible();
+  await expect(page.getByRole('combobox')).toHaveCount(0);
   await expect(page.locator('li[data-swipe-direction]')).toHaveCount(0);
   await expect(page.getByText(/credential|refused|unauthori[sz]ed/i)).toHaveCount(0);
   expect(answers.every((status) => status === 500)).toBe(true);

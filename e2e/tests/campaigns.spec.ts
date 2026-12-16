@@ -53,8 +53,8 @@ test('compose an email to everyone, see who it reaches, and schedule it', async 
   await page.getByRole('tab', { name: 'Settings' }).click();
   await expect(page.getByRole('tab', { name: /Brevo\s*Active/ })).toBeVisible();
   await page.getByRole('tab', { name: 'Campaigns' }).click();
-  await page.getByRole('link', { name: 'New email' }).click();
-  await expect(page.getByRole('heading', { name: 'New email' })).toBeVisible();
+  await page.getByRole('link', { name: 'New campaign' }).click();
+  await expect(page.getByRole('heading', { name: 'New email campaign' })).toBeVisible();
 
   // The audience: everyone with an address who has not opted out, so two of the four.
   const subject = `E2E launch news ${Date.now()}`;

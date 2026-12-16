@@ -1,3 +1,4 @@
+import { pickRowAction } from '../../support/row-menu';
 import { randomUUID } from 'crypto';
 import type { Page } from '@playwright/test';
 import { createAccount, createProject } from '../../support/api';
@@ -177,8 +178,8 @@ test('SEG-132 a branch step sends each path to the step chosen', async ({ page, 
 
   const branch = stepCard(page, 2);
   const selects = branchSelects(branch);
-  await expect(branch).toContainText('Branch on a segment');
-  await expect(journeyActionBar(page)).toHaveText('Step 2: a branch needs a segment.');
+  await expect(branch).toContainText('Branch on an audience');
+  await expect(journeyActionBar(page)).toHaveText('Step 2: a branch needs an audience.');
   await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled();
   await choose(selects.segment, 'VIP');
   await expect(branch).toContainText('If in "VIP"');
@@ -290,11 +291,11 @@ test('SEG-135 loops without a wait are refused', async ({ page, clientIp }) => {
   await stepButtons(stepCard(page, 4)).up.click();
   await stepButtons(stepCard(page, 3)).up.click();
   await stepButtons(stepCard(page, 2)).up.click();
-  await expect(stepCard(page, 1)).toContainText('Wait 1 days');
+  await expect(stepCard(page, 1)).toContainText('Wait 1 day');
   selects = branchSelects(stepCard(page, 3));
   await expect(selects.member).toHaveText('2. Send push "Come back"');
   await expect(journeyActionBar(page)).toHaveText(LOOP);
-  await choose(selects.member, '1. Wait 1 days');
+  await choose(selects.member, '1. Wait 1 day');
   await expect(journeyActionBar(page)).toHaveText(SAVES_AS_DRAFT);
   await expect(save).toBeEnabled();
 
@@ -322,7 +323,7 @@ test('SEG-142 an active journey is read-only until paused from the editor', asyn
 
   await signIn(page, p.owner);
   await openJourney(page, pid, journey.id, 'Welcome');
-  const card = page.locator('div.border-destructive\\/40').filter({ hasText: 'This journey is active' });
+  const card = page.locator('[data-slot="alert"]').filter({ hasText: 'This journey is active' });
   await expect(page.getByText('This journey is active', { exact: true })).toBeVisible();
   await expect(card).toContainText(
     'People are part-way through the steps as they stand, so editing is closed while it runs. Pausing stops anyone new entering and lets everyone already inside finish — then the steps can change.',
@@ -577,14 +578,14 @@ test('SEG-162 admin and member can create, edit, activate, pause and delete jour
 
       await openJourneys(page, pid);
       const row = rowNamed(page, `${name} edited`);
-      await row.getByRole('button', { name: 'Activate' }).click();
+      await pickRowAction(row, 'Activate');
       await page.getByRole('dialog').getByRole('button', { name: 'Activate journey' }).click();
       await expect(toastTitled(page, 'Journey activated')).toBeVisible();
-      await row.getByRole('button', { name: 'Pause' }).click();
+      await pickRowAction(row, 'Pause');
       await page.getByRole('dialog').getByRole('button', { name: 'Pause journey' }).click();
       await expect(toastTitled(page, 'Journey paused')).toBeVisible();
       await expect(row.getByText('Paused', { exact: true })).toBeVisible();
-      await row.getByRole('button', { name: 'Delete' }).click();
+      await pickRowAction(row, 'Delete');
       await page.getByRole('dialog').getByRole('button', { name: 'Delete journey' }).click();
       await expect(toastTitled(page, 'Journey deleted')).toBeVisible();
       await expect(rowNamed(page, `${name} edited`)).toHaveCount(0);
@@ -677,7 +678,7 @@ test('SEG-164 view-as can read journeys', async ({ page, browser, baseURL, clien
 
   await openJourney(page, pid, active.id, 'SEG-164 active');
   await expect(page.getByText('This journey is active', { exact: true })).toBeVisible();
-  await expect(stepCard(page, 1)).toContainText('Wait 1 days');
+  await expect(stepCard(page, 1)).toContainText('Wait 1 day');
   expect(refused).toEqual([]);
 });
 
@@ -712,17 +713,17 @@ test('SEG-165 view-as cannot change journeys', async ({ page, browser, baseURL, 
 
   await openJourneys(page, pid);
   const dialog = page.getByRole('dialog');
-  await rowNamed(page, 'SEG-165 draft').getByRole('button', { name: 'Activate' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 draft'), 'Activate');
   await refused('POST', `/${draft.id}/status`, { status: 'active' }, () => dialog.getByRole('button', { name: 'Activate journey' }).click());
   await expectRefusal('Could not activate journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-  await rowNamed(page, 'SEG-165 active').getByRole('button', { name: 'Pause' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 active'), 'Pause');
   await refused('POST', `/${active.id}/status`, { status: 'paused' }, () => dialog.getByRole('button', { name: 'Pause journey' }).click());
   await expectRefusal('Could not pause journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
 
-  await rowNamed(page, 'SEG-165 draft').getByRole('button', { name: 'Delete' }).click();
+  await pickRowAction(rowNamed(page, 'SEG-165 draft'), 'Delete');
   await refused('DELETE', `/${draft.id}`, undefined, () => dialog.getByRole('button', { name: 'Delete journey' }).click());
   await expectRefusal('Could not delete journey');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
