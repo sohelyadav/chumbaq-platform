@@ -31,7 +31,8 @@ export default function DashboardPage() {
         }
       />
 
-      {/* Keyed by project, so switching projects starts from that project's own state. */}
+      {/* Shown whatever the link stats do: they mean nothing to someone setting up push.
+          Keyed by project, so switching projects starts from that project's own state. */}
       <GetStartedCard key={projectId} projectId={projectId!} />
 
       {isLoading ? (
